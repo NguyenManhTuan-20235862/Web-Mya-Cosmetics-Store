@@ -2,12 +2,13 @@ import {useState,type ReactNode} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {useMutation} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
+import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {useCashbookRequest} from '../cashbook/cashbook-request.js';
 
 type Booking=components['schemas']['BookingListItem'];
 const localDay=(value:string)=>{const at=Date.parse(value);return Number.isFinite(at)?new Date(at+7*3600_000).toISOString().slice(0,10):'';};
-/** Hàng nút của phiếu. `children` là các nút khác cùng hàng; mở form thì form thay chỗ cả hàng, đóng lại thì về đúng nút vừa bấm. */
-export function BookingLifecycle({booking,admin,onChanged,children}:{booking:Booking;admin:boolean;onChanged:()=>Promise<unknown>;children?:ReactNode}){
+/** Hàng nút của phiếu: `start` bên trái, `children` bên phải cạnh Kết thúc; mở form thì form thay chỗ cả hàng, đóng lại thì về đúng nút vừa bấm. */
+export function BookingLifecycle({booking,admin,onChanged,start:left,children}:{start?:ReactNode;booking:Booking;admin:boolean;onChanged:()=>Promise<unknown>;children?:ReactNode}){
  const [mode,setMode]=useState<'finish'|'date'|null>(null),[last,setLast]=useState<typeof mode>(null),[reason,setReason]=useState(''),[day,setDay]=useState(()=>localDay(booking.bookedAt??booking.createdAt)),[confirmed,setConfirmed]=useState(false);
  const request=useCashbookRequest();
  const op=useMutation({mutationFn:async()=>{
@@ -18,9 +19,9 @@ export function BookingLifecycle({booking,admin,onChanged,children}:{booking:Boo
   return r.data;
  },onSuccess:async()=>{request.finish();setMode(null);setConfirmed(false);setReason('');await onChanged();}});
  function start(next:'finish'|'date'){setMode(next);setLast(next);setConfirmed(false);}
- if(!mode)return <>{children}
-  {!!booking.version&&admin&&<button className="button secondary" type="button" autoFocus={last==='date'} onClick={()=>start('date')}>Sửa ngày đặt</button>}
-  {!!booking.version&&booking.canFinish&&<button className="button secondary" type="button" autoFocus={last==='finish'} onClick={()=>start('finish')}>Kết thúc không giao</button>}</>;
+ if(!mode)return <div className="work-detail-actions work-doc-foot">{left}<div className="work-doc-foot-end">{children}
+  {!!booking.version&&admin&&<button className="button secondary" type="button" autoFocus={last==='date'} onClick={()=>start('date')}><ListToolbarIcon name="calendar"/> Sửa ngày đặt</button>}
+  {!!booking.version&&booking.canFinish&&<button className="button secondary" type="button" autoFocus={last==='finish'} onClick={()=>start('finish')}><ListToolbarIcon name="check"/> Kết thúc</button>}</div></div>;
  return <form className="work-form booking-process" onSubmit={e=>{e.preventDefault();if(confirmed&&!op.isPending)op.mutate();}}>
    {mode==='finish'?<><p>Phiếu kết thúc, không trừ tồn hoặc tự hoàn cọc. Cọc còn lại (nếu có) chờ Admin hoàn.</p><label className="field">Lý do kết thúc<textarea autoFocus required maxLength={500} value={reason} disabled={op.isPending} onChange={e=>{setReason(e.target.value);setConfirmed(false);}}/></label></>:
     <><p>Chỉ sửa ngày đặt, không đổi ngày lập hoặc giao dịch tiền.</p><label className="field booking-warehouse">Ngày đặt mới<input type="date" autoFocus required max={localDay(new Date().toISOString())} value={day} disabled={op.isPending} onChange={e=>{setDay(e.target.value);setConfirmed(false);}}/></label></>}
@@ -39,7 +40,7 @@ export function BookingMerge({rows,ids,onChanged}:{rows:Booking[];ids:ReadonlySe
   if(!r.data)throw new Error(r.error?.detail??'Không gộp được phiếu.');return r.data;
  },onSuccess:async data=>{request.finish();setOpen(false);setConfirmed(false);setPrimary('');await onChanged(data.code);}});
  return <Dialog.Root open={open} onOpenChange={next=>{if(merge.isPending)return;if(next){setPrimary(selected[0]?.id??'');setConfirmed(false);}merge.reset();setOpen(next);}}>
-  {rows.some(r=>r.canMerge)&&<Dialog.Trigger asChild><button type="button" className="button secondary" disabled={!eligible||merge.isPending}>Gộp phiếu đặt</button></Dialog.Trigger>}
+  {rows.some(r=>r.canMerge)&&<Dialog.Trigger asChild><button type="button" className="button secondary" disabled={!eligible||merge.isPending}>Gộp đơn</button></Dialog.Trigger>}
   <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content">
   <Dialog.Title>Gộp phiếu đặt</Dialog.Title>
   <Dialog.Description>Giữ nguyên từng dòng, giá và cọc. Phiếu chính cung cấp ngày đặt, người bán và ghi chú. Chỉ gộp được phiếu cùng khách, địa chỉ, quỹ và chưa lập hóa đơn.</Dialog.Description>

@@ -11,7 +11,7 @@ type Bank={id:string;name:string};
 type Method='cash'|'bank'|'both';
 const methods:[Method,string][]=[['cash','Tiền mặt'],['bank','Chuyển khoản'],['both','Kết hợp']];
 /** Số khách thường đưa: đúng số cần trả, rồi các mức làm tròn lên theo mệnh giá. */
-function suggestions(due:bigint) {
+export function suggestions(due:bigint) {
   if(due<=0n)return [];
   const amounts=new Set([due]);
   for(const step of [1000n,10000n,50000n,100000n,200000n,500000n])amounts.add((due+step-1n)/step*step);

@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 export type FulfillmentLine={id?:string;productId:string;sku:string;name:string;unitId:string;unit:string;unitFactor?:number;quantity:number;quantityBase:number;unitPriceVnd:string;netVnd?:string;note?:string|null};
 const rowKey=(r:FulfillmentLine,i:number)=>r.id??r.productId+'-'+i;
-const prorate=(l:FulfillmentLine,qty:number)=>{const value=BigInt(l.netVnd??String(BigInt(l.unitPriceVnd)*BigInt(l.quantity))),d=BigInt(l.quantity);return (2n*value*BigInt(qty)+d)/(2n*d);};
+export const prorate=(l:FulfillmentLine,qty:number)=>{const value=BigInt(l.netVnd??String(BigInt(l.unitPriceVnd)*BigInt(l.quantity))),d=BigInt(l.quantity);return (2n*value*BigInt(qty)+d)/(2n*d);};
 export function useBookingFulfillment(lines:readonly FulfillmentLine[],fixed=false){
  const [partialMode,setPartialMode]=useState(false),[inputs,setInputs]=useState(()=>Object.fromEntries(lines.map((r,i)=>[rowKey(r,i),String(r.quantity)]))),[reason,setReason]=useState('');
  const selected=lines.map((line,i)=>({line,key:rowKey(line,i),quantity:partialMode?Number(inputs[rowKey(line,i)]):line.quantity,valid:!partialMode||(/^\d+$/u.test(inputs[rowKey(line,i)]??'')&&Number(inputs[rowKey(line,i)])<=line.quantity)}));

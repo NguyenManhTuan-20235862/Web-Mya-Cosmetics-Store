@@ -17,6 +17,10 @@ import {formatVnd} from '../../shared/vnd-format.js';
 import {CheckList} from '../../app/CheckList.js';
 import {productPhotoUrl} from '../products/ProductPhotos.js';
 import {loadPosCopy,posCopySource,type PosSeed} from './pos-copy.js';
+import {PosBookingPayment} from '../booking/PosBookingPayment.js';
+import {PosBookingPicker,canProcess} from '../booking/PosBookingPicker.js';
+import {PosBookingProcess} from '../booking/PosBookingProcess.js';
+import type {Booking} from '../booking/BookingDetail.js';
 import {ListToolbarIcon,type ToolbarIconName} from '../../app/ListToolbarIcon.js';
 import {MoreMenu} from '../../app/MoreMenu.js';
 import {storeProfilePath} from '../store-profile/store-profile-path.js';
@@ -38,85 +42,126 @@ const lineKey=(l:Item)=>l.productId+'/'+l.unitId;
 type Mode='quick'|'regular'|'delivery';
 /** Lối tắt trên thanh đầu; thiếu quyền thì bỏ trống. */
 type PosLinks={bookings?:string|undefined;returns?:string|undefined;banks?:string|undefined};
+type CartKind='invoice'|'booking';
+type Processing={booking:Booking;warehouses:{id:string;name:string}[]};
+/** Một thẻ trên thanh đầu: hóa đơn, phiếu đặt mới, hoặc phiếu đặt đang lập hóa đơn. */
+type Tab={id:number;kind:CartKind;label:string;processing?:Processing};
+type BookingRights={canBook?:boolean|undefined;canFindBookings?:boolean|undefined;canViewCustomers?:boolean|undefined};
 type Slots={find:HTMLElement|null;tools:HTMLElement|null};
 const modeIcons:Record<Mode,ToolbarIconName>={quick:'bolt',regular:'grid',delivery:'truck'};
 const modeLabels:Record<Mode,string>={quick:'Bán nhanh',regular:'Bán thường',delivery:'Bán giao hàng'};
-export function PosWorkspace({counterOnly=false,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false,canCreateProduct=false,canReadContact=false,links={}}:{links?:PosLinks;canReadContact?:boolean;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean;canCreateProduct?:boolean}) {
+export function PosWorkspace({counterOnly=false,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false,canCreateProduct=false,canReadContact=false,canBook=false,canFindBookings=false,canViewCustomers=false,links={}}:BookingRights&{links?:PosLinks;canReadContact?:boolean;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean;canCreateProduct?:boolean}) {
   const [query,setQuery]=useSearchParams();
   const [source,setSource]=useState(()=>posCopySource(query,!canDelivery));
   const copy=useQuery({queryKey:['pos-copy',source],enabled:!!source,retry:false,gcTime:0,staleTime:Infinity,queryFn:({signal})=>loadPosCopy(source!,signal)});
   const copied=!!copy.data;
+  const [bookingId,setBookingId]=useState(()=>canFindBookings?query.get('booking')??'':'');
+  const picked=useQuery({queryKey:['pos-booking',bookingId],enabled:!!bookingId,retry:false,gcTime:0,staleTime:Infinity,queryFn:async({signal}):Promise<Processing>=>{
+    const r=await api.GET('/api/v1/bookings',{signal,params:{query:{id:bookingId}}}),booking=r.data?.items[0];
+    if(!booking)throw new Error(r.error?.detail??'Không tìm thấy phiếu đặt.');
+    if(!canProcess(booking,!counterOnly))throw new Error('Không lập được hóa đơn từ '+booking.code+'. Phiếu phải đang mở và tài khoản cần đủ quyền.');
+    return {booking,warehouses:r.data?.cashWarehouses??[]};
+  }});
+  const chosen=!!picked.data;
+  useEffect(()=>{if(chosen)setQuery(old=>{old.delete('booking');return old;},{replace:true});},[chosen,setQuery]);
   // Bỏ tham số sau khi đã chép để tải lại trang không dựng lại giỏ vừa bán xong.
   useEffect(()=>{if(copied)setQuery(old=>{old.delete('copy');return old;},{replace:true});},[copied,setQuery]);
   const settings=useQuery({queryKey:settingsKey,enabled:!counterOnly,queryFn:({signal})=>fetchDeliverySettings(signal)});
-  if(source&&copy.isPending)return <p role="status">Đang chép hóa đơn…</p>;
+  if(source&&copy.isPending)return <p role="status">Đang chép chứng từ…</p>;
   if(source&&copy.error)return <section className="card">
     <p role="alert">{copy.error.message}</p>
     <button type="button" className="button" onClick={()=>{setSource(undefined);setQuery({},{replace:true});}}>Mở hóa đơn trống</button>
-    <Link className="button secondary" to={'/orders/invoices?id='+source.id}>Về hóa đơn cũ</Link>
+    <Link className="button secondary" to={(source.kind==='BOOKING'?'/orders/bookings?id=':'/orders/invoices?id=')+source.id}>Về chứng từ cũ</Link>
   </section>;
-  if(source&&copy.data)return <PosCarts initial={source.kind==='DELIVERY_INVOICE'?'delivery':'quick'} counterOnly={counterOnly} canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} canCreateProduct={canCreateProduct} canReadContact={canReadContact} links={links} seed={copy.data}/>;
-  if(counterOnly)return <PosCarts initial={canDelivery&&(query.get('mode')==='delivery'||!canCollect)?'delivery':'quick'} counterOnly canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} canCreateProduct={canCreateProduct} canReadContact={canReadContact} links={links} />;
+  if(bookingId&&picked.isPending)return <p role="status">Đang mở phiếu đặt…</p>;
+  if(bookingId&&picked.error)return <section className="card">
+    <p role="alert">{picked.error.message}</p>
+    <button type="button" className="button" onClick={()=>{setBookingId('');setQuery({},{replace:true});}}>Mở hóa đơn trống</button>
+    <Link className="button secondary" to={'/orders/bookings?id='+bookingId}>Về phiếu đặt</Link>
+  </section>;
+  const kind:CartKind=canBook&&query.get('mode')==='booking'?'booking':'invoice';
+  if(source&&copy.data)return <PosCarts canBook={canBook} canFindBookings={canFindBookings} canViewCustomers={canViewCustomers} kind={source.kind==='BOOKING'?'booking':'invoice'} initial={source.kind==='DELIVERY_INVOICE'?'delivery':'quick'} counterOnly={counterOnly} canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} canCreateProduct={canCreateProduct} canReadContact={canReadContact} links={links} seed={copy.data}/>;
+  if(counterOnly)return <PosCarts canBook={canBook} canFindBookings={canFindBookings} canViewCustomers={canViewCustomers} kind={kind} processing={picked.data} initial={canDelivery&&(query.get('mode')==='delivery'||!canCollect)?'delivery':'quick'} counterOnly canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} canCreateProduct={canCreateProduct} canReadContact={canReadContact} links={links} />;
   if(settings.isPending)return <p role="status">Đang đọc thiết lập bán hàng…</p>;
   if(!settings.data)return <section className="card">
     <p role="alert">Không đọc được thiết lập bán hàng.</p>
     <button type="button" className="button" onClick={()=>void settings.refetch()}>Tải lại thiết lập</button>
   </section>;
-  return <PosCarts initial={query.get('mode')==='delivery'||settings.data.defaultDelivery?'delivery':'quick'} canCreateCustomer={canCreateCustomer} canCreateProduct={canCreateProduct} canReadContact={canReadContact} links={links}/>;
+  return <PosCarts canBook={canBook} canFindBookings={canFindBookings} canViewCustomers={canViewCustomers} kind={kind} processing={picked.data} initial={query.get('mode')==='delivery'||settings.data.defaultDelivery?'delivery':'quick'} canCreateCustomer={canCreateCustomer} canCreateProduct={canCreateProduct} canReadContact={canReadContact} links={links}/>;
 }
 
-function PosCarts({initial,counterOnly=false,seed,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false,canCreateProduct=false,canReadContact=false,links={}}:{links?:PosLinks;canReadContact?:boolean;seed?:PosSeed;initial:Mode;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean;canCreateProduct?:boolean}) {
+function PosCarts({initial,kind,processing,canBook=false,canFindBookings=false,canViewCustomers=false,counterOnly=false,seed,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false,canCreateProduct=false,canReadContact=false,links={}}:BookingRights&{kind:CartKind;processing?:Processing|undefined;links?:PosLinks;canReadContact?:boolean;seed?:PosSeed;initial:Mode;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean;canCreateProduct?:boolean}) {
   const nextId=useRef(2);
   // Ô tìm hàng và nút cập nhật tồn thuộc về giỏ đang mở nhưng nằm trên thanh đầu.
   const [find,setFind]=useState<HTMLElement|null>(null),[tools,setTools]=useState<HTMLElement|null>(null);
   const slots={find,tools};
-  const [carts,setCarts]=useState([1]);
+  const counts=useRef({invoice:0,booking:0});
+  function makeTab(id:number,next:CartKind,data?:Processing):Tab {
+    return data?{id,kind:'invoice',label:data.booking.code,processing:data}:{id,kind:next,label:(next==='booking'?'Đặt hàng ':'Hóa đơn ')+(++counts.current[next])};
+  }
+  const [carts,setCarts]=useState<Tab[]>(()=>[processing?{id:1,kind:'invoice',label:processing.booking.code,processing}:{id:1,kind,label:kind==='booking'?'Đặt hàng 1':'Hóa đơn 1'}]);
+  const [picking,setPicking]=useState(false);
   const [active,setActive]=useState(1);
   const [lockedCart,setLockedCart]=useState<number>();
   const dirty=useRef(new Set<number>(seed?[1]:[]));
   const locked=lockedCart!==undefined;
-  function newCart() {
-    const id=nextId.current++;
-    setCarts(current=>[...current,id]);setActive(id);
+  const tabs=useRef<HTMLElement>(null);
+  // Nhiều thẻ thì thanh thẻ cuộn ngang; thẻ vừa mở phải nằm trong tầm nhìn.
+  useEffect(()=>{tabs.current?.querySelector('[data-active]')?.scrollIntoView({block:'nearest',inline:'nearest'});},[active]);
+  useEffect(()=>{if(!processing)counts.current[kind]=Math.max(1,counts.current[kind]);},[kind,processing]);
+  function newCart(next:CartKind,data?:Processing) {
+    const opened=data&&carts.find(cart=>cart.processing?.booking.id===data.booking.id);
+    if(opened){setActive(opened.id);return;}
+    const tab=makeTab(nextId.current++,next,data);
+    setCarts(current=>[...current,tab]);setActive(tab.id);
   }
   function close(id:number) {
-    if(locked||dirty.current.has(id)&&!window.confirm('Bỏ nội dung hóa đơn này? Hàng, khách và khoản thanh toán chưa ghi sẽ mất.'))return;
+    if(locked||dirty.current.has(id)&&!window.confirm('Bỏ nội dung tab này? Hàng, khách và khoản thanh toán chưa ghi sẽ mất.'))return;
     dirty.current.delete(id);
-    const remaining=carts.filter(cart=>cart!==id);
-    if(!remaining.length){const replacement=nextId.current++;setCarts([replacement]);setActive(replacement);return;}
+    const remaining=carts.filter(cart=>cart.id!==id);
+    if(!remaining.length){const replacement=makeTab(nextId.current++,'invoice');setCarts([replacement]);setActive(replacement.id);return;}
     setCarts(remaining);
-    if(active===id)setActive(remaining[Math.min(carts.indexOf(id),remaining.length-1)]!);
+    if(active===id)setActive(remaining[Math.min(carts.findIndex(cart=>cart.id===id),remaining.length-1)]!.id);
   }
   return <div className="pos">
     <header className="pos-top">
       <h1 className="sr-only">Bán hàng</h1>
       <div ref={setFind} className="pos-slot" />
-      <nav aria-label="Hóa đơn đang lập" className="pos-tabs">
-        {carts.map(id=><span key={id} className="pos-tab" data-active={active===id||undefined}>
+      <nav ref={tabs} aria-label="Hóa đơn và phiếu đặt đang lập" className="pos-tabs">
+        {carts.map(({id,label,kind:type,processing:data})=><span key={id} className="pos-tab" data-kind={data?'process':type} data-active={active===id||undefined}>
           <button type="button" aria-pressed={active===id}
-            disabled={locked&&active!==id} onClick={()=>setActive(id)}>Hóa đơn {id}</button>
-          <button type="button" className="pos-tab-close" disabled={locked} aria-label={'Đóng hóa đơn '+id}
+            disabled={locked&&active!==id} onClick={()=>setActive(id)}>{(data||type==='booking')&&<ListToolbarIcon name="bag"/>}{label}</button>
+          <button type="button" className="pos-tab-close" disabled={locked} aria-label={'Đóng '+(type==='invoice'&&!data?label.toLocaleLowerCase('vi'):label)}
             onClick={()=>close(id)}><ListToolbarIcon name="close" /></button>
         </span>)}
         <button type="button" className="pos-top-icon pos-tab-add" disabled={locked} aria-label="Thêm hóa đơn" title="Thêm hóa đơn"
-          onClick={newCart}><ListToolbarIcon name="plus" /></button>
+          onClick={()=>newCart('invoice')}><ListToolbarIcon name="plus" /></button>
+        {canBook&&!locked&&<MoreMenu label="Thêm mới" icon="chevron">
+          <button type="button" className="button secondary" onClick={()=>newCart('invoice')}><ListToolbarIcon name="note" /> Thêm mới hóa đơn</button>
+          <button type="button" className="button secondary" onClick={()=>newCart('booking')}><ListToolbarIcon name="bag" /> Thêm mới đặt hàng</button>
+        </MoreMenu>}
       </nav>
       <div className="pos-links">
-        {!locked&&links.bookings&&<a className="pos-top-icon" href={links.bookings} target="_blank" rel="noopener" aria-label="Phiếu đặt hàng (mở thẻ mới)" title="Phiếu đặt hàng (mở thẻ mới)"><ListToolbarIcon name="bag" /></a>}
+        {!locked&&canFindBookings&&<button type="button" className="pos-top-icon" aria-label="Xử lý đặt hàng" title="Xử lý đặt hàng" onClick={()=>setPicking(true)}><ListToolbarIcon name="bag" /></button>}
         {!locked&&links.returns&&<a className="pos-top-icon" href={links.returns} target="_blank" rel="noopener" aria-label="Trả hàng bán (mở thẻ mới)" title="Trả hàng bán (mở thẻ mới)"><ListToolbarIcon name="undo" /></a>}
         <span ref={setTools} className="pos-slot-tools" />
         {!locked&&<MoreMenu label="Menu bán hàng" icon="menu">
           <Link className="button secondary" to="/" aria-label="Về trang quản lý"><ListToolbarIcon name="back" /> Quản lý</Link>
+          {canFindBookings&&<button type="button" className="button secondary" onClick={()=>setPicking(true)}><ListToolbarIcon name="check" /> Xử lý đặt hàng</button>}
+          {links.bookings&&<Link className="button secondary" to={links.bookings}><ListToolbarIcon name="bag" /> Đặt hàng</Link>}
           <Link className="button secondary" to="/orders/invoices"><ListToolbarIcon name="note" /> Hóa đơn</Link>
           {!counterOnly&&<Link className="button secondary" to="/settings/orders"><ListToolbarIcon name="settings" /> Thiết lập Đơn hàng</Link>}
         </MoreMenu>}
       </div>
     </header>
     {locked&&<p role="status" className="work-notice pos-locked">Xác minh giao dịch hiện tại trước khi đổi hoặc đóng hóa đơn.</p>}
-    {carts.map(id=><section key={id} className="pos-cart" hidden={active!==id} aria-label={'Giỏ hóa đơn '+id}
+    {picking&&<PosBookingPicker admin={!counterOnly} canViewCustomers={canViewCustomers} close={()=>setPicking(false)} pick={(booking,warehouses)=>{setPicking(false);newCart('invoice',{booking,warehouses});}}/>}
+    {carts.map(({id,label,kind:type,processing:data})=><section key={id} className="pos-cart" hidden={active!==id} aria-label={'Giỏ '+(type==='invoice'&&!data?label.toLocaleLowerCase('vi'):label)}
       onChangeCapture={()=>dirty.current.add(id)} onClickCapture={()=>dirty.current.add(id)}>
-      <PosCart {...(id===1&&seed&&{seed})} active={active===id} initial={initial} counterOnly={counterOnly} canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} canCreateProduct={canCreateProduct} canReadContact={canReadContact} links={links} slots={slots} onLock={value=>setLockedCart(current=>value?id:current===id?undefined:current)}
-        onCompleted={()=>dirty.current.delete(id)}/>
+      {data?<PosBookingProcess booking={data.booking} warehouses={data.warehouses} admin={!counterOnly} canCollect={canCollect} canReadContact={canReadContact} locked={lockedCart===id}
+        lock={value=>setLockedCart(current=>value?id:current===id?undefined:current)} onCompleted={()=>setTimeout(()=>dirty.current.delete(id))} onClose={()=>{dirty.current.delete(id);close(id);}}/>
+      :<PosCart booking={type==='booking'} canViewCustomers={canViewCustomers} {...(id===1&&seed&&{seed})} active={active===id} initial={initial} counterOnly={counterOnly} canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} canCreateProduct={canCreateProduct} canReadContact={canReadContact} links={links} slots={slots} onLock={value=>setLockedCart(current=>value?id:current===id?undefined:current)}
+        onCompleted={()=>dirty.current.delete(id)}/>}
     </section>)}
   </div>;
 }
@@ -133,7 +178,7 @@ function PosPhoto({id}:{id:string|null}) {
     ?<img src={productPhotoUrl(id)} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<ListToolbarIcon name="parcel"/>}</span>;
 }
 
-function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false,canCreateProduct=false,canReadContact=false,links={},slots,onLock,onCompleted}:{links?:PosLinks;slots:Slots;canReadContact?:boolean;seed?:PosSeed;active:boolean;initial:Mode;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean;canCreateProduct?:boolean;onLock:(value:boolean)=>void;onCompleted:()=>void}) {
+function PosCart({booking=false,canViewCustomers=false,seed,active,initial,counterOnly=false,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false,canCreateProduct=false,canReadContact=false,links={},slots,onLock,onCompleted}:{/** Giỏ đặt hàng: không giữ tồn nên không chặn khi vượt tồn, giá theo bảng giá. */booking?:boolean;canViewCustomers?:boolean;links?:PosLinks;slots:Slots;canReadContact?:boolean;seed?:PosSeed;active:boolean;initial:Mode;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean;canCreateProduct?:boolean;onLock:(value:boolean)=>void;onCompleted:()=>void}) {
   const [warehouseId,warehouse]=useState(seed?.warehouseId??'');
   const [priceListId,priceList]=useState('');
   const [strictPriceList,setStrictPriceList]=useState(false);
@@ -141,9 +186,9 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
   const [stockTarget,setStockTarget]=useState<{line:Line;opener:HTMLButtonElement}>();
   const [invoiceNote,setInvoiceNote]=useState('');
   const priceInput=useRef<HTMLSelectElement>(null);
-  const [mode,setMode]=useState<Mode>(initial);
+  const [mode,setMode]=useState<Mode>(booking&&initial==='delivery'?'quick':initial);
   // Bán thường và Bán giao hàng dùng chung cột phải cho danh mục và phần thanh toán.
-  const [checkout,setCheckout]=useState(initial==='delivery');
+  const [checkout,setCheckout]=useState(!booking&&initial==='delivery');
   const browsing=mode!=='quick'&&!checkout;
   // Nhập thường: thêm hàng xong nhảy vào ô số lượng thay vì quét tiếp.
   const [manual,setManual]=useState(false);
@@ -371,7 +416,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
             const belowCost=!counterOnly&&effective!==null&&l.unitCostVnd!=null&&belowUnitCost(effective,l.unitCostVnd);
             const patch=(next:Partial<Line>)=>setLines(previous=>previous.map(x=>x.clientLineId===l.clientLineId?{...x,...next}:x));
             const change=(n:number)=>{if(Number.isInteger(n)&&n>=1&&n<=1000000)patch({quantity:n});};
-            return <li key={l.clientLineId} aria-label={'Dòng '+(index+1)+' · '+l.sku} className="pos-line" data-item={lineKey(l)} data-over={over||undefined}>
+            return <li key={l.clientLineId} aria-label={'Dòng '+(index+1)+' · '+l.sku} className="pos-line" data-item={lineKey(l)} data-over={over&&!booking||undefined}>
               <span className="pos-line-order" aria-hidden="true">{index+1}</span>
               <button type="button" className="pos-line-remove" aria-label={'Bỏ dòng '+l.sku} title={'Bỏ dòng '+l.sku}
                 onClick={()=>setLines(lines.filter(x=>x.clientLineId!==l.clientLineId))}><ListToolbarIcon name="trash" /></button>
@@ -380,14 +425,14 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
                 <span className="work-hint">{l.unitName} · {stockText(l)}</span>
                 {belowCost&&<span role="status" className="pos-alert">Giá bán thấp hơn giá vốn.</span>}
                 {!l.open&&l.note?.trim()&&<span className="work-hint pos-line-notes">{l.note.trim()}</span>}
-                {over&&<span role="alert" className="pos-alert">Số lượng bán vượt tồn kho.</span>}</div>
+                {over&&(booking?<span role="status" className="work-hint">Vượt tồn kho, vẫn đặt được.</span>:<span role="alert" className="pos-alert">Số lượng bán vượt tồn kho.</span>)}</div>
               <div className="pos-quantity">
                 <button type="button" aria-label={'Bớt 1 '+l.sku} disabled={l.quantity<=1} onClick={()=>change(l.quantity-1)}>−</button>
                 <label><span className="sr-only">Số lượng</span><input type="number" min="1" max="1000000" value={l.quantity} onChange={e=>change(e.target.valueAsNumber)}
                   onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();productInput.current?.focus();productInput.current?.select();setResultsOpen(false);}}}/></label>
                 <button type="button" aria-label={'Thêm 1 '+l.sku} disabled={l.quantity>=1000000} onClick={()=>change(l.quantity+1)}>+</button>
               </div>
-              <PosLinePrice line={l} effective={effective} off={off} net={net} editable={!counterOnly} change={patch}/>
+              <PosLinePrice line={l} effective={effective} off={off} net={net} editable={booking||!counterOnly} fixedPrice={booking} change={patch}/>
               <span className="pos-line-sum">{net===undefined?'—':money(net)}</span>
               <button type="button" className="pos-line-edit" disabled={lines.length>=100} aria-label={'Thêm dòng riêng '+l.sku} title="Thêm dòng riêng cùng mã" onClick={()=>addSeparate(l)}><ListToolbarIcon name="plus" /></button>
               <MoreMenu label={'Thao tác khác '+l.sku}>
@@ -400,7 +445,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
             </li>;})}</ul>}
         </div>
         <div className="pos-foot">
-          <label className="pos-order-note"><ListToolbarIcon name="pencil" /><input aria-label="Ghi chú hóa đơn" placeholder="Ghi chú đơn hàng" maxLength={500} value={invoiceNote} onChange={e=>setInvoiceNote(e.target.value)}/></label>
+          <label className="pos-order-note"><ListToolbarIcon name="pencil" /><input aria-label={booking?'Ghi chú phiếu đặt':'Ghi chú hóa đơn'} placeholder="Ghi chú đơn hàng" maxLength={500} value={invoiceNote} onChange={e=>setInvoiceNote(e.target.value)}/></label>
           {browsing&&<p className="pos-foot-total"><span>Tổng tiền hàng</span> <span className="pos-count">{count.format(goods)}</span> <strong>{pricing?money(pricing.merchandise):'—'}</strong></p>}
         </div>
       </div>
@@ -419,7 +464,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
           {(options.data?.warehouses.length??0)>1&&<label className="pos-source"><span>Kho</span><select value={picked} onChange={e=>changeSource('warehouse',e.target.value)}>{options.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}
         </div>
         <div className="pos-customer">
-          {customer?<div className="pos-chosen"><ListToolbarIcon name="user" /><strong title={customer.code+' · '+customer.name}>{customer.name}</strong><span className="work-hint">{customer.code}</span>
+          {booking&&!canViewCustomers?<p className="work-hint">Đặt hàng cho Khách lẻ. Cần quyền xem khách hàng để chọn khách.</p>:customer?<div className="pos-chosen"><ListToolbarIcon name="user" /><strong title={customer.code+' · '+customer.name}>{customer.name}</strong><span className="work-hint">{customer.code}</span>
               <button ref={unpick} type="button" className="pos-unpick" aria-label="Bỏ chọn khách" title="Bỏ chọn khách" onClick={()=>{setCustomer(undefined);requestAnimationFrame(()=>customerInput.current?.focus());}}><ListToolbarIcon name="close" /></button></div>
             :<div className="pos-customer-find" onKeyDown={e=>{if(e.key==='Escape'&&name){e.preventDefault();setName('');customerInput.current?.focus();}}}>
               <ListToolbarIcon name="search" /><input ref={customerInput} value={name} maxLength={100} aria-label="Khách hàng (F4)" placeholder="Tìm khách hàng (F4)" autoComplete="off" onChange={e=>setName(e.target.value)}/>
@@ -449,7 +494,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
             <button type="button" aria-label="Trang trước" disabled={page<=1} onClick={()=>setCatalogPage({source,page:page-1})}><ListToolbarIcon name="chevronLeft" /></button>
             <span role="status"><span className="sr-only">Trang </span>{page}/{pages}</span>
             <button type="button" aria-label="Trang sau" disabled={page>=pages} onClick={()=>setCatalogPage({source,page:page+1})}><ListToolbarIcon name="chevronRight" /></button></nav>}
-          <button type="button" className="button" onClick={()=>setCheckout(true)}>{mode==='delivery'?'Thông tin giao hàng':'Thanh toán'}</button>
+          <button type="button" className="button" onClick={()=>setCheckout(true)}>{booking?'Thông tin đặt hàng':mode==='delivery'?'Thông tin giao hàng':'Thanh toán'}</button>
         </div></section>}
       {/* Ẩn chứ không bỏ, để số tiền và người nhận đã nhập còn nguyên khi quay lại chọn hàng. */}
       <div className="pos-checkout" hidden={browsing}>
@@ -457,12 +502,17 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
         <fieldset className="pos-summary" disabled={locked}><legend className="sr-only">Tổng tiền</legend>
           {pricing?<p className="pos-row"><span>Tổng tiền hàng <span className="pos-count" title="Tổng số lượng">{count.format(goods)}</span></span><span>{money(pricing.merchandise)}</span></p>
             :<p role="alert" className="pos-alert">Giảm giá không hợp lệ.</p>}
-          {!counterOnly&&<DiscountControl segmented text="Giảm giá" label="Giảm giá toàn phiếu" rule={documentDiscount} onChange={setDocumentDiscount}/>}
+          {(booking||!counterOnly)&&<DiscountControl segmented text="Giảm giá" label="Giảm giá toàn phiếu" rule={documentDiscount} onChange={setDocumentDiscount}/>}
           {documentDiscount.kind==='PERCENT'&&pricing&&pricing.documentVnd>0n&&<p className="pos-row pos-off"><span>Số tiền giảm</span><span>−{money(pricing.documentVnd)}</span></p>}
           {pricing&&<p className="pos-row pos-due"><span>{mode==='delivery'?'Tiền hàng sau giảm':'Khách cần trả'}</span> <strong>{formatVnd(total)}</strong></p>}
         </fieldset>
       {mode==='delivery'&&options.data?.pickupAddressConfigured===false&&<p role="alert" className="pos-alert">Chưa có địa chỉ lấy hàng. {counterOnly?'Báo Admin bổ sung tại Thông tin cửa hàng.':<Link to={storeProfilePath} className="text-link" target="_blank" rel="noopener">Bổ sung trong Thông tin cửa hàng (mở tab mới)</Link>} Bạn vẫn có thể lập hóa đơn giao hàng.</p>}
-      {mode==='delivery'?<DeliveryOrder customer={customer} canReadContact={canReadContact} canCollect={canCollect} staff={counterOnly} goods={total} validPricing={pricing!==undefined&&stockValid} locked={locked} lock={lock}
+      {booking?<PosBookingPayment active={active} total={total} warehouseId={picked} canDeposit={!counterOnly} canReadContact={canReadContact} lock={lock}
+        allowed={lines.length>0&&lines.length<=100&&pricing!==undefined}
+        cart={{note:invoiceNote.trim(),...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),...discountPayload,
+          lines:cartLines.map(({clientLineId,productId,unitId,quantity,expectedUnitPriceVnd,discount,note})=>({clientLineId,productId,unitId,quantity,expectedUnitPriceVnd,...(discount&&{discount}),...(note&&{note})}))}}
+        completed={message=>{setNotice(message);setSellerId('');setInvoiceNote('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);setTerm('');setScanError('');setTimeout(onCompleted);}}/>
+        :mode==='delivery'?<DeliveryOrder customer={customer} canReadContact={canReadContact} canCollect={canCollect} staff={counterOnly} goods={total} validPricing={pricing!==undefined&&stockValid} locked={locked} lock={lock}
         cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(strictPriceList&&priceListId&&{requireListPrice:true as const}),...(customer&&{customerId:customer.id}),
           lines:cartLines,...discountPayload,...(invoiceNote.trim()&&{note:invoiceNote.trim()})}}
         complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setSellerId('');setInvoiceNote('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);setTerm('');setScanError('');onCompleted();}}/>
@@ -474,7 +524,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
       </div>
     </aside>
     <div className="pos-modes" role="group" aria-label="Chế độ">
-      {(Object.keys(modeLabels) as Mode[]).filter(m=>m==='delivery'?canDelivery:canCollect).map(m=><button key={m} type="button" aria-pressed={mode===m} disabled={locked} onClick={()=>chooseMode(m)}><ListToolbarIcon name={modeIcons[m]} /> {modeLabels[m]}</button>)}
+      {(Object.keys(modeLabels) as Mode[]).filter(m=>booking?m!=='delivery':m==='delivery'?canDelivery:canCollect).map(m=><button key={m} type="button" aria-pressed={mode===m} disabled={locked} onClick={()=>chooseMode(m)}><ListToolbarIcon name={modeIcons[m]} /> {modeLabels[m]}</button>)}
     </div>
   </div>;
 }
