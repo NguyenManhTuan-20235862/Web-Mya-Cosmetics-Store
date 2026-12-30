@@ -1,6 +1,7 @@
 import { Fragment,useId,useState } from 'react';
 import {ListPagination} from '../../app/ListPagination.js';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
+import {WorkColumns} from '../../app/WorkColumns.js';
 import {WorkFilterButton,WorkRetry,WorkSearch} from '../../app/WorkSearch.js';
 import {useSearchParams} from 'react-router';
 import { useQuery,useQueryClient } from '@tanstack/react-query';
@@ -50,9 +51,6 @@ export function EmployeeDirectory({accountId}:{accountId:string}) {
   const [search,setSearch]=useState('');
   const [query,setQuery]=useState<ListQuery>({status:'active',page:1,pageSize:20});
   const [selected,setSelected]=useState<string|null>(null);
-  const [configuring,setConfiguring]=useState(false);
-  const [working,setWorking]=useState(false);
-  const [error,setError]=useState('');
   const preference=useQuery({queryKey:['employees',accountId,'columns'],retry:false,
     queryFn:async({signal})=>employeeData(await api.GET('/api/v1/employee-list-columns',{signal}),'Không tải được cấu hình cột.')});
   const columns=keys.filter(key=>(preference.data?.columns??defaults).includes(key));
@@ -63,32 +61,21 @@ export function EmployeeDirectory({accountId}:{accountId:string}) {
   const [filtersOpen,setFiltersOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
   const used=[query.status!=='active',query.role].filter(Boolean).length;
   function page(value:number) {setSelected(null);setQuery(old=>({...old,page:value}));}
-  async function saveColumns(next:Key[]) {
-    setError('');setWorking(true);
-    try {
-      const value=employeeData(await api.PUT('/api/v1/employee-list-columns',{body:{columns:next}}),'Không lưu được cấu hình cột.');
-      cache.setQueryData(['employees',accountId,'columns'],value);
-    }catch(e){setError(e instanceof Error?e.message:'Không lưu được cấu hình cột.');}
-    finally {setWorking(false);}
+  async function saveColumns(next:Key[]|null) {
+    const value=employeeData(await api.PUT('/api/v1/employee-list-columns',{body:{columns:next??[]}}),'Không lưu được cấu hình cột.');
+    cache.setQueryData(['employees',accountId,'columns'],value);
   }
   return <div className="work-page">
     <header className="work-bar"><h1>Nhân viên</h1>
       <WorkFilterButton open={filtersOpen} count={used} controls={panel} onToggle={()=>setFiltersOpen(!filtersOpen)} />
       <WorkSearch label="Tìm nhân viên" placeholder="Mã, tên, điện thoại, tên đăng nhập" value={search} onChange={setSearch} onSearch={()=>filter({q:search.trim()})} />
       <div className="work-bar-actions">
-        <button type="button" className="button secondary" aria-expanded={configuring} onClick={()=>setConfiguring(!configuring)}><ListToolbarIcon name="columns" /> Cấu hình cột</button>
+        {preference.isError?<button type="button" className="button secondary" onClick={()=>void preference.refetch()}>Tải lại cấu hình cột</button>
+          :preference.data&&<WorkColumns title="Cấu hình cột nhân viên" labels={labels} available={keys} columns={columns} ordered={false} onSave={saveColumns}/>}
         <button type="button" className="button" onClick={()=>setEditor(null)}><ListToolbarIcon name="plus" /> Thêm nhân viên</button>
       </div>
     </header>
     {linked&&<div className="work-external"><button type="button" className="button secondary" onClick={()=>setParams(old=>{old.delete('id');return old;})}><ListToolbarIcon name="close" /> Đóng hồ sơ</button><Detail key={linked} id={linked} accountId={accountId} edit={setEditor}/></div>}
-    {configuring&&<div className="work-external work-form"><fieldset disabled={working||preference.isPending}>
-      <legend>Cột hiển thị</legend>
-      {preference.isError&&<WorkRetry onRetry={()=>void preference.refetch()}>{preference.error.message}</WorkRetry>}
-      <div className="employee-columns">{keys.map(key=><label className="work-choice" key={key}><input type="checkbox" checked={columns.includes(key)}
-        disabled={columns.length===1&&columns.includes(key)}
-        onChange={()=>void saveColumns(columns.includes(key)?columns.filter(item=>item!==key):[...columns,key])} />{labels[key]}</label>)}</div>
-      <div><button className="button secondary" type="button" onClick={()=>void saveColumns([])}>Khôi phục mặc định</button></div>
-    </fieldset></div>}
     <div className="work-body">
       <aside className="work-filter" id={panel} hidden={!filtersOpen} aria-label="Bộ lọc nhân viên">
         <label className="field">Trạng thái<select value={query.status} onChange={e=>filter({status:e.target.value as NonNullable<ListQuery['status']>})}>
@@ -103,7 +90,6 @@ export function EmployeeDirectory({accountId}:{accountId:string}) {
         </select></label>
       </aside>
       <section className="work-frame" aria-label="Kết quả nhân viên">
-        {error&&<p role="alert" className="work-notice" data-tone="error">{error}</p>}
         {list.isPending?<p className="work-state" role="status">Đang tải danh sách…</p>:list.isError?<WorkRetry onRetry={()=>void list.refetch()}>{list.error.message}</WorkRetry>:
           <><div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng Nhân viên">
             <table className="work-table" data-cards="" aria-label="Danh sách nhân viên"><thead><tr>{columns.map(key=><th key={key} scope="col">{labels[key]}</th>)}</tr></thead>

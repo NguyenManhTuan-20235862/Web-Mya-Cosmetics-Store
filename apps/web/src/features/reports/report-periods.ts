@@ -1,3 +1,5 @@
+import type { DatePresetGroup } from '../../app/FilterDate.js';
+
 import type { components } from '@mya/api-client';
 
 type Report = components['schemas']['ReportSampleInput']['report'];
@@ -37,3 +39,11 @@ export function periodRange(period: Exclude<ReportPeriod, 'custom'>, now = Date.
     case 'previous': { const to = shift(first, -1); return { from: to.slice(0, 8) + '01', to }; }
   }
 }
+
+const pick = (...keys: Exclude<ReportPeriod, 'custom'>[]) => keys.map(key => [key, reportPeriods[key]] as const);
+/** Khoảng có sẵn cho bộ lọc thời gian của các danh sách. */
+export const periodGroups: readonly DatePresetGroup[] = [
+  { title: 'Theo ngày', items: pick('today', 'yesterday') },
+  { title: 'Theo tuần', items: pick('thisWeek', 'week') },
+  { title: 'Theo tháng', items: pick('month', 'previous') },
+];

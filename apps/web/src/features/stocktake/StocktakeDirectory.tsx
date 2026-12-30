@@ -1,6 +1,6 @@
 import { stocktakeHref } from './stocktake-navigation.js';
-import { periodRange, reportPeriods, type ReportPeriod } from '../reports/report-periods.js';
-import { FilterDate, type DatePresetGroup } from '../../app/FilterDate.js';
+import { periodGroups, periodRange, reportPeriods, type ReportPeriod } from '../reports/report-periods.js';
+import { FilterDate } from '../../app/FilterDate.js';
 import { rowClick } from '../../app/row-click.js';
 import { FilterGroup } from '../products/CatalogFilters.js';
 import { formatVnd } from '../../shared/vnd-format.js';
@@ -29,12 +29,6 @@ export function formatStocktakeVnd(value: string) {
 }
 const validStatus = (value: string): value is keyof typeof stocktakeStatus => Object.hasOwn(stocktakeStatus, value);
 type Filters = NonNullable<paths['/api/v1/stocktakes']['get']['parameters']['query']>;
-const preset = (...keys: Exclude<ReportPeriod, 'custom'>[]) => keys.map(key => [key, reportPeriods[key]] as const);
-const periodGroups: readonly DatePresetGroup[] = [
-  { title: 'Theo ngày', items: preset('today', 'yesterday') },
-  { title: 'Theo tuần', items: preset('thisWeek', 'week') },
-  { title: 'Theo tháng', items: preset('month', 'previous') },
-];
 const sizes = [10, 20, 50, 100] as const;
 
 export function categoryNames(rows: { id: string; name: string; parentId?: string | null }[]) {

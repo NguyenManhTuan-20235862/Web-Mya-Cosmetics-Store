@@ -1,5 +1,5 @@
 /* Phần riêng của hồ sơ nhân viên; khung danh sách dùng styles/work-page.css. */
-.employee-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--mya-space-2) var(--mya-space-3); }
+
 .employee-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); }
 .work-detail-actions > .employee-actions { display: contents; }
 .work-detail-actions > .employee-status-action > [role="alert"] { order: 2; flex-basis: 100%; }

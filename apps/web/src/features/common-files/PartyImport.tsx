@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import {useMutation} from '@tanstack/react-query';
 import {useState} from 'react';
+import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {api,type components} from '@mya/api-client';
 import {readPartyXlsx,type PartyKind,type ImportIssue} from './party-import-xlsx.js';
 type Input=components['schemas']['PartyImportInput'];
@@ -40,7 +41,7 @@ export function PartyImport({kind,onImported}:{kind:PartyKind;onImported:()=>voi
  const ready=Boolean(preview.data?.result.items.length&&!preview.data.result.errors.length&&!commit.data);
  const reset=()=>{preview.reset();commit.reset();setRequestId('');};
  return <Dialog.Root open={open} onOpenChange={next=>{if(busy)return;if(next){setFile(undefined);reset();download.reset();}setOpen(next);}}>
-  <Dialog.Trigger asChild><button type="button" className="button secondary">Nhập Excel</button></Dialog.Trigger>
+  <Dialog.Trigger asChild><button type="button" className="button secondary work-export"><ListToolbarIcon name="import" /> <span>Import file</span></button></Dialog.Trigger>
   <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content receipt-modal">
    <Dialog.Title>Nhập {names[kind]} từ Excel</Dialog.Title>
    <Dialog.Description>Chỉ thêm mới, tối đa 1.000 dòng .xlsx theo mẫu, mọi cột hồ sơ để dạng văn bản. Mã trống sẽ được cấp tự động. Có bất kỳ lỗi nào thì không nhập dòng nào.{kind==='suppliers'?' Mã NCC nếu nhập phải có dạng NCC000001. Cột công nợ (nếu có) không được nhập.':''}</Dialog.Description>

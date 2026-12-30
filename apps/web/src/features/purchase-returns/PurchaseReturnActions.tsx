@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
-import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { WorkColumns } from '../../app/WorkColumns.js';
 import { TableExport } from '../products/ProductCatalogExport.js';
 import { receiptMoney } from '../receiving/receipt-workspace.js';
 import { formatReturnDate, isUncertainReturn, purchaseReturns, type ReturnColumn, type ReturnDetail, type ReturnFilters, type ReturnRow } from './purchase-return.js';
@@ -15,46 +15,9 @@ export const returnColumnLabels: Record<ReturnColumn, string> = {
 export const defaultReturnColumns: ReturnColumn[] = ['code', 'completedAt', 'supplier', 'status'];
 
 export function ReturnColumnEditor({ columns, admin, onSaved }: { columns: ReturnColumn[]; admin: boolean; onSaved: (data: { columns: ReturnColumn[] }) => void }) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<ReturnColumn[]>([]);
-  const once = useSubmitOnce();
-  const save = useMutation({ mutationFn: purchaseReturns.saveColumns, onSuccess: data => { onSaved(data); setOpen(false); } });
-  const allowed = (Object.keys(returnColumnLabels) as ReturnColumn[]).filter(key => key !== 'totalMinor' || admin);
-  return <Dialog.Root open={open} onOpenChange={next => {
-    if (save.isPending) return;
-    if (next) { save.reset(); setDraft([...columns]); }
-    setOpen(next);
-  }}>
-    <Dialog.Trigger asChild><button type="button" className="button secondary list-toolbar-icon-button"
-      aria-label="Cấu hình cột" title="Cấu hình cột"><ListToolbarIcon name="columns" /></button></Dialog.Trigger>
-    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
-      <Dialog.Title>Cấu hình cột phiếu trả</Dialog.Title>
-      <Dialog.Description>Chọn cột và thứ tự hiển thị cho tài khoản của bạn.</Dialog.Description>
-      <form onSubmit={event => { event.preventDefault(); if (draft.length && !save.isPending) once(() => save.mutateAsync(draft)); }}>
-        <fieldset className="receipt-column-checks dialog-form" disabled={save.isPending}>
-          <legend>Cột hiển thị</legend>
-          {allowed.map(key => <label key={key}><input type="checkbox" checked={draft.includes(key)} onChange={event =>
-            setDraft(current => event.target.checked ? [...current, key] : current.filter(column => column !== key))} /> {returnColumnLabels[key]}</label>)}
-        </fieldset>
-        <ol className="receipt-column-order" aria-label="Thứ tự cột">
-          {draft.map((key, index) => <li key={key}><span>{returnColumnLabels[key]}</span>
-            <div className="receipt-actions">{([-1, 1] as const).map(offset => <button key={offset} type="button"
-              className="button secondary" disabled={save.isPending || index + offset < 0 || index + offset >= draft.length}
-              aria-label={(offset < 0 ? 'Đưa lên: ' : 'Đưa xuống: ') + returnColumnLabels[key]} onClick={() => {
-                const next = [...draft];
-                [next[index], next[index + offset]] = [next[index + offset]!, next[index]!];
-                setDraft(next);
-              }}>{offset < 0 ? 'Lên' : 'Xuống'}</button>)}</div>
-          </li>)}
-        </ol>
-        {save.error && <p role="alert" className="status-error">{save.error.message}</p>}
-        <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Bỏ qua</button></Dialog.Close>
-          <button type="button" className="button secondary" disabled={save.isPending} onClick={() => once(() => save.mutateAsync([]))}>Khôi phục mặc định</button>
-          <button type="submit" className="button" disabled={save.isPending || !draft.length}>Lưu cột</button>
-        </div>
-      </form>
-    </Dialog.Content></Dialog.Portal>
-  </Dialog.Root>;
+  return <WorkColumns title="Cấu hình cột phiếu trả" labels={returnColumnLabels} columns={columns}
+    available={(Object.keys(returnColumnLabels) as ReturnColumn[]).filter(key => key !== 'totalMinor' || admin)}
+    onSave={async next => onSaved(await purchaseReturns.saveColumns(next ?? []))} />;
 }
 
 export function ReturnExport({ ids, filters, disabled }: { ids: string[]; filters: ReturnFilters; disabled: boolean }) {

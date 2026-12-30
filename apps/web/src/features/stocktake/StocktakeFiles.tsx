@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { WorkColumns } from '../../app/WorkColumns.js';
 import { api, type paths } from '@mya/api-client';
 
 export const stocktakeColumnLabels = { code: 'Mã kiểm kho', createdAt: 'Thời gian', status: 'Trạng thái',
@@ -76,8 +77,6 @@ export function StocktakeExport(props: { filters: Filters; selected: string[] } 
 export function StocktakeColumnControl({ accountId, onColumns, canViewValue }: {
   accountId: string; onColumns: (columns: StocktakeColumn[]) => void; canViewValue: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const [chosen, setChosen] = useState<StocktakeColumn[]>(defaultStocktakeColumns);
   const cache = useQueryClient();
   const key = ['stocktake-columns', accountId, canViewValue];
   const eligible = (column: StocktakeColumn) => canViewValue || !stocktakeValueColumns.has(column);
@@ -89,36 +88,14 @@ export function StocktakeColumnControl({ accountId, onColumns, canViewValue }: {
   useEffect(() => {
     if (query.data) onColumns(query.data.columns);
   }, [query.data, onColumns]);
-  const save = useMutation({ mutationFn: async (columns: StocktakeColumn[]) => {
-    const { data, error } = await api.PUT('/api/v1/stocktake-list-columns', { body: { columns } });
-    if (!data) throw new Error(error?.detail ?? 'Không lưu được cấu hình cột.');
-    return data;
-  }, onSuccess: data => {
-    cache.setQueryData(key, data);
-    setOpen(false);
-  } });
-  return <div className="stocktake-disclosure">
-    <button type="button" className="button secondary list-toolbar-icon-button" aria-label="Thiết lập cột" title="Thiết lập cột" aria-expanded={open} onClick={() => {
-      if (!open) { setChosen(query.data?.columns ?? defaultStocktakeColumns); save.reset(); }
-      setOpen(!open);
-    }}><ListToolbarIcon name="columns" /></button>
-    {open && <div className="stocktake-popover stocktake-columns">
-      {query.isPending ? <p role="status">Đang tải…</p> : query.isError ? <>
-        <p role="alert" className="status-error">{query.error.message}</p>
-        <button type="button" className="button secondary" onClick={() => void query.refetch()}>Thử lại</button>
-      </> : <>
-        <div className="stocktake-column-list">{(Object.keys(stocktakeColumnLabels) as StocktakeColumn[]).filter(eligible).map(column => <label key={column} className="stocktake-check">
-          <input type="checkbox" checked={chosen.includes(column)} disabled={save.isPending || (chosen.includes(column) && chosen.length === 1)}
-            onChange={e => setChosen(e.target.checked ? [...chosen, column] : chosen.filter(value => value !== column))} />{stocktakeColumnLabels[column]}
-        </label>)}</div>
-        {save.error && <p className="status-error" role="alert">{save.error.message}</p>}
-        <div className="actions">
-          <button type="button" className="button" disabled={save.isPending || !chosen.some(eligible)}
-            onClick={() => save.mutate((Object.keys(stocktakeColumnLabels) as StocktakeColumn[]).filter(column => eligible(column) && chosen.includes(column)))}>
-            Lưu cột</button>
-          <button type="button" className="text-link" disabled={save.isPending} onClick={() => save.mutate([])}>Mặc định</button>
-        </div>
-      </>}
-    </div>}
-  </div>;
+  if (query.isPending) return null;
+  if (query.isError) return <button type="button" className="button secondary" onClick={() => void query.refetch()}>Tải lại cấu hình cột</button>;
+  return <WorkColumns title="Cấu hình cột phiếu kiểm kho" labels={stocktakeColumnLabels} ordered={false}
+    available={(Object.keys(stocktakeColumnLabels) as StocktakeColumn[]).filter(eligible)}
+    columns={query.data.columns.length ? query.data.columns.filter(eligible) : defaultStocktakeColumns}
+    onSave={async columns => {
+      const { data, error } = await api.PUT('/api/v1/stocktake-list-columns', { body: { columns: columns ?? [] } });
+      if (!data) throw new Error(error?.detail ?? 'Không lưu được cấu hình cột.');
+      cache.setQueryData(key, data);
+    }} />;
 }

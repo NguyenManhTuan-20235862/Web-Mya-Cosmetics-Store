@@ -129,11 +129,12 @@ export function SupplierEditor({ record, invoiceFocus, keys, restoreFocus = fals
   });
   const fieldMessage = (key: Field) => errors[key]
     ? <span className="status-error" id={'supplier-error-' + key}>{errors[key]}</span> : null;
+  const hints: Partial<Record<TextField, string>> = { email: 'email@gmail.com', address: 'Nhập địa chỉ', notes: 'Nhập ghi chú' };
   const textFields = (fields: Iterable<typeof profile[number]>) => Array.from(fields, ([key, label, max]) =>
     <label key={key} className={'field' + (key === 'notes' || key === 'address' ? ' supplier-span' : '')}>{label}
       {key === 'notes'
-        ? <textarea {...fieldProps(key)} rows={3} maxLength={max} onChange={event => setField(key, event.target.value)} />
-        : <input {...fieldProps(key)} type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'}
+        ? <textarea {...fieldProps(key)} placeholder={hints[key]} rows={3} maxLength={max} onChange={event => setField(key, event.target.value)} />
+        : <input {...fieldProps(key)} placeholder={hints[key]} type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'}
             inputMode={key === 'identityNumber' ? 'numeric' : undefined} maxLength={max}
             onChange={event => setField(key, event.target.value)} />}
       {fieldMessage(key)}
@@ -147,36 +148,40 @@ export function SupplierEditor({ record, invoiceFocus, keys, restoreFocus = fals
           event.preventDefault();
           dialogRef.current?.querySelector<HTMLElement>(invoiceFocus ? '[name="companyName"]' : '[name="name"]')?.focus();
         }}>
-        <Dialog.Title>{record ? 'Sửa nhà cung cấp' : 'Thêm nhà cung cấp'}</Dialog.Title>
-        <Dialog.Description className="dialog-description">Chỉ tên nhà cung cấp là bắt buộc.</Dialog.Description>
+        <Dialog.Title>{record ? 'Sửa nhà cung cấp' : 'Tạo nhà cung cấp'}</Dialog.Title>
+        <Dialog.Description className="sr-only">Chỉ tên nhà cung cấp là bắt buộc.</Dialog.Description>
         <form noValidate onSubmit={event => { event.preventDefault(); submit(); }}>
           <fieldset className="form-fields dialog-form supplier-form" disabled={busy || !!uncertain}>
             <label className="field">Tên nhà cung cấp
-              <input {...fieldProps('name')} required maxLength={400} onChange={event => setField('name', event.target.value)} />
+              <input {...fieldProps('name')} required placeholder="Bắt buộc" maxLength={400} onChange={event => setField('name', event.target.value)} />
               {fieldMessage('name')}
             </label>
             <label className="field">Mã nhà cung cấp<input value={record ? supplierCode(record) : 'Tự động'} readOnly /></label>
-            {textFields(profile.slice(0, 3))}
-            <label className="field">Tỉnh/Thành phố
+            {textFields(profile.slice(0, 2))}
+            <section className="supplier-card" aria-label="Địa chỉ"><h3>Địa chỉ</h3>
+            {textFields(profile.slice(2, 3))}
+            <label className="field">Khu vực
               <select {...fieldProps('provinceCode')} disabled={!provinces.data} onChange={event => setField('provinceCode', event.target.value)}>
-                <option value="">Chưa chọn</option>
+                <option value="">Chọn Tỉnh/Thành phố</option>
                 {draft.provinceCode && !provinces.data?.some(item => item.code === draft.provinceCode) && <option value={draft.provinceCode}>{record?.province ?? draft.provinceCode}</option>}
                 {provinces.data?.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
               </select>
             </label>
             <label className="field">Phường/Xã
               <select {...fieldProps('wardCode')} disabled={!draft.provinceCode || !wards.data} onChange={event => setField('wardCode', event.target.value)}>
-                <option value="">Chưa chọn</option>
+                <option value="">Chọn Phường/Xã</option>
                 {draft.wardCode && !wards.data?.some(item => item.code === draft.wardCode) && <option value={draft.wardCode}>{record?.ward ?? draft.wardCode}</option>}
                 {wards.data?.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
               </select>
             </label>
             {(provinces.isError || wards.isError) && <p className="supplier-span status-error" role="status">Không tải được danh mục địa giới. <button className="button secondary" type="button"
               onClick={() => { if (provinces.isError) void provinces.refetch(); if (wards.isError) void wards.refetch(); }}>Tải lại địa giới</button></p>}
+            </section>
+            <section className="supplier-card" aria-label="Nhóm nhà cung cấp, ghi chú"><h3>Nhóm nhà cung cấp, ghi chú</h3>
             <div className="supplier-span supplier-group-field">
               <label className="field"><span id={groupLabelId}>Nhóm nhà cung cấp</span>
                 <select {...fieldProps('groupId')} aria-labelledby={groupLabelId} disabled={!groups.data} onChange={event => setField('groupId', event.target.value)}>
-                  <option value="">Không có nhóm</option>
+                  <option value="">Chọn nhóm nhà cung cấp</option>
                   {!groups.data?.some(group => group.id === draft.groupId) && draft.groupId &&
                     <option value={draft.groupId}>{record?.groupName ?? 'Nhóm đã chọn'}</option>}
                   {groups.data?.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
@@ -184,11 +189,13 @@ export function SupplierEditor({ record, invoiceFocus, keys, restoreFocus = fals
               </label>
               {groups.isError && <button className="button secondary" type="button" onClick={() => void groups.refetch()}>Tải lại nhóm</button>}
               {groups.isPending && <span role="status">Đang tải nhóm…</span>}
-              <button className="button secondary" type="button" onClick={() => setGroupOpen(true)}>Tạo nhóm nhà cung cấp</button>
+              <button className="text-link" type="button" aria-label="Tạo mới nhóm nhà cung cấp" onClick={() => setGroupOpen(true)}>Tạo mới</button>
             </div>
             {textFields(profile.slice(3, 4))}
-            <h3 className="supplier-span supplier-form-heading">Thông tin xuất hóa đơn</h3>
+            </section>
+            <section className="supplier-card" aria-label="Thông tin xuất hóa đơn"><h3>Thông tin xuất hóa đơn</h3>
             {textFields(profile.slice(4))}
+            </section>
           </fieldset>
           {save.isError && <p className="status-error" role="alert">{uncertain
             ? 'Chưa xác nhận đã tạo hay chưa. Thử lại để kiểm tra đúng lần gửi này.'

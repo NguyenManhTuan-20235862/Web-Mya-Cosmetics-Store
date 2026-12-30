@@ -3,7 +3,11 @@ import { SupplierDebt, debtMoney } from './SupplierDebt.js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 import { useSearchParams } from 'react-router';
-import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { FilterDate } from '../../app/FilterDate.js';
+import { rowClick } from '../../app/row-click.js';
+import { WorkFilterButton, WorkSearch } from '../../app/WorkSearch.js';
+import { periodGroups, periodRange, type ReportPeriod } from '../reports/report-periods.js';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import { ListPagination } from '../../app/ListPagination.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
@@ -12,13 +16,16 @@ import { SupplierEditor, SupplierGroupEditor } from './SupplierEditor.js';
 import { supplierCode, supplierKeys, supplierResult, useSupplierGroups, type PageSize, type Supplier, type SupplierKeys } from './supplier-directory.js';
 import { allowedColumns, columnLabels, columnValue, defaultColumns, isMoneyColumn, SupplierColumnsControl, SupplierExport, useSupplierColumns, type Column } from './SupplierListControls.js';
 import { SupplierReceiptHistory } from './SupplierReceiptHistory.js';
+import '../../app/filter-box.css';
 import './suppliers.css';
 
 export const suppliersPath = '/purchase/suppliers';
 
-const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const dateFormat = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 const dateText = (value: string | null) => value ? dateFormat.format(new Date(value)) : '—';
 const pageSizes = [10, 20, 50, 100] as const;
+const noRanges = { grossMinVnd: '', grossMaxVnd: '', debtMinVnd: '', debtMaxVnd: '' };
+const rangeGroups = [['Tổng mua', 'grossMinVnd', 'grossMaxVnd'], ['Nợ hiện tại', 'debtMinVnd', 'debtMaxVnd']] as const;
 const cleanSearch = (text: string) => text.trim().normalize('NFC').slice(0, 100);
 type Edit = { record?: Supplier; invoiceFocus?: boolean; opener: HTMLElement | null };
 
@@ -29,15 +36,8 @@ function Retry({ error, onRetry }: { error: Error; onRetry: () => void }) {
   </div>;
 }
 
-type Fact = readonly [term: string, value: string | null | undefined];
-/** Mục có dữ liệu xếp thành lưới; mục trống gom vào một dòng để hồ sơ không dài vì toàn dấu gạch. */
-function Facts({ rows }: { rows: readonly Fact[] }) {
-  const filled = rows.filter(([, value]) => value);
-  const empty = rows.filter(([, value]) => !value).map(([term]) => term);
-  return <>
-    {filled.length > 0 && <dl className="work-facts">{filled.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>}
-    {empty.length > 0 && <p className="supplier-hint">Chưa có: {empty.join(', ')}.</p>}
-  </>;
+function Field({ label, value, wide }: { label: string; value: string | null | undefined; wide?: boolean }) {
+  return <div className={wide ? 'work-wide' : undefined}><dt>{label}</dt><dd data-empty={!value || undefined}>{value || 'Chưa có'}</dd></div>;
 }
 
 function SupplierDetails({ id, accountId, keys, canManage, canViewReceipts, canViewReturns, debtEnabled, onEdit, sectionId }: {
@@ -50,7 +50,8 @@ function SupplierDetails({ id, accountId, keys, canManage, canViewReceipts, canV
       'Không tải được hồ sơ nhà cung cấp.'),
   });
   const row = detail.data;
-  const tabs = ['Thông tin', 'Lịch sử nhập/trả hàng', 'Nợ cần trả NCC'];
+  const hasInvoice = Boolean(row?.companyName || row?.taxCode || row?.identityNumber);
+  const tabs = ['Thông tin', 'Lịch sử nhập/trả hàng', 'Nợ cần trả nhà cung cấp'];
   const [tab, setTab] = useState(0);
   const tabId = (index: number) => sectionId + '-tab-' + index;
   const panelId = (index: number) => sectionId + '-panel-' + index;
@@ -70,23 +71,24 @@ function SupplierDetails({ id, accountId, keys, canManage, canViewReceipts, canV
         {detail.isError && <Retry error={detail.error} onRetry={() => void detail.refetch()} />}
         {detail.isPending && <p className="supplier-state" role="status">Đang tải hồ sơ…</p>}
         {row && !detail.isError && <div className="supplier-profile">
-          <Facts rows={[
-            ['Tên nhà cung cấp', row.name], ['Mã nhà cung cấp', supplierCode(row)],
-            ['Nhóm nhà cung cấp', row.groupName ?? 'Không có nhóm'], ['Ngày tạo', dateText(row.createdAt)],
-            ...(canManage ? [['Điện thoại', row.phone], ['Email', row.email], ['Địa chỉ', row.address], ['Khu vực', row.province],
-              ['Phường/Xã', row.ward], ['Người tạo', row.createdByName], ['Ghi chú', row.notes]] satisfies Fact[] : []),
-          ]} />
+          <div className="supplier-title"><h3>{row.name}</h3><span>{supplierCode(row)}</span></div>
+          <dl className="supplier-meta">
+            {canManage && <div><dt>Người tạo:</dt><dd>{row.createdByName || 'Chưa có'}</dd></div>}
+            <div><dt>Ngày tạo:</dt><dd>{dateText(row.createdAt)}</dd></div>
+            <div><dt>Nhóm nhà cung cấp:</dt><dd>{row.groupName ?? 'Chưa có'}</dd></div>
+          </dl>
           {canManage && <>
-            <h3>Thông tin xuất hóa đơn</h3>
-            <Facts rows={[['Tên công ty', row.companyName], ['Mã số thuế', row.taxCode], ['Số CCCD/CMND', row.identityNumber]]} />
-            <div className="supplier-actions supplier-detail-actions">
-              <button className="button secondary" type="button" disabled={detail.isFetching}
-                onClick={event => onEdit(row, false, event.currentTarget)}>Chỉnh sửa</button>
-              <button className="button secondary" type="button" disabled={detail.isFetching}
-                onClick={event => onEdit(row, true, event.currentTarget)}>
-                {row.companyName || row.taxCode || row.identityNumber ? 'Sửa thông tin xuất hóa đơn' : 'Thêm thông tin xuất hóa đơn'}
-              </button>
-            </div>
+            <dl className="supplier-fields">
+              <Field label="Điện thoại" value={row.phone} /><Field label="Email" value={row.email} />
+              <Field wide label="Địa chỉ" value={[row.address, row.ward, row.province].filter(Boolean).join(', ')} />
+              {hasInvoice && <><Field label="Tên công ty" value={row.companyName} /><Field label="Mã số thuế" value={row.taxCode} />
+                <Field label="Số CCCD/CMND" value={row.identityNumber} /></>}
+            </dl>
+            <button className="text-link" type="button" disabled={detail.isFetching}
+              onClick={event => onEdit(row, true, event.currentTarget)}>{hasInvoice ? 'Sửa thông tin xuất hóa đơn' : 'Thêm thông tin xuất hóa đơn'}</button>
+            <p className="supplier-note" data-empty={!row.notes || undefined}><ListToolbarIcon name="note" /><span>{row.notes || 'Chưa có ghi chú'}</span></p>
+            <div className="supplier-foot"><button className="button" type="button" disabled={detail.isFetching}
+              onClick={event => onEdit(row, false, event.currentTarget)}><ListToolbarIcon name="pencil" /> Chỉnh sửa</button></div>
           </>}
         </div>}
     </div>
@@ -120,10 +122,6 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   const [draftQuick, setDraftQuick] = useState('');
   const [quick, setQuick] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(() => window.matchMedia('(width >= 75rem)').matches);
-  const [advanced, setAdvanced] = useState(false);
-  const searchBox = useRef<HTMLFormElement>(null);
-  const advancedToggle = useRef<HTMLButtonElement>(null);
-  const [draftNotes, setDraftNotes] = useState('');
   const [notes, setNotes] = useState('');
   const [groupId, setGroupId] = useState('');
   const [page, setPage] = useState(1);
@@ -134,20 +132,20 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   const [groupOpen, setGroupOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
+  const [period, setPeriod] = useState('');
   const [from,setFrom]=useState(''),[to,setTo]=useState('');
-  const [ranges,setRanges]=useState({grossMinVnd:'',grossMaxVnd:'',debtMinVnd:'',debtMaxVnd:''});
+  const [ranges,setRanges]=useState(noRanges);
   const [draftRanges,setDraftRanges]=useState(ranges);
   const [rangeError,setRangeError]=useState('');
-  const badDates = Boolean(debtEnabled && from && to && from > to);
   const filtered = { ...(quick && { q: quick }), ...(canManage && notes && { notes }), ...(groupId && { groupId }),
     ...(debtEnabled && { ...(from && {from}), ...(to && {to}), ...Object.fromEntries(Object.entries(ranges).filter(([,v])=>v!=='')) }) };
   const filter = { page, pageSize, ...filtered };
   const list = useQuery({
-    queryKey: keys.list(filter), enabled:!badDates, retry: false,
+    queryKey: keys.list(filter), retry: false,
     queryFn: async ({ signal }) => supplierResult(await api.GET('/api/v1/suppliers', { params: { query: filter }, signal }),
       'Không tải được danh sách nhà cung cấp.'),
   });
-  const finance=useQuery({queryKey:['supplier-finance',accountId,filter],enabled:debtEnabled&&!badDates,retry:false,
+  const finance=useQuery({queryKey:['supplier-finance',accountId,filter],enabled:debtEnabled,retry:false,
     queryFn:async({signal})=>supplierResult(await api.GET('/api/v1/supplier-finance',{params:{query:filter},signal}),'Không tải được số mua và công nợ.')});
   const financeRows=new Map(finance.data?.items.map(row=>[row.id,row]));
   useEffect(() => {
@@ -160,15 +158,11 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
     return () => window.clearTimeout(timer);
   }, [draftQuick, quick]);
 
-  useEffect(() => {
-    if (!advanced) return;
-    const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Node && !searchBox.current?.contains(event.target)) setAdvanced(false);
-    };
-    document.addEventListener('pointerdown', dismiss);
-    return () => document.removeEventListener('pointerdown', dismiss);
-  }, [advanced]);
-
+  function applyPeriod(preset: string, start: string, end: string) { setPeriod(preset); setFrom(start); setTo(end); resetPage(); }
+  function clearFilters() {
+    setQuick(''); setDraftQuick(''); setNotes(''); setGroupId(''); setRanges(noRanges); setDraftRanges(noRanges); setRangeError('');
+    applyPeriod('', '', '');
+  }
   function resetPage() { setPage(1); setSelected(''); setMarked(new Set()); setAnnouncement(''); }
   function closeEditor(reload: boolean) {
     const last = editor;
@@ -190,14 +184,14 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
     void cache.invalidateQueries({ queryKey: ['receiving-suppliers', accountId] });
     const wasEdit = Boolean(editor?.record);
     closeEditor(false);
-    if (!wasEdit) {
-      setQuick(''); setDraftQuick(''); setNotes(''); setDraftNotes(''); setGroupId(''); setFrom('');setTo('');const cleared={grossMinVnd:'',grossMaxVnd:'',debtMinVnd:'',debtMaxVnd:''};setRanges(cleared);setDraftRanges(cleared);setRangeError('');resetPage();
-    }
+    if (!wasEdit) clearFilters();
     setAnnouncement(wasEdit ? 'Đã lưu hồ sơ nhà cung cấp.' : 'Đã tạo ' + supplier.name + ' · ' + supplierCode(supplier) + '.');
   }
 
+  /** Số cột chữ liền nhau kể từ `start`, để dòng tổng gộp thành một ô và không bẻ chữ. */
+  const textRun = (start: number) => { const end = visible.findIndex((key, index) => index > start && isMoneyColumn(key)); return (end < 0 ? visible.length : end) - start; };
   const quickPending = cleanSearch(draftQuick) !== quick;
-  const items = list.isError || quickPending || badDates ? [] : list.data?.items ?? [];
+  const items = list.isError || quickPending ? [] : list.data?.items ?? [];
   const total = list.data?.total ?? 0;
   const pages = Math.min(10_000, Math.max(1, Math.ceil(total / pageSize)));
   const columns = visible.length + (canManage ? 1 : 0);
@@ -206,13 +200,25 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   const limit = 5000;
   const activeFilters = [groupId, debtEnabled && (from || to), debtEnabled && (ranges.grossMinVnd || ranges.grossMaxVnd),
     debtEnabled && (ranges.debtMinVnd || ranges.debtMaxVnd)].filter(Boolean).length;
+  const hasFilters = Boolean(quick || notes || activeFilters);
+  /** Áp dụng khi rời ô hoặc nhấn Enter; khoảng sai thì giữ kết quả cũ và báo ngay dưới ô. */
   function applyRanges() {
-    if(Object.values(draftRanges).some(v=>v!==''&&!/^(0|-?[1-9][0-9]{0,17})$/u.test(v)) ||
-      [[draftRanges.grossMinVnd,draftRanges.grossMaxVnd],[draftRanges.debtMinVnd,draftRanges.debtMaxVnd]].some(([a,b])=>a&&b&&BigInt(a)>BigInt(b))){
-      setRangeError('Nhập số tiền hợp lệ; Từ không lớn hơn Tới.'); return;
-    }
-    setRangeError('');setRanges({...draftRanges});resetPage();
+    const wrong = rangeGroups.find(([, min, max]) => [draftRanges[min], draftRanges[max]].some(v => v !== '' && !/^(0|-?[1-9][0-9]{0,17})$/u.test(v)) ||
+      (draftRanges[min] && draftRanges[max] && BigInt(draftRanges[min]) > BigInt(draftRanges[max])));
+    setRangeError(wrong?.[0] ?? '');
+    if (wrong || JSON.stringify(draftRanges) === JSON.stringify(ranges)) return;
+    setRanges(draftRanges); resetPage();
   }
+  const rangeFields = ([name, min, max]: typeof rangeGroups[number], children?: ReactNode) => <fieldset key={name}>
+    <legend>{name}</legend>
+    {children && <span className="supplier-filter-sub">Giá trị</span>}
+    <div className="supplier-range" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) applyRanges(); }}
+      onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyRanges(); } }}>{([[min, 'Từ'], [max, 'Tới']] as const).map(([key, edge]) => <label key={key}><span>{edge}</span>
+      <MoneyInput aria-label={name + ' ' + edge.toLocaleLowerCase('vi') + ' (₫)'} placeholder="Nhập giá trị" signed={key.startsWith('debt')} value={draftRanges[key]}
+        aria-invalid={rangeError === name || undefined} onValueChange={next => { setRangeError(''); setDraftRanges(old => ({ ...old, [key]: next })); }} /></label>)}</div>
+    {rangeError === name && <p role="alert" className="status-error">Nhập số tiền hợp lệ; Từ không lớn hơn Tới.</p>}
+    {children}
+  </fieldset>;
   const value = (row: Supplier, column: Column) => isMoneyColumn(column)
     ? (financeRows.has(row.id) ? debtMoney(financeRows.get(row.id)![column]) : '—') : columnValue(row, column);
 
@@ -227,57 +233,31 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
     });
   }
 
-  return <div className="supplier-page work-page">
+  return <div className="supplier-page work-page filter-page">
     <header className="work-bar">
       <h1>Nhà cung cấp</h1>
-      <button type="button" className="button secondary" aria-expanded={filtersOpen} aria-controls={baseId + '-filters'}
-        onClick={() => setFiltersOpen(open => !open)}>
-        <ListToolbarIcon name="filter" /> Bộ lọc{activeFilters > 0 && <span className="work-count">{activeFilters}</span>}
-      </button>
-      <form ref={searchBox} className="list-search" role="search" data-advanced={canManage || undefined}
-        onKeyDown={event => {
-          if (advanced && event.key === 'Escape') { event.preventDefault(); setAdvanced(false); advancedToggle.current?.focus(); }
-        }}
-        onSubmit={event => {
-          event.preventDefault();
-          setQuick(cleanSearch(draftQuick));
-          setNotes(advanced ? cleanSearch(draftNotes) : notes);
-          if (advanced) { setAdvanced(false); advancedToggle.current?.focus(); }
+      <WorkFilterButton open={filtersOpen} count={activeFilters} controls={baseId + '-filters'} onToggle={() => setFiltersOpen(open => !open)} />
+      <WorkSearch label="Tìm nhà cung cấp" placeholder={canManage ? 'Theo mã, tên, số điện thoại' : 'Theo mã, tên'} value={draftQuick}
+        onChange={next => { setDraftQuick(next); if (cleanSearch(next) !== cleanSearch(draftQuick)) resetPage(); }}
+        fields={canManage ? [{ name: 'q', label: 'Theo mã, tên, số điện thoại', value: draftQuick }, { name: 'notes', label: 'Theo ghi chú', value: notes }] : []}
+        onSearch={values => {
+          setDraftQuick(values.q ?? ''); setQuick(cleanSearch(values.q ?? ''));
+          if (values.notes !== undefined) setNotes(cleanSearch(values.notes));
           resetPage();
-        }}>
-        <label className="field list-search-field"><span className="sr-only">Tìm nhà cung cấp</span>
-          <ListToolbarIcon name="search" />
-          <input type="search" maxLength={100} placeholder={canManage ? 'Theo mã, tên, số điện thoại' : 'Theo mã, tên'}
-            value={draftQuick} onChange={event => {
-              const next = event.target.value;
-              setDraftQuick(next);
-              if (cleanSearch(next) !== cleanSearch(draftQuick)) resetPage();
-            }} />
-        </label>
-        {canManage && <button ref={advancedToggle} className="list-advanced-toggle" type="button" aria-label="Tìm nâng cao" title="Tìm nâng cao"
-          aria-expanded={advanced} aria-controls={advanced ? baseId + '-advanced' : undefined}
-          onClick={() => { setDraftNotes(notes); setAdvanced(open => !open); }}><ListToolbarIcon name="sliders" /></button>}
-        {canManage && advanced && <div className="list-toolbar-popover" id={baseId + '-advanced'}>
-          <div className="list-advanced-fields">
-            <label className="field">Theo ghi chú<input type="text" maxLength={100} value={draftNotes} autoFocus
-              onChange={event => setDraftNotes(event.target.value)} /></label>
-          </div>
-          <div className="list-advanced-footer"><button className="button" type="submit">Tìm kiếm</button></div>
-        </div>}
-      </form>
+        }} />
       <div className="work-bar-actions">
+        {canManage && <button ref={addButton} className="button secondary work-create" type="button"
+          onClick={event => { setAnnouncement(''); setEditor({ opener: event.currentTarget }); }}>
+          <ListToolbarIcon name="plus" /> Nhà cung cấp
+        </button>}
         {canManage && <PartyImport kind="suppliers" onImported={()=>{void cache.invalidateQueries({queryKey:keys.lists});void cache.invalidateQueries({queryKey:['supplier-finance',accountId]});void cache.invalidateQueries({queryKey:['product-supplier-picker']});void cache.invalidateQueries({queryKey:['receiving-suppliers',accountId]});void cache.invalidateQueries({queryKey:['report-filter-options',accountId]});}}/>}
+        {canManage && <SupplierExport ids={[...marked]} filters={filtered}
+          disabled={!preference.isSuccess || list.isError || list.isPending || quickPending || (debtEnabled && (finance.isPending || finance.isError)) || (!marked.size && !total)} />}
         {preference.isPending && <span className="sr-only" role="status">Đang tải cấu hình cột…</span>}
         {preference.isError && <button className="button secondary" type="button"
           onClick={() => void preference.refetch()}>Tải lại cấu hình cột</button>}
-        {canManage && <SupplierExport ids={[...marked]} filters={filtered}
-          disabled={!preference.isSuccess || list.isError || list.isPending || quickPending || badDates || (debtEnabled && (finance.isPending || finance.isError)) || (!marked.size && !total)} />}
         {preference.isSuccess && <SupplierColumnsControl columns={visible} accountId={accountId} canManage={canManage} finance={debtEnabled} />}
         {canManage && <PurchaseSettingsLink />}
-        {canManage && <button ref={addButton} className="button" type="button"
-          onClick={event => { setAnnouncement(''); setEditor({ opener: event.currentTarget }); }}>
-          <ListToolbarIcon name="plus" /> Thêm nhà cung cấp
-        </button>}
       </div>
     </header>
     {externalProfile && <section className="work-external" aria-label="Hồ sơ từ phiếu nhập">
@@ -290,38 +270,31 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
     </section>}
     <div className="work-body">
       <aside className="work-filter" id={baseId + '-filters'} hidden={!filtersOpen} aria-label="Bộ lọc nhà cung cấp">
-        <div className="work-filter-group">
-          <label className="field"><span id={baseId + '-group-label'}>Lọc theo nhóm</span>
+        <div className="work-filter-group supplier-filter-group">
+          <label className="field"><span id={baseId + '-group-label'}>Nhóm nhà cung cấp</span>
             <select aria-labelledby={baseId + '-group-label'} value={groupId} disabled={!groups.data} onChange={event => { setGroupId(event.target.value); resetPage(); }}>
-              <option value="">Tất cả nhóm</option>
+              <option value="">Tất cả các nhóm</option>
               {groups.data?.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
             </select>
           </label>
+          {canManage && <button ref={groupButton} className="text-link" type="button" aria-label="Tạo mới nhóm nhà cung cấp"
+            onClick={() => setGroupOpen(true)}>Tạo mới</button>}
           {groups.isPending && <p role="status">Đang tải nhóm…</p>}
           {groups.isError && <><p className="status-error">Không tải được nhóm.</p>
             <button className="button secondary" type="button" onClick={() => void groups.refetch()}>Tải lại nhóm</button></>}
-          {canManage && <button ref={groupButton} className="text-link" type="button"
-            onClick={() => setGroupOpen(true)}>Tạo nhóm nhà cung cấp</button>}
         </div>
-        {debtEnabled && <div className="work-filter-group">
-          <label className="field">Từ ngày mua<input type="date" value={from} max={to || undefined} onChange={event => {setFrom(event.target.value);resetPage();}} /></label>
-          <label className="field">Đến ngày mua<input type="date" value={to} min={from || undefined} onChange={event => {setTo(event.target.value);resetPage();}} /></label>
-          {badDates && <p className="status-error" role="alert">Từ ngày phải trước hoặc bằng Đến ngày.</p>}
-          <p className="supplier-hint">Khoảng ngày đổi tổng mua; nợ luôn là nợ hiện tại.</p>
-          <form className="supplier-ranges" onSubmit={event=>{event.preventDefault();applyRanges();}}>
-            {([['Tổng mua','grossMinVnd','grossMaxVnd'],['Nợ hiện tại','debtMinVnd','debtMaxVnd']] as const).map(([name,min,max])=>
-              <div className="supplier-range" role="group" aria-label={name} key={name}><span>{name} (₫)</span>
-                {([[min,'từ','Từ'],[max,'tới','Tới']] as const).map(([key,edge,hint])=>
-                  <MoneyInput key={key} aria-label={name+' '+edge+' (₫)'} placeholder={hint} signed={key.startsWith('debt')} value={draftRanges[key]}
-                    aria-invalid={Boolean(rangeError)} onValueChange={value=>{setRangeError('');setDraftRanges(old=>({...old,[key]:value}));}}/>)}
-              </div>)}
-            <p className="supplier-hint">Nợ âm: nhà cung cấp còn nợ lại shop.</p>
-            {rangeError && <p role="alert" className="status-error">{rangeError}</p>}
-            <button type="submit" className="button secondary">Áp dụng khoảng tiền</button>
-            <button type="button" className="text-link" onClick={()=>{const cleared={grossMinVnd:'',grossMaxVnd:'',debtMinVnd:'',debtMaxVnd:''};setRanges(cleared);setDraftRanges(cleared);setRangeError('');resetPage();}}>Xóa khoảng tiền</button>
-          </form>
-        </div>}
+        {debtEnabled && <>
+          {rangeFields(rangeGroups[0], <FilterDate label="Thời gian" groups={periodGroups} preset={period} from={from} to={to}
+            isValid={(start, end) => (!!start || !!end) && (!start || !end || start <= end)}
+            onPreset={key => { const range = key ? periodRange(key as Exclude<ReportPeriod, 'custom'>) : { from: '', to: '' }; applyPeriod(key, range.from, range.to); }}
+            onRange={(start, end) => applyPeriod('custom', start, end)} />)}
+          {rangeFields(rangeGroups[1])}
+        </>}
+        {hasFilters && <button type="button" className="button secondary" onClick={clearFilters}>Xóa bộ lọc</button>}
       </aside>
+      <button type="button" className="filter-handle" aria-label={filtersOpen ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'} title={filtersOpen ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
+        aria-expanded={filtersOpen} aria-controls={baseId + '-filters'} data-active={!filtersOpen && activeFilters > 0 || undefined}
+        onClick={() => setFiltersOpen(open => !open)}><ListToolbarIcon name={filtersOpen ? 'chevronLeft' : 'chevronRight'} /></button>
       <section className="work-frame" aria-label="Danh sách nhà cung cấp">
         {canManage && marked.size > 0 && <div className="work-notice" data-tone="selected">
           <span role="status">Đã chọn {marked.size} nhà cung cấp{marked.size === limit ? ' (tối đa)' : ''}</span>
@@ -329,14 +302,14 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
         </div>}
         {notes && <div className="work-notice">
           <span>Đang lọc theo ghi chú: {notes}</span>
-          <button className="button secondary" type="button" onClick={() => { setNotes(''); setDraftNotes(''); resetPage(); }}>Bỏ lọc ghi chú</button>
+          <button className="button secondary" type="button" onClick={() => { setNotes(''); resetPage(); }}>Bỏ lọc ghi chú</button>
         </div>}
         {finance.isError && <div className="work-notice" data-tone="error">
           <p role="alert">{finance.error.message}</p>
           <button className="button secondary" type="button" onClick={() => void finance.refetch()}>Tải lại số tiền</button>
         </div>}
         <p role="status" className={announcement ? 'work-notice' : 'sr-only'} data-tone="success">{announcement}</p>
-        {badDates ? <p className="work-state">Khoảng ngày không hợp lệ.</p> : quickPending || list.isPending ? <p className="work-state" role="status">Đang tải nhà cung cấp…</p> :
+        {quickPending || list.isPending ? <p className="work-state" role="status">Đang tải nhà cung cấp…</p> :
           list.isError ? <div className="work-state">
             <p className="status-error" role="alert">{list.error.message}</p>
             <button type="button" className="button secondary" onClick={() => void list.refetch()}>Thử lại</button>
@@ -354,17 +327,17 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
                   </tr>
                   {debtEnabled && visible.some(isMoneyColumn) && <tr className="work-total">
                     {canManage && <td className="work-check" />}
-                    {visible.map(column => <td key={column} className={isMoneyColumn(column) ? 'numeric' : undefined} data-label={isMoneyColumn(column) ? columnLabels[column] : undefined}>
-                      {isMoneyColumn(column) ? (finance.data ? debtMoney(finance.data.totals[column]) : '—')
-                        : column === visible.find(key => !isMoneyColumn(key)) ? <>Tổng theo bộ lọc <span className="supplier-hint">Chưa đối soát số dư đầu kỳ.</span></> : null}
-                    </td>)}
+                    {visible.map((column, index) => isMoneyColumn(column)
+                      ? <td key={column} className="numeric" data-label={columnLabels[column]}>{finance.data ? debtMoney(finance.data.totals[column]) : '—'}</td>
+                      : index > 0 && !isMoneyColumn(visible[index - 1]!) ? null
+                      : <td key={column} colSpan={textRun(index)}>{index === visible.findIndex(key => !isMoneyColumn(key)) && <>Tổng theo bộ lọc <span className="supplier-hint">Chưa đối soát số dư đầu kỳ.</span></>}</td>)}
                   </tr>}
                 </thead>
                 <tbody>{items.map(row => {
                   const open = selected === row.id;
                   const detailId = baseId + '-detail-' + row.id;
                   return <Fragment key={row.id}>
-                    <tr data-open={open || undefined}>
+                    <tr data-open={open || undefined} onClick={rowClick(() => setSelected(open ? '' : row.id))}>
                       {canManage && <td className="work-check"><input type="checkbox" aria-label={'Chọn ' + row.name}
                         checked={marked.has(row.id)} disabled={!marked.has(row.id) && marked.size === limit}
                         onChange={event => {
@@ -397,7 +370,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
               {!items.length && <div className="work-state">{total && page > pages
                 ? <><p>Trang này không còn dữ liệu.</p>
                   <button type="button" className="button secondary" onClick={() => setPage(pages)}>Về trang cuối</button></>
-                : <p>{quick || notes || groupId || Object.values(ranges).some(Boolean) ? 'Không tìm thấy nhà cung cấp phù hợp.' : 'Chưa có nhà cung cấp.'}</p>}</div>}
+                : <p>{hasFilters ? 'Không tìm thấy nhà cung cấp phù hợp.' : 'Chưa có nhà cung cấp.'}</p>}</div>}
             </div>
             <ListPagination label="Phân trang nhà cung cấp" itemLabel="nhà cung cấp" page={Math.min(page, pages)} pageCount={pages}
               pageSize={pageSize} pageSizes={pageSizes} total={total}

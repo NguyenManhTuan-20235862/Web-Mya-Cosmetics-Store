@@ -59,8 +59,6 @@
 /* Danh sách phiếu */
 .stocktake-directory .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) { cursor: pointer; }
 @media (width >= 48rem) { .stocktake-directory .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) > :is(th, td) { block-size: 3rem; } }
-.stocktake-columns { width: min(30rem, 90vw); }
-.stocktake-column-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--mya-space-4); }
 @media (width >= 48rem) { .stocktake-starred-filter { display: none; } }
 
 /* Lập phiếu: ô tìm */

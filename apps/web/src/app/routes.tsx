@@ -94,7 +94,7 @@ function receiptAccess(access: WorkspaceAccess, accountId: string) {
 }
 
 export const receiptsRoute = {
-  path: receiptPath, label: 'Nhập hàng', group: 'Mua hàng', access: 'canAccessReceipts',
+  path: receiptPath, label: 'Nhập hàng', group: 'Mua hàng', section: 'Mua hàng', access: 'canAccessReceipts',
   render: (access, accountId) => <ReceiptDirectory key={accountId} {...receiptAccess(access, accountId)} />,
 } satisfies WorkspaceRoute;
 
@@ -118,7 +118,7 @@ function purchaseReturnAccess(access: WorkspaceAccess, accountId: string) {
 }
 
 const purchaseReturnRoute = {
-  path: purchaseReturnPath, label: 'Trả hàng nhập', group: 'Mua hàng', access: 'canViewPurchaseReturns',
+  path: purchaseReturnPath, label: 'Trả hàng nhập', group: 'Mua hàng', section: 'Mua hàng', access: 'canViewPurchaseReturns',
   render: (access, id) => <PurchaseReturnDirectory key={id} {...purchaseReturnAccess(access, id)} />,
 } satisfies WorkspaceRoute;
 
@@ -128,7 +128,7 @@ const purchaseReturnForms = [newPurchaseReturnPath, purchaseReturnPath + '/:id/e
 } satisfies WorkspaceRoute));
 
 const suppliersRoute = {
-  path: suppliersPath, label: 'Nhà cung cấp', group: 'Mua hàng', access: 'canViewSuppliers',
+  path: suppliersPath, label: 'Nhà cung cấp', group: 'Mua hàng', section: 'Nhà cung cấp', access: 'canViewSuppliers',
   render: (access, id) => <Suppliers key={id} accountId={id} canManage={access.isAdmin} canViewReceipts={access.canViewReceipts} canViewReturns={access.canViewPurchaseReturns} debtEnabled={access.canAccessCashbook} />,
 } satisfies WorkspaceRoute;
 

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {MoneyInput} from '../../app/MoneyInput.js';
 import { api, type paths } from '@mya/api-client';
 import { useState } from 'react';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { ListStepper } from '../../app/ListPagination.js';
 import { supplierKeys, supplierResult, SupplierError } from './supplier-directory.js';
 
@@ -47,22 +48,22 @@ export function SupplierDebt({id,accountId}:{id:string;accountId:string}) {
   const canPost=magnitude>0n&&reason.trim().length>0&&(!form||!['PAYMENT','REFUND'].includes(form)||!!fund)&&
     (delta>0n||balance>0n&&-delta<=balance)&&(form!=='ADJUSTMENT'||balance>=0n)&&(form!=='REFUND'||balance<0n&&magnitude<=-balance&&data.refundSources.some(row=>row.id===purchaseReturnId&&magnitude<=BigInt(row.remainingVnd)))&&!query.isFetching;
   return <section className="supplier-state" aria-label="Sổ công nợ nhà cung cấp">
-    <dl className="work-facts supplier-debt-facts"><div data-main><dt>Nợ ghi nhận</dt><dd>{debtMoney(data.debtVnd)}</dd></div>
-      <div><dt>Tổng mua</dt><dd>{debtMoney(data.grossVnd)}</dd></div><div><dt>Mua sau trả hàng</dt><dd>{debtMoney(data.netVnd)}</dd></div></dl>
+    <div className="supplier-debt-head"><dl className="work-facts supplier-debt-facts"><div data-main><dt>Nợ cần trả</dt><dd>{debtMoney(data.debtVnd)}</dd></div>
+      <div><dt>Tổng mua</dt><dd>{debtMoney(data.grossVnd)}</dd></div><div><dt>Tổng mua trừ trả hàng</dt><dd>{debtMoney(data.netVnd)}</dd></div></dl>
+      <select aria-label="Loại giao dịch" value={kind} onChange={e=>{setKind(e.target.value as Kind|'');setPage(1);}}><option value="">Tất cả giao dịch</option>{Object.entries(kinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></div>
+    <div className="work-inset" tabIndex={0} role="region" aria-label="Bảng giao dịch công nợ"><table className="work-table" data-cards><thead><tr><th>Mã phiếu</th><th>Thời gian</th><th>Loại</th><th className="numeric">Giá trị</th><th className="numeric">Nợ cần trả</th><th>Ghi chú</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+      <tbody>{data.items.map(row=><tr key={row.id}><th scope="row">{row.sourceCode}</th><td data-label="Thời gian">{date.format(new Date(row.postedAt))}</td>
+        <td data-label="Loại">{kinds[row.kind]}</td><td className="numeric" data-label="Giá trị">{debtMoney(row.amountVnd)}</td><td className="numeric" data-label="Nợ cần trả">{debtMoney(row.balanceVnd)}</td><td className="work-wide" data-label="Ghi chú">{row.reason??'—'}</td><td data-label="Thao tác">{row.cancelled?'Đã hủy':row.voidable?<button type="button" className="button secondary"
+          onClick={()=>{setVoidReason('');setVoidRequestId(crypto.randomUUID());voidMutation.reset();setVoidTarget({id:row.id,code:row.sourceCode,amountVnd:row.amountVnd});}}>Hủy thanh toán</button>:'—'}</td></tr>)}</tbody></table></div>
+    {!data.items.length&&<p className="supplier-empty">Chưa có giao dịch phù hợp.</p>}
+    {(page>1||data.hasNext)&&<ListStepper label="Phân trang công nợ" page={page} pageSize={20} pageSizes={[20]} hasNext={data.hasNext} onPage={setPage} onPageSize={() => undefined} />}
     <p className="work-hint">Chưa xác nhận số dư đầu kỳ. Số tiền trên là phát sinh đã ghi sổ, không phải số dư đã đối soát.{data.legacyUnverified&&' Có phiếu nhập cũ chưa đối soát.'}</p>
-    <div className="supplier-actions">
-      <label>Loại giao dịch<select value={kind} onChange={e=>{setKind(e.target.value as Kind|'');setPage(1);}}><option value="">Tất cả giao dịch</option>{Object.entries(kinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
-      <button type="button" className="button secondary" disabled={balance<=0n} onClick={()=>open('PAYMENT')}>Thanh toán</button>
-      <button type="button" className="button secondary" disabled={balance<0n} onClick={()=>open('ADJUSTMENT')}>Điều chỉnh</button>
+    <div className="supplier-foot">
+      <button type="button" className="button" disabled={balance<=0n} onClick={()=>open('PAYMENT')}><ListToolbarIcon name="money"/> Thanh toán</button>
+      <button type="button" className="button secondary" disabled={balance<0n} onClick={()=>open('ADJUSTMENT')}><ListToolbarIcon name="pencil"/> Điều chỉnh</button>
       <button type="button" className="button secondary" disabled={balance<=0n} onClick={()=>open('DISCOUNT')}>Chiết khấu thanh toán</button>
       <button type="button" className="button secondary" disabled={balance>=0n||!data.refundSources.length} onClick={()=>open('REFUND')}>Nhận tiền NCC hoàn</button>
     </div>
-    <div className="work-inset" tabIndex={0} role="region" aria-label="Bảng giao dịch công nợ"><table className="work-table" data-cards><thead><tr><th>Mã phiếu</th><th>Thời gian</th><th>Loại</th><th className="numeric">Giá trị</th><th className="numeric">Nợ sau</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
-      <tbody>{data.items.map(row=><tr key={row.id}><th scope="row">{row.sourceCode}</th><td data-label="Thời gian">{date.format(new Date(row.postedAt))}</td>
-        <td data-label="Loại">{kinds[row.kind]}</td><td className="numeric" data-label="Giá trị">{debtMoney(row.amountVnd)}</td><td className="numeric" data-label="Nợ sau">{debtMoney(row.balanceVnd)}</td><td className="work-wide" data-label="Ghi chú">{row.reason??'—'}</td><td data-label="Thao tác">{row.cancelled?'Đã hủy':row.voidable?<button type="button" className="button secondary"
-          onClick={()=>{setVoidReason('');setVoidRequestId(crypto.randomUUID());voidMutation.reset();setVoidTarget({id:row.id,code:row.sourceCode,amountVnd:row.amountVnd});}}>Hủy thanh toán</button>:'—'}</td></tr>)}</tbody></table></div>
-    {!data.items.length&&<p>Chưa có giao dịch phù hợp.</p>}
-    {(page>1||data.hasNext)&&<ListStepper label="Phân trang công nợ" page={page} pageSize={20} pageSizes={[20]} hasNext={data.hasNext} onPage={setPage} onPageSize={() => undefined} />}
     <Dialog.Root open={form!==null} onOpenChange={value=>{if(!value&&!mutation.isPending)setForm(null);}}>
       <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content supplier-editor">
         <Dialog.Title>{form&&kinds[form]}</Dialog.Title><Dialog.Description>Xác nhận ghi chứng từ công nợ; không sửa phiếu nguồn.</Dialog.Description>

@@ -1,3 +1,4 @@
+import {WorkColumns} from '../../app/WorkColumns.js';
 import '../attributes/goods-settings.css';
 import './audit-history.css';
 import {useState,Fragment} from 'react';
@@ -41,7 +42,7 @@ export function AuditHistory({accountId}:{accountId:string}){
  const cache=useQueryClient(),[draft,setDraft]=useState(initial),[filter,setFilter]=useState(initial),[page,setPage]=useState(1),
  [size,setSize]=useState<10|20|50|100>(20),[opened,open]=useState<string>(),[filtersOpen,setFiltersOpen]=useState(false),[preset,setPreset]=useState('today');
  const prefs=useQuery({queryKey:['audit-columns',accountId],queryFn:async()=>{const r=await api.GET('/api/v1/settings/audit/columns');if(!r.data)throw Error(r.error?.detail??'Không tải được cột.');return r.data;}});
- const save=useMutation({mutationFn:async(columns:Column[])=>{const r=await api.PATCH('/api/v1/settings/audit/columns',{body:{columns}});if(!r.data)throw Error(r.error?.detail??'Không lưu được cột.');return r.data;},onSuccess:r=>cache.setQueryData(['audit-columns',accountId],r)});
+ const saveColumns=async(next:Column[]|null)=>{const r=await api.PATCH('/api/v1/settings/audit/columns',{body:{columns:next??defaults}});if(!r.data)throw Error(r.error?.detail??'Không lưu được cột.');cache.setQueryData(['audit-columns',accountId],r.data);};
  const columns=prefs.data?.columns??defaults;
  const result=useQuery({queryKey:['audit-history',accountId,filter,page,size],retry:false,queryFn:async({signal})=>{
    const query={page,pageSize:size,...(filter.q&&{q:filter.q}),...(filter.from&&{from:filter.from}),...(filter.to&&{to:filter.to}),...(filter.actor.length&&{actor:filter.actor}),...(filter.feature.length&&{feature:filter.feature}),...(filter.action.length&&{action:filter.action})};
@@ -60,7 +61,7 @@ export function AuditHistory({accountId}:{accountId:string}){
  <p className="work-hint">Nhật ký chỉ để xem, dữ liệu nhạy cảm đã được ẩn. Thao tác cũ chưa lưu tên người làm thì ghi tên hiện tại của tài khoản.</p>
  <div className="audit-tools"><button className="button secondary" type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}>{filtersOpen?'Đóng':'Lọc'}</button>
  <button className="button secondary" type="button" onClick={()=>void result.refetch()}>Tải lại</button>
- <details className="audit-columns"><summary className="button secondary">Tùy chỉnh cột</summary>{(Object.keys(labels) as Column[]).map(key=><label key={key} className="work-choice"><input type="checkbox" checked={columns.includes(key)} disabled={prefs.isPending||save.isPending||(columns.includes(key)&&columns.length===1)} onChange={()=>save.mutate(columns.includes(key)?columns.filter(x=>x!==key):[...columns,key])}/>{labels[key]}</label>)}{save.error&&<p role="alert">{save.error.message}</p>}</details></div>
+ {prefs.data&&<WorkColumns title="Cấu hình cột lịch sử thao tác" labels={labels} available={Object.keys(labels) as Column[]} columns={columns} onSave={saveColumns}/>}</div>
  {filtersOpen&&<form className="work-form audit-filters" onSubmit={e=>{e.preventDefault();apply(draft);}}>
  <label className="field">Tìm kiếm<input value={draft.q} maxLength={100} onChange={e=>setDraft({...draft,q:e.target.value})}/></label>
  <label className="field">Thời gian<select value={preset} onChange={e=>pickPreset(e.target.value)}><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="week">7 ngày qua</option><option value="month">Tháng này</option><option value="previous">Tháng trước</option><option value="all">Toàn thời gian</option><option value="custom">Tùy chỉnh</option></select></label>
