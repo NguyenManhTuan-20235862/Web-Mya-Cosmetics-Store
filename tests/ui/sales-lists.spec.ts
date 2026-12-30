@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { lineMenu } from './pos-cart.js';
+import { pickDatePreset } from './filter-date.js';
+import { reportScreen } from './report-panel.js';
 
 const id = (n: number) => '20000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const at = '2026-12-20T08:00:00Z';
@@ -76,13 +79,15 @@ test('Hóa đơn: bộ lọc mới gửi đúng tham số và đổi lọc thì 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/orders/invoices');
   await page.getByRole('checkbox', { name: 'Chọn HD000001' }).check();
-  const source = page.getByRole('combobox', { name: 'Nguồn bán' });
-  if (!await source.isVisible()) await page.getByRole('button', { name: /^Bộ lọc/ }).click();
-  await source.selectOption('DELIVERY');
+  const source = page.getByRole('group', { name: 'Loại hóa đơn' });
+  if (!await source.isVisible()) await page.getByRole('button', { name: 'Hiện bộ lọc' }).click();
+  await source.getByRole('checkbox', { name: 'Không giao hàng' }).uncheck();
   await expect(page.getByText(/^Đã chọn/)).toHaveCount(0);
-  await page.getByText('Người tạo', { exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Lan (đã ngừng)' }).check();
-  await page.getByRole('checkbox', { name: 'Chỉ hóa đơn đánh dấu' }).check();
+  await page.getByRole('button', { name: /^Người tạo / }).click();
+  const people = page.getByRole('dialog', { name: 'Người tạo' });
+  await people.getByRole('checkbox', { name: 'Lan (đã ngừng)' }).check();
+  await people.getByRole('button', { name: 'Áp dụng' }).click();
+  await page.getByRole('button', { name: 'Chỉ dòng đánh dấu' }).click();
   await expect.poll(() => last.get('starred')).toBe('true');
   expect(last.get('sourceKind')).toBe('DELIVERY');
   expect(last.getAll('creatorIds')).toEqual([id(80)]);
@@ -102,21 +107,22 @@ test('Hóa đơn: Staff thiếu quyền không thấy xuất file, chọn dòng 
   await expect(page.getByRole('textbox', { name: 'Ghi chú' })).toHaveCount(0);
 });
 
-test('Trả hàng bán: phiếu của đơn giao hàng dẫn sang vận đơn để hoàn tiền và tìm đúng bản in', async ({ page }) => {
+test('Trả hàng bán: phiếu của đơn giao hàng ghi hoàn tiền theo nguồn giao hàng và tìm đúng bản in', async ({ page }) => {
   const row = { id: id(20), code: 'TH000020', invoiceId: id(1), invoiceCode: 'HD000001', completedAt: at, status: 'COMPLETED', customerCode: null, customerName: null, returnValueVnd: '20000',
     paidRefundVnd: '0', sellerId: null, sellerName: null, sourceKind: 'DELIVERY', createdByName: 'Lan', starred: false, note: null, metadataVersion: 1, createdBy: id(80), customerId: null,
-    shipmentId: id(21), returnKind: 'CUSTOMER_RETURN' };
+    shipmentId: id(21), returnKind: 'CUSTOMER_RETURN', pendingRefund: true };
   await open(page, { 'sales-returns': { items: [row], total: 1, page: 1, pageSize: 20, totals: { returnValueVnd: '20000', paidRefundVnd: '0' } },
     ['sales-returns/' + row.id]: { ...row, reason: 'Khách đổi ý', hasPosting: true, lines: [], payments: [] },
+    ['delivery-sales-returns/' + row.id + '/refund-options']: { paidRefundVnd: '0', remainingVnd: '20000', receipts: [{ receiptId: id(23), receiptCode: 'PT000023', kind: 'COD', maxVnd: '20000' }], funds: [{ id: id(24), name: 'Quỹ quầy' }] },
     ['print-documents/source/DELIVERY_SALES_RETURN/' + row.id]: [{ id: id(22), format: 'A4', status: 'READY' }] });
   await page.goto('/orders/sales-returns');
   await page.getByRole('button', { name: 'TH000020', exact: true }).click();
   const detail = page.getByRole('region', { name: 'Chi tiết phiếu trả' });
   await expect(detail.getByRole('link', { name: 'Mở PDF A4' })).toBeVisible();
   await detail.getByRole('button', { name: 'Hoàn tiền', exact: true }).click();
-  await expect(detail.getByRole('link', { name: 'vận đơn của phiếu này' })).toHaveAttribute('href', '/orders/shipments?id=' + id(21));
-  // Chỉ có tab Hoàn tiền, không có nút ghi hoàn tiền ở đây.
-  await expect(detail.getByRole('button', { name: /hoàn/i })).toHaveCount(1);
+  await expect(detail.getByText(/Còn phải hoàn 20\.000/)).toBeVisible();
+  await expect(detail.getByLabel('Nguồn hoàn')).toContainText('PT000023');
+  await expect(detail.getByRole('button', { name: 'Ghi phiếu chi' })).toBeDisabled();
 });
 
 test('Khách hàng: lọc khoảng nợ và người tạo, nợ chưa đối chiếu không hiện 0', async ({ page }) => {
@@ -130,21 +136,24 @@ test('Khách hàng: lọc khoảng nợ và người tạo, nợ chưa đối ch
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/customers');
   await expect(page.getByRole('cell', { name: 'Chưa đối chiếu' })).toBeVisible();
-  const low = page.getByLabel('Nợ từ (₫)');
-  if (!await low.isVisible()) await page.getByRole('button', { name: /^Bộ lọc/ }).click();
+  const low = page.getByLabel('Nợ hiện tại từ (₫)');
+  if (!await low.isVisible()) await page.getByRole('button', { name: 'Hiện bộ lọc' }).click();
   await low.fill('-500000');
   await low.blur();
   await expect(low).toHaveValue('-500.000');
   await low.fill('500.000');
-  await page.getByLabel('Nợ đến (₫)').fill('100000');
-  await page.getByRole('button', { name: 'Lọc', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Khoảng nợ phải là số tiền');
+  await page.getByLabel('Nợ hiện tại tới (₫)').fill('100000');
+  await page.getByLabel('Nợ hiện tại tới (₫)').press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Từ không lớn hơn Tới');
   const before = bodies.length;
-  await page.getByLabel('Nợ đến (₫)').fill('900000');
-  await page.getByText('Người tạo', { exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Lan' }).check();
-  await page.getByRole('button', { name: 'Lọc', exact: true }).click();
+  await page.getByLabel('Nợ hiện tại tới (₫)').fill('900000');
+  await page.getByLabel('Nợ hiện tại tới (₫)').press('Enter');
+  await page.getByRole('button', { name: /^Người tạo / }).click();
+  const creators = page.getByRole('dialog', { name: 'Người tạo' });
+  await creators.getByRole('checkbox', { name: 'Lan' }).check();
+  await creators.getByRole('button', { name: 'Áp dụng' }).click();
   await expect.poll(() => bodies.length).toBeGreaterThan(before);
+  await expect.poll(() => bodies.at(-1)?.creatorIds).toEqual([id(80)]);
   expect(bodies.at(-1)).toMatchObject({ debtMinVnd: '500000', debtMaxVnd: '900000', creatorIds: [id(80)], page: 1 });
   await expect(page).toHaveURL(/\/customers$/);
 });
@@ -202,7 +211,7 @@ test('POS: lọc nhóm, chuyển trang, thấy lượng khách đặt và gửi 
   const catalog = page.getByRole('region', { name: 'Hàng có thể chọn' });
   await expect(catalog.getByRole('button', { name: /^M1/ })).toContainText('Tồn 12 · Khách đặt 3');
   await expect(catalog.getByRole('button', { name: /^M2/ })).not.toContainText('Khách đặt');
-  await catalog.getByRole('button', { name: 'Sau', exact: true }).click();
+  await catalog.getByRole('button', { name: 'Trang sau' }).click();
   await expect.poll(() => queries.at(-1)!.get('page')).toBe('2');
   await catalog.getByText('Nhóm hàng', { exact: true }).click();
   await catalog.getByRole('checkbox', { name: 'Chăm sóc da' }).check();
@@ -210,11 +219,12 @@ test('POS: lọc nhóm, chuyển trang, thấy lượng khách đặt và gửi 
   expect(queries.at(-1)!.get('page')).toBe('1');
   await catalog.getByRole('button', { name: /^M1/ }).click();
   await catalog.getByRole('button', { name: /^M2/ }).click();
-  await page.getByRole('button', { name: 'Ghi chú, giảm giá M1' }).click();
+  await lineMenu(page, 'M1', 'Ghi chú');
   await page.getByLabel('Ghi chú dòng M1').fill('  Gói quà ');
+  await page.getByRole('button', { name: 'Thanh toán', exact: true }).click();
   await page.getByLabel('Tiền mặt khách đưa').fill('30000');
   await page.getByLabel(/Xác nhận khoản/).check();
-  await page.getByRole('button', { name: 'Ghi nhận hóa đơn' }).click();
+  await page.getByRole('button', { name: 'Thanh toán', exact: true }).click();
   await expect(page.getByText(/Đã lưu HD000001/)).toBeVisible();
   // 170.2 AC-INV2-26: the newest distinct unit is at the top; notes still belong to their original SKU.
   expect(sales[0]!.lines).toHaveLength(2);
@@ -239,16 +249,18 @@ test('Báo cáo: mở lên có số liệu ngay, đổi mục và kỳ thì tự
   expect(inputs).toHaveLength(1);
   expect(inputs[0]!.report).toBe('DAILY_SALES');
   expect(inputs[0]!.from).toBe(inputs[0]!.to);
-  await page.getByText('Người bán', { exact: true }).click();
-  await expect(page.getByRole('checkbox', { name: 'Lan', exact: true })).toBeVisible();
+  const report = reportScreen(page), people = await report.open('Nhân viên');
+  await expect(people.getByRole('checkbox', { name: 'Lan', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
 
-  await page.getByRole('group', { name: 'Loại báo cáo' }).getByRole('button', { name: 'Hàng hóa' }).click();
+  await report.section('Hàng hóa');
   await expect(page.getByRole('heading', { level: 1, name: 'Báo cáo hàng hóa' })).toBeVisible();
   await expect.poll(() => inputs.at(-1)!.report).toBe('GOODS_SALES');
-  await expect(page).toHaveURL(/report=GOODS_SALES/);
-  await page.getByRole('combobox', { name: 'Kỳ' }).selectOption('month');
-  await expect.poll(() => inputs.at(-1)!.from.slice(-2)).toBe('01');
-  expect(inputs).toHaveLength(3);
+  await expect(page).toHaveURL(/\/reports\/goods/);
+  const before = inputs.length;
+  await pickDatePreset(page, 'Thời gian', 'Tháng trước');
+  await expect.poll(() => inputs.length).toBe(before + 1);
+  expect(inputs.at(-1)!.from.slice(-2)).toBe('01');
 });
 
 test('Hóa đơn: bật cột Còn phải thu mới xin tổng, hiện ở dòng tổng và báo khi chưa đối chiếu', async ({ page }) => {
@@ -296,23 +308,20 @@ test('171.8 AC-EMP-34: report seller filter distinguishes duplicate names sharin
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/reports');
   await expect(page.getByRole('rowheader',{name:'HD000001'})).toBeVisible();
-  await page.getByText('Người bán',{exact:true}).click();
-  const list=page.getByRole('group',{name:'Người bán',exact:true});
-  const first=list.getByRole('checkbox',{name:'Zeta trùng tên (aabb1)',exact:true});
-  const second=list.getByRole('checkbox',{name:'Zeta trùng tên (aabb2)',exact:true});
-  await expect(first).toHaveCount(1);await expect(second).toHaveCount(1);
-  await first.check();
-  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
+  const report=reportScreen(page);
+  const list=await report.open('Nhân viên');
+  await expect(list.getByRole('checkbox',{name:'Zeta trùng tên (aabb1)',exact:true})).toHaveCount(1);await expect(list.getByRole('checkbox',{name:'Zeta trùng tên (aabb2)',exact:true})).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await report.pick('Nhân viên','Zeta trùng tên (aabb1)');
   await expect.poll(()=>inputs.at(-1)?.sellerIds).toEqual([a]);
-  await first.uncheck();await second.check();
-  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
+  await report.pick('Nhân viên','Zeta trùng tên (aabb2)');
   await expect.poll(()=>inputs.at(-1)?.sellerIds).toEqual([b]);
   renamed=true;
   await page.reload();await expect(page.getByRole('rowheader',{name:'HD000001'})).toBeVisible();
-  await page.getByText('Người bán',{exact:true}).click();
+  await report.open('Nhân viên');
   await expect(list.getByRole('checkbox',{name:'Alpha đổi tên',exact:true})).toHaveCount(1);
   await expect(list.getByRole('checkbox',{name:'Zeta trùng tên',exact:true})).toHaveCount(1);
-  await list.getByRole('checkbox',{name:'Alpha đổi tên',exact:true}).check();
-  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
+  await page.keyboard.press('Escape');
+  await report.pick('Nhân viên','Alpha đổi tên');
   await expect.poll(()=>inputs.at(-1)?.sellerIds).toEqual([a]);
 });

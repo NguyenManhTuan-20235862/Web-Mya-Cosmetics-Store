@@ -1,4 +1,5 @@
 import {expect,test} from '@playwright/test';
+import {dateBoxes,openDateRange,pickDatePreset} from './filter-date.js';
 import {catalogSession} from './staff.js';
 
 const id='a4137a53-c4e5-4e6b-b687-dad508c76b9c';
@@ -15,17 +16,16 @@ test('stockout column requests authoritative data, sends preset and validated cu
  await expect(page.getByRole('columnheader',{name:'Dự kiến hết hàng'})).toBeVisible();
  await expect(page.getByRole('cell',{name:'13/01/2027 (21 ngày)'})).toBeVisible();
  await expect.poll(()=>params.at(-1)?.get('includeForecast')).toBe('true');
- const filter=page.getByRole('combobox',{name:'Dự kiến hết hàng'});await filter.selectOption('next-30-days');
- await expect.poll(()=>params.at(-1)?.get('forecastPreset')).toBe('next-30-days');await filter.selectOption('custom');
- const apply=page.getByRole('button',{name:'Áp dụng',exact:true});await expect(apply).toBeDisabled();
- await page.getByLabel('Từ ngày dự kiến').fill('2027-01-01');await page.getByLabel('Đến ngày dự kiến').fill('2026-12-01');await expect(apply).toBeDisabled();
- await page.getByLabel('Đến ngày dự kiến').fill('2027-01-31');await apply.click();
+ const label='Dự kiến hết hàng';await pickDatePreset(page,label,'30 ngày tới');
+ await expect.poll(()=>params.at(-1)?.get('forecastPreset')).toBe('next-30-days');
+ const {from,to,apply}=await openDateRange(page,label);
+ await from.fill('2027-01-01');await to.fill('2026-12-01');await expect(apply).toBeDisabled();
+ await to.fill('2027-01-31');await apply.click();
  await expect.poll(()=>params.at(-1)?.get('forecastFrom')).toBe('2027-01-01');expect(params.at(-1)?.get('forecastTo')).toBe('2027-01-31');
- await filter.selectOption('tomorrow');await expect.poll(()=>params.at(-1)?.get('forecastPreset')).toBe('tomorrow');
- await page.goBack();await expect(filter).toHaveValue('custom');
- await expect(page.getByLabel('Từ ngày dự kiến')).toHaveValue('2027-01-01');await expect(page.getByLabel('Đến ngày dự kiến')).toHaveValue('2027-01-31');
+ await pickDatePreset(page,label,'Ngày mai');await expect.poll(()=>params.at(-1)?.get('forecastPreset')).toBe('tomorrow');
+ await page.goBack();await expect(dateBoxes(page,label).nth(1)).toHaveText(/01\/01 – 31\/01\/27/);
  await page.getByRole('button',{name:'Forecast fixture',exact:true}).click();await page.getByRole('tab',{name:'Tồn kho'}).click();
- await expect(page.getByText('Dự kiến hết hàng: 13/01/2027 (21 ngày)',{exact:false})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Tồn kho của hàng hóa'}).getByRole('cell',{name:'13/01/2027 (21 ngày)'})).toBeVisible();
  await page.getByRole('tab',{name:'Thẻ kho'}).click();await expect(page.getByText('Dự kiến hết hàng: 13/01/2027 (21 ngày)',{exact:false})).toBeVisible();
 });
 
@@ -41,10 +41,10 @@ test('hides the forecast column, filter and previews, and drops a stale filter l
  await expect.poll(()=>params.at(-1)?.has('forecastPreset')).toBe(false);
  await expect(page.getByRole('columnheader',{name:'Mã hàng'})).toBeVisible();
  await expect(page.getByRole('columnheader',{name:'Dự kiến hết hàng'})).toHaveCount(0);
- await expect(page.getByRole('combobox',{name:'Dự kiến hết hàng'})).toHaveCount(0);
+ await expect(page.getByRole('group',{name:'Dự kiến hết hàng'})).toHaveCount(0);
  await page.getByRole('button',{name:'Hiển thị cột'}).click();
  await expect(page.getByRole('checkbox',{name:'Dự kiến hết hàng'})).toBeDisabled();
- await page.getByRole('button',{name:'Hủy',exact:true}).click();
+ await page.getByRole('button',{name:'Bỏ qua',exact:true}).click();
  await page.getByRole('button',{name:'Forecast fixture',exact:true}).click();
  for(const tab of ['Tồn kho','Thẻ kho']){
   await page.getByRole('tab',{name:tab}).click();

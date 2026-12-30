@@ -27,8 +27,7 @@ test('continues adding SKUs in the same group and preserves the draft after a du
   await page.goto('/products');
   await page.getByRole('button', { name: 'Son', exact: true }).click();
   await page.getByRole('button', { name: 'Son đỏ', exact: true }).click();
-  await page.getByRole('tab', { name: 'Hàng hóa cùng loại' }).click();
-  await page.getByRole('button', { name: 'Thêm hàng cùng loại' }).click();
+  await page.getByRole('region', { name: 'Chi tiết ' + product.sku }).getByRole('button', { name: 'Thêm hàng hóa cùng loại' }).click();
   const sku = page.getByLabel('Mã SKU mới');
   const barcode = page.getByLabel('Mã vạch mới');
   const baseUnit = page.getByRole('combobox', { name: 'Đơn vị cơ bản', exact: true });
@@ -103,7 +102,7 @@ test('conversion requires complete base data, an attribute combination, and conf
   await expect(confirmation.getByRole('button', { name: 'Tiếp tục chỉnh sửa' })).toBeFocused();
   await confirmation.getByRole('button', { name: 'Tiếp tục chỉnh sửa' }).click();
   await expect(page.getByLabel('Giá trị SKU gốc Màu')).toHaveValue('Hồng');
-  await dialog.getByRole('button', { name: 'Hủy' }).click();
+  await dialog.getByRole('button', { name: 'Bỏ qua' }).click();
   await confirmation.getByRole('button', { name: 'Bỏ nháp' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Chuyển thành hàng nhiều biến thể' })).toBeFocused();

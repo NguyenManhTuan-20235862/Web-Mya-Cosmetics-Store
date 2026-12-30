@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addItem, lineMenu, linePrice } from './pos-cart.js';
 
 const id = (n: number) => '20000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const at = '2026-12-24T03:00:00Z';
@@ -60,9 +61,8 @@ test('POS hiện số tiền có dấu chấm, giữ đúng chỗ con trỏ và 
   });
   await page.goto('/orders/pos');
   const cash = page.getByLabel('Tiền mặt khách đưa');
-  await expect(page.getByText(/Tiền thối/)).toHaveCount(0);
-  await page.getByLabel('Hàng hóa (F3)').fill('SP');
-  await page.getByRole('button', { name: /^SP1/ }).click();
+  await expect(page.getByText(/Tiền thừa/)).toHaveCount(0);
+  await addItem(page, 'SP', /^SP1/);
   await cash.pressSequentially('1300000');
   await expect(cash).toHaveValue('1.300.000');
   // Sửa chữ số ở giữa: 1.3|00.000 bỏ số 3, gõ 5.
@@ -74,9 +74,9 @@ test('POS hiện số tiền có dấu chấm, giữ đúng chỗ con trỏ và 
   expect(await cash.evaluate((el: HTMLInputElement) => el.selectionStart)).toBe(3);
   await cash.press('a');
   await expect(cash).toHaveValue('1.500.000');
-  await expect(page.getByText(/Tiền thối: 250\.000/)).toBeVisible();
+  await expect(page.locator('.pos-change')).toContainText(/Tiền thừa trả khách\s*250\.000/);
   await page.getByLabel(/Xác nhận khoản tiền/).check();
-  await page.getByRole('button', { name: 'Ghi nhận hóa đơn' }).click();
+  await page.getByRole('button', { name: 'Thanh toán', exact: true }).click();
   await expect(page.getByText(/Đã lưu HD000001/)).toBeVisible();
   expect(body.cashTenderVnd).toBe('1500000');
 });
@@ -90,17 +90,21 @@ test('POS thu gọn ghi chú và giảm giá, đóng lại vẫn thấy nội du
   await expect(catalog.getByRole('button', { name: /^SP1/ })).not.toContainText('Khách đặt');
   await expect(catalog.getByRole('button', { name: /^SP2/ })).toContainText('Tồn 0 · Khách đặt 3');
   await catalog.getByRole('button', { name: /^SP3/ }).click();
-  await expect(page.getByText('SP3 · Hộp · Tồn 12 (đơn vị cơ bản)')).toBeVisible();
-  await expect(page.getByLabel('Ghi chú dòng SP3')).toHaveCount(0);
-  const toggle = page.getByRole('button', { name: 'Ghi chú, giảm giá SP3' });
-  await toggle.click();
-  await page.getByLabel('Ghi chú dòng SP3').fill('Gói quà');
-  await page.getByLabel('Giảm giá dòng SP3 - giá trị').fill('50000');
-  await expect(page.getByLabel('Giảm giá dòng SP3 - giá trị')).toHaveValue('50.000');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByText(/Gói quà · Giảm 50\.000/)).toBeVisible();
-  await expect(page.getByText(/Tổng tiền hàng: 1\.200\.000/)).toBeVisible();
+  const line = page.getByRole('listitem', { name: /SP3/ });
+  await expect(line).toContainText('Hộp · Tồn 12 (đơn vị cơ bản)');
+  const note = page.getByLabel('Ghi chú dòng SP3');
+  await expect(note).toHaveCount(0);
+  await lineMenu(page, 'SP3', 'Ghi chú');
+  await note.fill('Gói quà');
+  await linePrice(page, 'SP3', async panel => {
+    const amount = panel.getByLabel('Giảm giá dòng SP3 - giá trị');
+    await amount.fill('50000');
+    await expect(amount).toHaveValue('50.000');
+  });
+  await lineMenu(page, 'SP3', 'Ghi chú');
+  await expect(note).toHaveCount(0);
+  await expect(line).toContainText('Gói quà');
+  await expect(page.locator('.pos-foot-total')).toContainText('1.200.000');
 });
 
 test('Tổng quan nêu hàng cần xử lý trước biểu đồ, ghi rõ tăng giảm và mở biểu đồ ở ngày mới nhất', async ({ page }) => {
@@ -141,18 +145,18 @@ test('Bán giao hàng và Sổ quỹ: ô tiền có dấu chấm, chỉ gửi ch
     return route.fulfill({ json: { code: 'PT000001' } });
   });
   await page.goto('/cashbook');
-  await page.getByText('Ghi thu, chi hoặc chuyển quỹ', { exact: true }).click();
-  const form = page.getByRole('dialog', { name: 'Ghi thu, chi hoặc chuyển quỹ' });
-  await form.getByRole('combobox', { name: 'Loại thu chi' }).selectOption('Thu khác');
-  await form.getByRole('combobox', { name: 'Quỹ', exact: true }).selectOption('Quỹ quầy');
-  await form.getByLabel('Người nộp/nhận').fill('Lan');
-  const amount = page.getByLabel('Số tiền (₫)');
+  await page.getByRole('button', { name: 'Phiếu thu', exact: true }).click();
+  const form = page.getByRole('dialog', { name: /^Tạo phiếu thu/ });
+  await form.getByRole('combobox', { name: 'Loại thu', exact: true }).selectOption('Thu khác');
+  await form.getByRole('combobox', { name: 'Quỹ thu', exact: true }).selectOption('Quỹ quầy');
+  await form.getByRole('textbox', { name: 'Tên người nộp' }).fill('Lan');
+  const amount = form.getByRole('textbox', { name: /^Số tiền/ });
   await amount.fill('1500000');
   await expect(amount).toHaveValue('1.500.000');
-  await form.getByRole('textbox', { name: 'Diễn giải' }).fill('Thu thêm');
-  await page.getByLabel('Xác nhận khoản tiền đã thực hiện').check();
-  await page.getByRole('button', { name: 'Ghi phiếu' }).click();
-  await expect(page.getByText('Đã ghi PT000001')).toBeVisible();
+  await form.getByRole('textbox', { name: 'Ghi chú' }).fill('Thu thêm');
+  await form.getByLabel('Xác nhận khoản tiền đã thực thu').check();
+  await form.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã ghi phiếu PT000001.')).toBeVisible();
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({ amountVnd: '1500000', direction: 'receipt' });
   await expect(page.getByText(/quỹ thử|dữ liệu thử/i)).toHaveCount(0);
@@ -164,14 +168,11 @@ test('Danh sách trên điện thoại: nút phụ gọn một hàng, không l�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/orders/invoices');
   const exporter = page.getByRole('button', { name: 'Xuất file', exact: true });
-  const link = page.locator('.work-bar').getByRole('link', { name: 'Vận đơn', exact: true });
-  const [first, last] = [await exporter.boundingBox(), await link.boundingBox()];
+  const create = page.locator('.work-bar').getByRole('link', { name: 'Hóa đơn', exact: true });
+  const [first, last] = [await exporter.boundingBox(), await create.boundingBox()];
   expect(first).toMatchObject({ width: 44, height: 44 });
   expect(last!.y).toBe(first!.y);
-  await expect(page.getByRole('link', { name: 'Bán hàng POS' })).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Bán hàng', exact: true })).toBeVisible();
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.getByRole('link', { name: 'Bán hàng POS' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Bán hàng', exact: true })).toHaveCount(1);
 });
 
 test('Quản lý giao hàng: cảnh báo chỉ nổi khi khác 0, ngày kiểu Việt Nam, biểu đồ theo tiêu chí', async ({ page }) => {
@@ -179,15 +180,15 @@ test('Quản lý giao hàng: cảnh báo chỉ nổi khi khác 0, ngày kiểu V
     rows: [{ state: 'IN_TRANSIT', count: 1, codVnd: '900000', shippingVnd: '30000' }, { state: 'DELIVERED', count: 3, codVnd: '100000', shippingVnd: '0' }],
     totals: { count: 4, codVnd: '1000000', shippingVnd: '30000' } } });
   await page.goto('/orders/delivery');
-  await expect(page.getByText(/Vận đơn tạo từ 11\/12\/2026 đến 17\/12\/2026/)).toBeVisible();
-  const alert = (name: string) => page.locator('.work-strip > div').filter({ hasText: name });
-  await expect(alert('Giao thất bại')).toHaveAttribute('data-tone', 'error');
-  await expect(alert('chuyển hoàn')).toHaveAttribute('data-tone', 'warning');
-  await expect(alert('Quá hạn')).not.toHaveAttribute('data-tone');
-  const chart = page.getByRole('region', { name: 'Biểu đồ trạng thái vận đơn' });
-  const moving = chart.getByRole('list').getByRole('link', { name: /Đang giao hàng/ });
+  const alert = (name: string) => page.getByRole('region', { name: 'Đơn hàng cần xử lý' }).getByRole('listitem').filter({ hasText: name });
+  await expect(alert('Đơn hàng giao thất bại')).toContainText('3');
+  await expect(alert('Đơn hàng giao thất bại').getByRole('link')).toHaveAttribute('href', /alert=failed/);
+  await expect(alert('chuyển hoàn').getByRole('link')).toHaveAttribute('href', /alert=returnPending/);
+  await expect(alert('quá thời gian').getByRole('link')).toHaveCount(0);
+  const chart = page.getByRole('region', { name: 'Tỉ lệ theo trạng thái' });
+  const moving = chart.getByRole('list', { name: 'Chú thích biểu đồ' }).getByRole('link', { name: /Đang giao hàng/ });
   await expect(moving).toContainText('25%');
-  await chart.getByLabel('Tiêu chí').selectOption('codVnd');
+  await chart.getByLabel('Tiêu chí biểu đồ').selectOption('codVnd');
   await expect(moving).toContainText('90%');
-  await expect(moving).toHaveAttribute('href', '/orders/shipments?state=IN_TRANSIT&from=2026-12-11&to=2026-12-17');
+  await expect(moving).toHaveAttribute('href', /^\/orders\/delivery\/details\?.*state=IN_TRANSIT/);
 });

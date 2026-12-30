@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 import { formatVnd } from '../../shared/vnd-format.js';
 import { initialDraft, manualFormula, PriceFormulaFields } from './PriceFormula.js';
+import { returnFocus } from '../../app/return-focus.js';
 
 export type PriceOperationTarget = components['schemas']['PriceOperationTarget'];
 export type PriceAction = 'add' | 'formula';
@@ -61,7 +62,7 @@ export function PriceOperationDialog({ list, action, target, q, close, done }: {
   return <Dialog.Root open onOpenChange={open => { if (!open && !pending) close(); }}>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
-      <Dialog.Content className="dialog-content price-operation">
+      <Dialog.Content {...returnFocus} className="dialog-content price-operation">
         <Dialog.Title>{action === 'add' ? 'Thêm hàng vào bảng giá' : confirming ? 'Xác nhận' : 'Đặt giá theo công thức'}</Dialog.Title>
         <Dialog.Description className={confirming ? undefined : 'sr-only'}>
           {action === 'add' ? <>{target.kind === 'all' ? 'Thêm mọi hàng đang bán ' + found + 'chưa thuộc ' : 'Thêm hàng này vào '}<strong>{list.name}</strong>{', lấy giá theo '}

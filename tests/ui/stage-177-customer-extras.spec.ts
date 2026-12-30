@@ -35,9 +35,10 @@ test('177.3/4 Admin adds and deletes customer photo; sales period validation and
   await expect(page.getByText('Ảnh không được vượt quá 2 MB.')).toBeVisible();expect(writes).toBe(0);
   await input.setInputFiles({name:'mau.png',mimeType:'image/png',buffer:photo});
   await expect(page.getByRole('img',{name:'Ảnh Khách thử'})).toBeVisible();expect(writes).toBe(1);
-  page.once('dialog',d=>d.accept());
   await page.getByRole('button',{name:'Gỡ ảnh',exact:true}).click();
+  await page.getByRole('alertdialog').getByRole('button',{name:'Gỡ ảnh'}).click();
   await expect(page.getByRole('img',{name:'Ảnh Khách thử'})).toHaveCount(0);expect(writes).toBe(2);
+  await page.getByRole('tab',{name:'Lịch sử bán/trả hàng',exact:true}).click();
   const sales=page.getByRole('region',{name:'Doanh số theo kỳ'});
   await expect(sales).toContainText('60.000');
   await sales.getByLabel('Từ ngày').fill('2026-01-01');
@@ -46,7 +47,7 @@ test('177.3/4 Admin adds and deletes customer photo; sales period validation and
   await expect(sales.getByRole('alert')).toContainText('31 ngày');expect(salesCalls).toBe(before);
   await sales.getByLabel('Đến ngày').fill('2026-01-31');
   await sales.getByRole('button',{name:'Xem doanh số'}).click();
-  await expect(sales).toContainText('1/1/26 – 31/1/26');
+  await expect(sales).toContainText('01/01/2026 – 31/01/2026');
   await expect(sales).toContainText('100.000');await expect(sales).toContainText('40.000');await expect(sales).toContainText('60.000');
 });
 test('177.3/4 limited Staff sees neither photo nor private sales numbers and never requests them',async({page})=>{

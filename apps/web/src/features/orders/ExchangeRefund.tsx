@@ -27,7 +27,7 @@ export function ExchangeRefundEditor({id,amountVnd}:{id:string;amountVnd?:string
     const r=await api.POST('/api/v1/sales-returns/exchanges/{id}/refund',{params:{path:{id}},body});if(!r.data)throw returnError(r);return r.data;
   },async()=>{await Promise.all(['sales-return','sales-returns','cashbook','dashboard'].map(key=>client.invalidateQueries({queryKey:[key]})));});
   return <div className="work-form">
-    {tx.attempt?<p role="alert">Chưa xác minh khoản chi. <button className="button" type="button" disabled={tx.isPending} onClick={()=>tx.submit(tx.attempt!)}>Kiểm tra lại khoản hoàn đổi</button></p>:<>
+    {tx.data?null:tx.attempt?<p role="alert">Chưa xác minh khoản chi. <button className="button" type="button" disabled={tx.isPending} onClick={()=>tx.submit(tx.attempt!)}>Kiểm tra lại khoản hoàn đổi</button></p>:<>
       <p>{amountVnd===undefined?'Hoàn hết số tiền còn lại qua một phiếu chi.':<>Còn phải hoàn <strong className="return-due">{formatVnd(amountVnd)}</strong>, chi hết trong một phiếu.</>}</p>
       <div className="work-fields"><Funds funds={options.data?.funds??[]} value={fund} change={v=>{setFund(v);setConfirmed(false);}}/>
       <label className="field">Lý do hoàn<input value={reason} maxLength={500} onChange={e=>{setReason(e.target.value);setConfirmed(false);}}/></label></div>

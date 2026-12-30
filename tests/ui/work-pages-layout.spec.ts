@@ -30,6 +30,8 @@ async function mock(page: Page) {
     stocktakes: { items: [stocktake], total: 1, page: 1, pageSize: 20, hasMore: false, people: { creators: [] }, categories: [] },
     'stocktake-favorites': { ids: [] },
     'stocktake-list-columns': { columns: ['code', 'createdAt', 'totalActual', 'valueVnd', 'status'] },
+    'price-list-matrix/columns': { columns: ['sku', 'name', 'unit'] },
+    'price-list-matrix': { page: 1, pageSize: 20, total: 1, items: [{ productId: id(7), sku: 'SP000121', name: productName, active: true, unitId: id(8), unitName: 'Hộp', commonPriceVnd: 185000, stock: 4, prices: [] }] },
     'price-lists': [{ id: id(4), name: 'Khuyến mãi cuối năm', active: true, startsAt: '2020-01-01T00:00:00Z', endsAt: '2090-01-01T00:00:00Z', formula: null }],
     'product-list-columns': { columns: ['sku', 'name', 'salePrice', 'stock', 'reserved', 'createdAt', 'status'] },
     'product-catalog': { items: [{ id: id(7), name: productName, isGroup: false, skus: [{ id: id(7), sku: 'SP000121', name: productName, salePrice: 185000,
@@ -81,30 +83,30 @@ async function mock(page: Page) {
 
 for (const [name, path, ready] of [
   ['Hàng hóa', '/products', 'SP000121'],
-  ['Bán hàng POS', '/orders/pos', 'Chưa có hàng.'],
+  ['Bán hàng', '/orders/pos', 'Chưa có hàng.'],
   ['Nhập hàng', '/warehouse/receipts', 'PN000424'],
   ['Trả hàng nhập', '/warehouse/purchase-returns', 'THN000123'],
-  ['Lập phiếu trả hàng nhập', '/warehouse/purchase-returns/new', 'PN000424'],
-  ['Kiểm kho', '/inventory/stocktakes', 'KK000042'],
-  ['Lập phiếu kiểm kho', '/inventory/stocktakes?new=1', 'Chưa có hàng'],
-  ['Thiết lập giá', '/settings/goods/price-lists', 'Khuyến mãi cuối năm'],
+  ['Trả hàng nhập', '/warehouse/purchase-returns/new', 'PN000424'],
+  ['Phiếu kiểm kho', '/inventory/stocktakes', 'KK000042'],
+  ['Kiểm kho', '/inventory/stocktakes?new=1', 'Thêm hàng hóa từ file Excel'],
+  ['Bảng giá chung', '/settings/goods/price-lists', 'SP000121'],
   ['Lịch sử thao tác', '/settings/audit', 'Sửa hàng hóa'],
   ['Hóa đơn', '/orders/invoices', 'HD001286'],
-  ['Trả hàng bán', '/orders/sales-returns', 'TH000058'],
+  ['Trả hàng', '/orders/sales-returns', 'TH000058'],
   ['Xác nhận COD thực nhận', '/orders/delivery/cod', 'VD000340'],
-  ['Phiếu đặt', '/orders/bookings', 'DH000208'],
+  ['Đặt hàng', '/orders/bookings', 'DH000208'],
   ['Vận đơn', '/orders/shipments', 'VD000340'],
-  ['Quản lý giao hàng', '/orders/delivery', 'Số liệu theo trạng thái'],
+  ['Quản lý giao hàng', '/orders/delivery', 'Số liệu tổng hợp'],
   ['Tổng quan', '/', 'HD001286'],
   ['Khách hàng', '/customers', 'KH000031'],
   ['Nhân viên', '/employees', 'NV000001'],
-  ['Sổ quỹ', '/cashbook', 'PT000430'],
+  ['Tổng quỹ', '/cashbook', 'PT000430'],
   ['Báo cáo cuối ngày', '/reports', 'Không có dữ liệu thử'],
-  ['Thiết lập Đơn hàng', '/settings/orders', 'Phiếu đặt và tồn kho'],
+  ['Thiết lập Đơn hàng', '/settings/orders', 'Đặt hàng và tồn kho'],
   ['Thiết lập Giao hàng', '/settings/delivery', 'Chế độ bán mặc định'],
-  ['Thiết lập Sổ quỹ', '/settings/cashbook', 'Chưa có quỹ.'],
+  ['Thiết lập Sổ quỹ', '/settings/cashbook', 'Chưa thêm tài khoản ngân hàng'],
 ] as const) {
-  test(name + ' giữ bảng rộng trong khung cuộn, không kéo cả trang tràn ngang', async ({ page }) => {
+  test(name + ' ' + path + ' giữ bảng rộng trong khung cuộn, không kéo cả trang tràn ngang', async ({ page }) => {
     await mock(page);
     await page.setViewportSize({ width: 1440, height: 800 });
     await page.goto(path);
@@ -134,25 +136,28 @@ test('màn bán hàng mở danh mục khi Bán thường và giữ giỏ khi đ�
   await expect(search).toBeFocused();
   await page.getByRole('button', { name: 'Thêm 1 SP000121' }).click();
   await expect(page.getByLabel('Số lượng')).toHaveValue('2');
-  await expect(page.getByText('Tổng tiền hàng:')).toContainText('370.000');
+  await expect(page.locator('.pos-row').filter({ hasText: 'Tổng tiền hàng' })).toContainText('370.000');
 
   await page.getByRole('button', { name: 'Bán thường', exact: true }).click();
   await expect(page.getByLabel('Số lượng')).toHaveValue('2');
   for (const width of [1440, 1280, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(results).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Ghi nhận hóa đơn' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Thanh toán', exact: true })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth), 'bề rộng ' + width).toBe(width);
   }
 });
 
 test('lập phiếu đặt tách khỏi danh sách và giữ hàng đang nhập khi quay lại', async ({ page }) => {
   await mock(page);
+  // Người có quyền đặt hàng mà không bán tại quầy thì lập phiếu ngay trong trang Đặt hàng.
+  await page.route('**/api/v1/session', route => route.fulfill({ json: { enabledModules: ['goods', 'stocktake', 'sales', 'reports'], id: id(9), role: 'STAFF', displayName: 'Nhân viên',
+    permissions: ['booking.view', 'booking.create', 'product.view', 'product.saleprice.view', 'customer.view'], cashbookWorkspace: false } }));
   await page.setViewportSize({ width: 1440, height: 800 });
   await page.goto('/orders/bookings');
-  const create = page.getByRole('button', { name: 'Lập phiếu đặt' });
+  const create = page.getByRole('button', { name: 'Đặt hàng', exact: true });
   await create.click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Lập phiếu đặt' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Đặt hàng' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lưu phiếu tạm' })).toBeDisabled();
   await page.getByLabel('Tìm theo SKU hoặc tên').fill('SP');
   await page.getByRole('button', { name: 'Tìm hàng' }).click();
@@ -196,17 +201,18 @@ test('Nhân viên ở 768: mở bộ lọc, chuyển trạng thái rồi mở h�
   await page.route('**/api/v1/employees/' + row.id, route => route.fulfill({ json: row }));
   await page.setViewportSize({ width: 768, height: 900 });
   await page.goto('/employees');
-  await expect(page.getByText('Không có nhân viên khớp bộ lọc.', { exact: true })).toBeVisible();
-  const status = page.getByRole('combobox', { name: 'Trạng thái', exact: true });
-  await expect(status).toHaveCount(0);
+  await expect(page.getByText('Không có nhân viên phù hợp.', { exact: true })).toBeVisible();
+  const status = page.getByRole('group', { name: 'Trạng thái', exact: true });
+  await expect(status).toBeHidden();
   await page.getByRole('button', { name: /^Bộ lọc/ }).click();
-  await status.selectOption('inactive');
+  await status.getByRole('button', { name: 'Ngừng hoạt động' }).click();
   await page.getByRole('button', { name: /Xem hồ sơ Đỗ Hội/ }).click();
   const profile = page.getByRole('region', { name: 'Hồ sơ Đỗ Hội', exact: true });
-  await expect(profile.getByText('Đang khóa', { exact: true })).toBeVisible();
   await expect(profile.getByRole('button', { name: 'Kích hoạt lại', exact: true })).toBeVisible();
-  await status.selectOption('active');
-  await expect(page.getByText('Không có nhân viên khớp bộ lọc.', { exact: true })).toBeVisible();
+  await profile.getByRole('tab', { name: 'Tài khoản đăng nhập' }).click();
+  await expect(profile.getByRole('tabpanel', { name: 'Tài khoản đăng nhập' }).getByText('Đang khóa', { exact: true })).toBeVisible();
+  await status.getByRole('button', { name: 'Đang hoạt động' }).click();
+  await expect(page.getByText('Không có nhân viên phù hợp.', { exact: true })).toBeVisible();
 });
 
 for (const [name, path, target] of [
@@ -305,19 +311,19 @@ async function accessibilityScan(page:Page){
 
 const a11yScreens=[
   ['/','HD001286'],['/products','SP000121'],['/orders/pos','Chưa có hàng.'],
-  ['/purchase/suppliers','NCC000001'],['/warehouse/receipts','PN000424'],['/warehouse/receipts/new','Lập phiếu nhập'],['/warehouse/purchase-returns','THN000123'],
+  ['/purchase/suppliers','NCC000001'],['/warehouse/receipts','PN000424'],['/warehouse/receipts/new','Thêm sản phẩm từ file Excel'],['/warehouse/purchase-returns','THN000123'],
   ['/warehouse/purchase-returns/new','PN000424'],['/inventory/stocktakes','KK000042'],
-  ['/inventory/stocktakes?new=1','Chưa có hàng'],['/settings/goods/price-lists','Khuyến mãi cuối năm'],
+  ['/inventory/stocktakes?new=1','Thêm hàng hóa từ file Excel'],['/settings/goods/price-lists','SP000121'],
   ['/orders/bookings','DH000208'],['/orders/invoices','HD001286'],['/orders/sales-returns','TH000058'],
-  ['/orders/shipments','VD000340'],['/orders/delivery','Số liệu theo trạng thái'],['/orders/delivery/cod','VD000340'],
+  ['/orders/shipments','VD000340'],['/orders/delivery','Số liệu tổng hợp'],['/orders/delivery/cod','VD000340'],
   ['/customers','KH000031'],['/employees','NV000001'],['/cashbook','PT000430'],
-  ['/reports','HD000001'],['/settings/orders','Phiếu đặt và tồn kho'],['/settings/delivery','Chế độ bán mặc định'],
-  ['/settings/cashbook','Chưa có quỹ.'],['/settings/audit','Sửa hàng hóa'],['/settings/print','In thử (mở PDF)'],['/settings/users','fixture'],
+  ['/reports','HD000001'],['/settings/orders','Đặt hàng và tồn kho'],['/settings/delivery','Chế độ bán mặc định'],
+  ['/settings/cashbook','Chưa thêm tài khoản ngân hàng'],['/settings/audit','Sửa hàng hóa'],['/settings/print','In thử (mở PDF)'],['/settings/users','fixture'],
 ] as const;
 for(const [path,ready] of a11yScreens)test('171.6 FE-39 scan '+path+' at 390 and 1440',async({page},testInfo)=>{
   await mock(page);
   if(path==='/reports'){
-    const report={id:id(20),count:1,matched:1,page:1,pageSize:20,totalVnd:'1250000',asOf:at,filters:{report:'DAILY_SALES',from:'2026-12-17',to:'2026-12-17'},
+    const report={id:id(20),count:1,matched:1,page:1,pageSize:20,totalVnd:'1250000',asOf:at,storeName:'Mya',series:[],top10:[],filters:{report:'DAILY_SALES',from:'2026-12-17',to:'2026-12-17'},
       projection:{money:true,notes:[],stats:[],columns:[{label:'Khách hàng',money:false},{label:'Khách đã trả',money:true}]},
       rows:[{id:id(21),code:'HD000001',label:productName,at,amountVnd:'1250000',values:['Khách lẻ','1250000'],source:null}]};
     await page.route('**/api/v1/reports/snapshots',r=>r.fulfill({json:report}));

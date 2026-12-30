@@ -458,8 +458,8 @@
   .dashboard-live > * { grid-column: 1 / -1; grid-row: auto; }
   .dashboard-live:has(> .dashboard-live-feed) { align-items: stretch; }
   .dashboard-live:has(> .dashboard-live-feed) > [aria-labelledby="live-revenue"] { grid-column: 1; grid-row: auto; }
-  /* Cột hoạt động cao bằng biểu đồ, phần dài hơn cuộn bên trong. */
-  .dashboard-live > .dashboard-live-feed { grid-column: 2; display: flex; flex-direction: column; min-block-size: 24rem; }
+  /* Cột hoạt động đủ chỗ cho 14 dòng, phần dài hơn cuộn bên trong. */
+  .dashboard-live > .dashboard-live-feed { grid-column: 2; display: flex; flex-direction: column; min-block-size: 47rem; }
   .dashboard-live-feed > .dashboard-live-activity { flex: 1 1 0; min-block-size: 0; max-block-size: none; }
 }
 

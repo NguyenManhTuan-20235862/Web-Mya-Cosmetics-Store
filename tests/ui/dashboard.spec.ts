@@ -79,10 +79,10 @@ test('changes rankings, handles empty attendance and fits the supported widths',
       await expect(navigation.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute('aria-current', 'page');
       await expect(navigation.getByRole('button', { name: 'Mua hàng', exact: true })).toBeVisible();
       await expect(navigation.locator(':scope > a')).toHaveText([
-        'Tổng quan', 'Hàng hóa', 'Kiểm kho', 'Khách hàng', 'Nhân viên',
+        'Tổng quan', 'Khách hàng', 'Nhân viên',
       ]);
       await expect(navigation.getByRole('link', { name: 'Nhân viên', exact: true })).toHaveAttribute('href', '/employees');
-      await expect(header.getByRole('link', { name: 'Thiết lập', exact: true })).toHaveAttribute('href', '/settings/goods');
+      await expect(header.getByRole('button', { name: 'Thiết lập', exact: true })).toBeVisible();
       const itemBounds = await navigation.locator(':scope > a, :scope > .app-navigation-group > button').evaluateAll(items =>
         items.map(item => {
           const { top, right, left, width, height } = item.getBoundingClientRect();
@@ -119,13 +119,14 @@ test('opens the compact menu by keyboard and closes it on Escape or navigation',
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await navigation.getByRole('link', { name: 'Hàng hóa' }).focus();
+  await navigation.getByRole('button', { name: 'Hàng hóa', exact: true }).focus();
   await page.keyboard.press('Escape');
   await expect(toggle).toBeFocused();
   await expect(navigation).toBeHidden();
 
   await toggle.press('Enter');
-  await navigation.getByRole('link', { name: 'Hàng hóa' }).click();
+  await navigation.getByRole('button', { name: 'Hàng hóa', exact: true }).press('Enter');
+  await navigation.getByRole('link', { name: 'Danh sách hàng hóa' }).click();
   await expect(page).toHaveURL(/\/products$/);
   await expect(page.getByRole('heading', { name: 'Hàng hóa', exact: true })).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');

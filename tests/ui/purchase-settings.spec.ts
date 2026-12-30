@@ -18,7 +18,7 @@ async function fixture(page: Page, role: 'ADMIN' | 'STAFF' | null) {
 test('Admin opens purchase settings from the sidebar and all three purchase lists', async ({ page }) => {
   await fixture(page, 'ADMIN');
   await page.goto('/settings/goods');
-  await page.getByRole('navigation', { name: 'Thiết lập hàng hóa' }).getByRole('link', { name: 'Mua hàng', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: 'Mua hàng', exact: true }).click();
   const heading = page.getByRole('heading', { name: linkName, exact: true });
   await expect(heading).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: 'Mua hàng', exact: true }))
@@ -39,7 +39,7 @@ test('settings search finds enabled pages with and without accents and excludes 
   await fixture(page, 'ADMIN');
   await page.goto('/settings/goods');
   const results = page.getByRole('navigation', { name: 'Kết quả tìm kiếm' });
-  const search = page.getByLabel('Tìm thiết lập hàng hóa');
+  const search = page.getByLabel('Tìm thiết lập');
   const purchase = results.getByRole('link', { name: 'Mua hàng', exact: true });
   for (const query of ['Mua hàng', '  MUA HANG  ']) {
     await search.fill(query);
@@ -49,6 +49,7 @@ test('settings search finds enabled pages with and without accents and excludes 
   await expect(purchase).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/settings\/purchase$/);
+  await expect(page.getByRole('heading', { name: linkName, exact: true })).toBeVisible();
   const shared = page.getByLabel('Tìm thiết lập', { exact: true });
   for (const query of ['Chi phí nhập', 'chi phi nhap', 'Đặt hàng nhập', 'Mua dịch vụ']) {
     await shared.fill(query);
@@ -91,13 +92,13 @@ test('narrow purchase settings is read-only, does not call purchase APIs and omi
   await page.goto(path);
   const content = page.getByRole('article');
   await expect(content.getByRole('heading', { name: linkName, exact: true })).toBeVisible();
-  await expect(content.getByText(/chỉ đọc/i)).toBeVisible();
+  await expect(content.getByText(/chỉ để xem/i)).toBeVisible();
   const search = page.getByRole('searchbox', { name: 'Tìm thiết lập' });
   await expect(search).toBeVisible();
   await expect(content.locator('form, button, input:not([type="search"]), select, textarea, [role="switch"]')).toHaveCount(0);
   await search.fill('mua hang');
   await expect(page.getByRole('navigation', { name: 'Kết quả tìm kiếm' }).getByRole('link', { name: 'Mua hàng', exact: true })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Thiết lập', exact: true })).toBeHidden();
+  await expect(page.getByRole('navigation', { name: 'Thiết lập', exact: true })).toBeVisible();
   await expect(content.getByText(/chi phí nhập|đặt hàng nhập|mua dịch vụ/i)).toHaveCount(0);
   expect(await page.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(requests).toEqual([]);

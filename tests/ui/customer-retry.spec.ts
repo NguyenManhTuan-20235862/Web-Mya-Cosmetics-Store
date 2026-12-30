@@ -23,22 +23,23 @@ test('an address draft retains its opening version across a reconnect', async ({
     if (route.request().method() === 'PUT') return route.fulfill({ status: 409, json: { detail: 'Hồ sơ đã đổi' } });
     return route.fulfill({ json: { version, items: [{
       id: 'abc', purpose: 'SHIPPING', label: 'Nhà ' + version, recipient: 'An', phone: '0900000001',
-      addressLine: 'Địa chỉ ' + version, provinceCode: '01', wardCode: '00004', active: true, isDefault: false,
+      addressLine: 'Địa chỉ ' + version, provinceCode: '01', wardCode: '00004', active: true, isDefault: false, createdAt: customer.createdAt,
     }] } });
   });
   await page.goto('/customers');
   await page.getByRole('button', { name: 'KH001', exact: true }).click();
+  await page.getByRole('tab', { name: 'Địa chỉ nhận hàng' }).click();
   await page.getByRole('button', { name: 'Sửa địa chỉ Nhà 1' }).click();
-  const line = page.getByLabel('Địa chỉ chi tiết');
+  const line = page.getByRole('dialog').getByLabel('Địa chỉ', { exact: true });
   await line.fill('Bản nháp');
   version = 2;
   await page.evaluate(() => {
     window.dispatchEvent(new Event('offline'));
     window.dispatchEvent(new Event('online'));
   });
-  await expect(page.locator('.customer-locations')).toContainText('Nhà 2');
+  await expect(page.getByRole('region', { name: 'Bảng địa chỉ nhận hàng', includeHidden: true })).toContainText('Nhà 2');
   const write = page.waitForRequest(req => req.method() === 'PUT' && req.url().endsWith('/addresses'));
-  await page.getByRole('button', { name: 'Lưu địa chỉ' }).click();
+  await page.getByRole('button', { name: 'Xong' }).click();
   expect((await write).postDataJSON()).toMatchObject({ expectedVersion: 1, addressLine: 'Bản nháp' });
   await expect(page.getByRole('alert')).toContainText('Hồ sơ đã đổi');
   await expect(line).toHaveValue('Bản nháp');
@@ -54,9 +55,9 @@ test('a lost response followed by a conflict never rotates the create request ID
     return route.fulfill({ status: 201, json: customer });
   });
   await page.goto('/customers');
-  await page.getByRole('button', { name: 'Thêm khách hàng' }).click();
+  await page.getByRole('button', { name: 'Khách hàng', exact: true }).click();
   const name = page.getByRole('dialog').getByLabel('Tên khách hàng');
-  const save = page.getByRole('button', { name: 'Lưu hồ sơ' });
+  const save = page.getByRole('button', { name: 'Lưu', exact: true });
   await name.fill(customer.name);
   await save.click();
   await expect(page.getByRole('alert')).toContainText('Mất kết nối');

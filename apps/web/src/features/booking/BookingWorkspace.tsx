@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { Activity, useId, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '@mya/api-client';
@@ -48,7 +48,10 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const [pageSize, setPageSize] = useState<typeof pageSizes[number]>('20');
   const panel = useId();
   const [open, setOpen] = useState(() => window.matchMedia('(width >= 75rem)').matches);
-  const [creating, setCreating] = useState<BookingCopy | boolean>(false);
+  const [creating, setCreating] = useState(false);
+  // Phiếu đang lập còn nguyên khi quay lại danh sách; chỉ bỏ khi đã lưu hoặc sao chép phiếu khác.
+  const [draft, setDraft] = useState<{ key: string; copied?: BookingCopy }>();
+  const startDraft = (copied?: BookingCopy) => { setDraft({ key: crypto.randomUUID(), ...(copied && { copied }) }); setCreating(true); };
   const [opened, setOpened] = useState<string | undefined>(() => params.get('id') ?? undefined);
   const [message, setMessage] = useState(''), [failure, setFailure] = useState('');
   const filterQuery = Object.fromEntries(Object.entries(filters).filter(([key, value]) => key !== 'period' && (Array.isArray(value) ? value.length : value))) as Partial<Omit<Filters, 'period'>>;
@@ -86,18 +89,18 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: cacheKey }),
     queryClient.invalidateQueries({ queryKey: ['product-catalog'] }), queryClient.invalidateQueries({ queryKey: ['products'] })]);
   const changed = async (text?: string) => { setFailure(''); if (text) setMessage(text); await refresh(); };
-  const copy = useMutation({ mutationFn: copyBooking, onSuccess: setCreating, onError: error => setFailure(error.message) });
+  const copy = useMutation({ mutationFn: copyBooking, onSuccess: startDraft, onError: error => setFailure(error.message) });
   function change(next: Partial<Filters>) { setFilters({ ...filters, id: '', ...next }); setPage(1); setOpened(undefined); }
 
-  if (canCreate && creating) return <BookingCreate accountId={accountId} canViewCustomers={canViewCustomers} canReadContact={canReadContact} canCreateCustomer={canCreateCustomer}
-    copied={creating === true ? undefined : creating} onClose={() => setCreating(false)}
-    onSaved={saved => { setCreating(false); change(defaults()); setOpened(saved.id); return changed(saved.code + ': ' + statuses.DRAFT); }} />;
+  const editor = canCreate && draft && <Activity mode={creating ? 'visible' : 'hidden'}><BookingCreate key={draft.key} accountId={accountId} canViewCustomers={canViewCustomers} canReadContact={canReadContact} canCreateCustomer={canCreateCustomer}
+    copied={draft.copied} onClose={() => setCreating(false)}
+    onSaved={saved => { setCreating(false); setDraft(undefined); change(defaults()); setOpened(saved.id); return changed(saved.code + ': ' + statuses.DRAFT); }} /></Activity>;
 
   const base = defaults(), panelKeys = ['period', 'from', 'to', 'sellerId', 'status', 'creatorIds', 'paymentMethod', 'starred'] as const;
   const used = panelKeys.filter(key => key !== 'from' && key !== 'to' && String(filters[key]) !== String(base[key])).length;
   const items = list.data?.items ?? [], totals = list.data?.totals;
   const narrowed = Object.keys(filterQuery).some(key => key !== 'q');
-  return <div className="work-page filter-page receipt-directory booking-directory">
+  return <>{editor}{!(editor && creating) && <div className="work-page filter-page receipt-directory booking-directory">
     <header className="work-bar"><h1>Đặt hàng</h1>
       <WorkFilterButton open={open} count={used} controls={panel} onToggle={() => setOpen(!open)} />
       <WorkSearch label="Mã phiếu đặt" placeholder="Theo mã phiếu đặt, mã web hoặc hàng" value={filters.q} onChange={q => change({ q })}
@@ -107,7 +110,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
         onSearch={terms => change(Object.fromEntries(Object.entries(terms).map(([name, text]) => [name, text.trim()])))} />
       <div className="work-bar-actions">
         {canCreate && (canSell ? <Link className="button secondary work-create" to="/orders/pos?mode=booking"><ListToolbarIcon name="plus" /> Đặt hàng</Link>
-          : <button type="button" className="button secondary work-create" onClick={() => { setMessage(''); setFailure(''); setCreating(true); }}><ListToolbarIcon name="plus" /> Đặt hàng</button>)}
+          : <button type="button" className="button secondary work-create" onClick={() => { setMessage(''); setFailure(''); if (draft) setCreating(true); else startDraft(); }}><ListToolbarIcon name="plus" /> Đặt hàng</button>)}
         {canExport && <TableExport title="Xuất danh sách phiếu đặt" prefix="DatHang" success="Đã tạo tệp phiếu đặt." disabled={list.isPending || list.isError || !items.length}
           description={table.ids.size ? 'Xuất ' + table.ids.size + ' phiếu đã chọn.' : 'Xuất tất cả phiếu theo bộ lọc, tối đa 50.000 dòng.'}
           request={format => api.POST('/api/v1/bookings/export', { parseAs: 'blob', body: table.ids.size
@@ -154,5 +157,5 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           </>}
       </section>
     </div>
-  </div>;
+  </div>}</>;
 }

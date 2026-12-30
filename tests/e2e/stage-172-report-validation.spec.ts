@@ -1,4 +1,6 @@
 import {expect,test} from '@playwright/test';
+import {openDateRange,pickDateRange} from '../ui/filter-date.js';
+import {reportScreen} from '../ui/report-panel.js';
 import {zipEntry} from '../xlsx-zip-fixture.js';
 
 const session=process.env.MYA_RETURN_E2E_SESSION;
@@ -15,17 +17,16 @@ test('172.2 AC-REPORT-009: renamed store appears literally in live report, Excel
     const rename=await context.request.patch('/api/v1/settings/store-profile',{headers,data:{expectedVersion:before.version,name}});
     expect(rename.status()).toBe(200);
     await page.goto('/reports');
-    await expect(page.getByRole('heading',{name:'Bán hàng · '+name,exact:true})).toBeVisible();
-    const meta=page.locator('.report-meta');
-    await expect(meta.locator('h2')).toHaveText('Bán hàng · '+name);
-    await expect(meta.locator('h2 *')).toHaveCount(0);
-    await expect(meta).toContainText('Lập lúc');
-    await expect(meta).toContainText('Kỳ');
-    await page.getByRole('button',{name:'Xuất tệp, in'}).click();
-    for(const [button,format] of [['Xuất Excel','xlsx'],['Xuất CSV','csv'],['Chuẩn bị bản in','print']] as const){
+    const {sheet}=reportScreen(page),store=sheet.getByText('Cửa hàng: '+name,{exact:true});
+    await expect(store).toBeVisible();
+    await expect(store.locator('*')).toHaveCount(0);
+    await expect(sheet).toContainText('Ngày lập:');
+    await expect(sheet).toContainText('Báo cáo cuối ngày về bán hàng');
+    for(const [button,format] of [['Xuất Excel','xlsx'],['Xuất CSV','csv'],['In báo cáo','print']] as const){
+      if(format!=='print')await page.getByRole('button',{name:'Xuất file'}).click();
       const [response]=await Promise.all([
         page.waitForResponse(r=>r.url().endsWith('/export')&&r.request().method()==='POST'&&r.request().postDataJSON().format===format),
-        page.getByRole('button',{name:button}).click(),
+        page.getByRole('button',{name:button,exact:true}).click(),
       ]);
       expect(response.status()).toBe(200);
       const bytes=await response.body();
@@ -54,37 +55,35 @@ test('172.2 AC-REPORT-013: invalid dates, times and automatic report transitions
   await page.setViewportSize({width:1440,height:900});
   await context.addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
   await page.goto('/reports');
-  await expect(page.getByRole('heading',{name:/Bán hàng · /})).toBeVisible();
-  const from=page.getByLabel('Từ ngày',{exact:true}),to=page.getByLabel('Đến ngày',{exact:true});
-  const start=page.getByLabel('Từ giờ (không bắt buộc)'),end=page.getByLabel('Đến trước giờ');
-  const build=page.getByRole('button',{name:'Lập / Làm mới báo cáo'});
-  const invalid=page.getByRole('alert').filter({hasText:/không quá|ngày đầu|giờ/i});
+  const {panel,sheet,built}=reportScreen(page);
+  await expect(sheet).toContainText('Báo cáo cuối ngày về bán hàng');
+  const start=panel.getByLabel('Từ giờ'),end=panel.getByLabel('Đến trước giờ');
   const requests:unknown[]=[];
   page.on('request',r=>{if(r.url().endsWith('/reports/snapshots')&&r.method()==='POST')requests.push(r.postDataJSON());});
-  await from.fill('2001-01-02');await to.fill('2001-01-01');await build.click();
-  await expect(invalid).toBeVisible();expect(requests).toHaveLength(0);
-  await expect(to).toHaveAttribute('aria-invalid','true');
-  await from.fill('2001-01-01');await to.fill('2001-02-01');await build.click();
-  await expect(invalid).toBeVisible();expect(requests).toHaveLength(0);
-  await from.fill('');await build.click();
-  await expect(invalid).toBeVisible();expect(requests).toHaveLength(0);
-  await from.fill('2001-01-01');await to.fill('2001-01-01');
-  for(const [a,b] of [['10:00','09:00'],['09:00','09:00'],['09:00','25:00'],['09:00','09:61'],['09:00',''],['','12:00']]){
-    await start.fill(a!);await end.fill(b!);await build.click();
-    await expect(invalid).toBeVisible();expect(requests).toHaveLength(0);
-    await expect(end).toHaveAttribute('aria-invalid','true');
+  // Khoảng ngày sai thì hộp báo lỗi và không áp dụng.
+  const range=await openDateRange(page,'Thời gian');
+  for(const [from,to] of [['2001-01-02','2001-01-01'],['2001-01-01','2001-02-01'],['','2001-01-01']]){
+    await range.from.fill(from!);await range.to.fill(to!);
+    if(await range.apply.isEnabled())await range.apply.click();
+    await expect(range.dialog).toBeVisible();expect(requests).toHaveLength(0);
   }
-  await start.fill('09:00');await end.fill('10:00');await to.fill('2001-01-02');await build.click();
+  await page.keyboard.press('Escape');
+  await built(()=>pickDateRange(page,'Thời gian','2001-01-01','2001-01-01'));
+  requests.length=0;
+  // Giờ sai thì báo ở bộ lọc, che số cũ và không lập báo cáo.
+  const invalid=panel.getByRole('alert').filter({hasText:'Giờ kết thúc phải sau giờ bắt đầu.'});
+  await start.fill('10:00');await end.fill('09:00');
+  await expect(invalid).toBeVisible();await expect(end).toHaveAttribute('aria-invalid','true');
+  await expect(sheet).toContainText('Sửa giờ ở bộ lọc để xem báo cáo.');
+  requests.length=0;
+  await end.fill('10:00');await expect(invalid).toBeVisible();
+  // Đổi nội dung khi giờ còn sai cũng không lập báo cáo; chờ quá nhịp tự lập 400 ms.
+  await panel.getByLabel('Mối quan tâm').selectOption('DAILY_GOODS');
+  await page.waitForTimeout(700);
   await expect(invalid).toBeVisible();expect(requests).toHaveLength(0);
-  await page.getByLabel('Nội dung').selectOption('DAILY_GOODS');
-  await expect(invalid).toBeVisible();expect(requests).toHaveLength(0);
-  await page.getByRole('combobox',{name:'Kỳ'}).selectOption('week');
-  await expect(invalid).toBeVisible();expect(requests).toHaveLength(0);
-  await expect(end).toHaveAttribute('aria-invalid','true');
-  await from.fill('2001-01-01');await to.fill('2001-01-01');await end.fill('24:00');
-  const [built]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/reports/snapshots')&&r.request().method()==='POST'),build.click()]);
-  expect(built.status()).toBe(201);
-  expect(requests).toEqual([{report:'DAILY_GOODS',from:'2001-01-01',to:'2001-01-01',fromTime:'09:00',untilTime:'24:00'}]);
+  await start.fill('09:00');
+  await expect.poll(()=>requests).toEqual([{report:'DAILY_GOODS',from:'2001-01-01',to:'2001-01-01',fromTime:'09:00',untilTime:'10:00'}]);
   await expect(invalid).toHaveCount(0);
-  await expect(page.getByRole('heading',{name:/Hàng hóa · /})).toBeVisible();
+  await expect(sheet).toContainText('Báo cáo cuối ngày về hàng hóa');
+  await expect(sheet).toContainText('09:00 đến trước 10:00');
 });

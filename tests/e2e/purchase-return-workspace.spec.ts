@@ -49,9 +49,9 @@ test('returns only from a posted source, updates stock once, and links from supp
 
   await page.goto('/warehouse/receipts?receipt=' + original.id);
   const sourceDetails = page.getByRole('region', { name: 'Chi tiết phiếu nhập' });
-  await sourceDetails.getByRole('link', { name: 'Trả hàng từ phiếu này', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Lập phiếu trả hàng nhập', exact: true })).toBeVisible();
-  const detailMeta = page.getByRole('region', { name: 'Phiếu nguồn', exact: true });
+  await sourceDetails.getByRole('link', { name: 'Trả hàng nhập', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Trả hàng nhập', exact: true })).toBeVisible();
+  const detailMeta = page.getByRole('region', { name: 'Thông tin phiếu trả', exact: true });
   await expect(detailMeta.getByRole('link', { name: original.code, exact: true })).toBeVisible();
   await expect(detailMeta.getByText(supplierName, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Nhập dòng từ Excel', exact: true }).click();
@@ -108,7 +108,7 @@ test('returns only from a posted source, updates stock once, and links from supp
   expect(await (await page.request.get(sourceUrl)).json()).toMatchObject({lines:[{remainingQuantity:2,remainingQuantityBase:2,onHand:2}]});
 
   await page.getByRole('checkbox',{name:'Chọn '+draft.code,exact:true}).check();
-  await page.getByRole('button',{name:'Xuất file',exact:true}).click();
+  await page.locator('.work-bar').getByRole('button',{name:'Xuất file',exact:true}).click();
   const exporter = page.getByRole('dialog',{name:'Xuất danh sách trả hàng nhập',exact:true});
   await exporter.getByLabel('Định dạng').selectOption('csv');
   const downloadEvent = page.waitForEvent('download');
@@ -135,7 +135,7 @@ test('returns only from a posted source, updates stock once, and links from supp
     return response.json();
   };
   const receiptBeforeSettings = await read(receiptDetailUrl);
-  await page.getByRole('link', { name: 'Thiết lập Mua hàng', exact: true }).click();
+  await page.goto('/settings/purchase');
   await expect(page.getByRole('heading', { name: 'Thiết lập Mua hàng', exact: true })).toBeVisible();
   expect(await read(receiptDetailUrl)).toEqual(receiptBeforeSettings);
   expect(await read(detailUrl)).toEqual({ ...completed, documentStatus: expect.stringMatching(/^(PENDING|READY|FAILED)$/u) });

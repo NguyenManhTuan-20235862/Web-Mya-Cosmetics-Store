@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {expect,test} from '@playwright/test';
+import {reportScreen} from '../ui/report-panel.js';
 const session=process.env.MYA_RETURN_E2E_SESSION;
 test.skip(!session,'Requires the isolated sales return/report browser fixture');
 test('175: real Admin six new report modes, sale discount, seller alias, goods profit, as-of and movement export',async({page,context,baseURL})=>{
@@ -17,24 +18,17 @@ test('175: real Admin six new report modes, sale discount, seller alias, goods p
  const seller=await api('/employees',{requestId:randomUUID(),code:'NV-REPORT175',displayName:'Người bán mẫu 175 e2e'});
  const pos=await api('/pos/options'),warehouseId=pos.warehouseId??pos.warehouse?.id??pos.warehouses?.[0]?.id;
  const inv=await api('/pos/checkout',{requestId:randomUUID(),warehouseId,sellerId:seller.id,expectedTotalVnd:'17000',cashTenderVnd:'17000',bankVnd:'0',confirmed:true,documentDiscount:{kind:'AMOUNT',value:'1000'},lines:[{productId:p.id,unitId:unit.id,quantity:2,expectedFactor:1,expectedUnitPriceVnd:'10000',discount:{kind:'AMOUNT',value:'2000'}}]});
- const result=page.getByRole('region',{name:'Kết quả báo cáo'}),filters=page.getByRole('complementary',{name:'Kỳ báo cáo'}),select=filters.getByLabel('Nội dung');
- const built=async(action:()=>Promise<unknown>)=>{
-  const [r]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/v1/reports/snapshots')&&r.request().method()==='POST'),action()]);
-  expect(r.status(),await r.text()).toBe(201);const data=await r.json();
-  await expect(result.locator('.report-meta')).toBeVisible();await expect(result.getByRole('region',{name:'Bảng báo cáo'})).toBeVisible();return data;
- };
+ const report=reportScreen(page),{panel,result}=report,select=panel.getByLabel('Mối quan tâm');
+ const built=async(action:()=>Promise<unknown>)=>(await report.built(action)).data;
  await built(()=>page.goto('/reports?report=SALES_DISCOUNTS'));
- await filters.getByText('Người bán',{exact:true}).click();
- await filters.getByRole('checkbox',{name:'Người bán mẫu 175 e2e',exact:true}).check();
- const disc=await built(()=>filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click());
+ const disc=await built(()=>report.pick('Nhân viên','Người bán mẫu 175 e2e'));
  expect(disc.totalVnd).toBe('3000');expect(disc.rows[0].id).toBe(inv.id);expect(disc.rows[0].values).toEqual(['20000','2000','1000','17000','15.00']);
- await expect(result.getByRole('columnheader',{name:'Tổng giảm giá (VND)'})).toBeVisible();
+ await expect(result.getByRole('columnheader',{name:'Tổng giảm giá'})).toBeVisible();
  const employees=await built(()=>select.selectOption('SALES_EMPLOYEES'));
  const other=await api('/reports/snapshots',{...employees.filters,report:'EMPLOYEE_SALES'});expect(other.rows).toEqual(employees.rows);expect(other.totalVnd).toBe('17000');
  // Deep link with pre-set SKU filter from goods sales before switching to inventory reports.
  await built(()=>page.goto('/reports?report=GOODS_PROFIT'));
- await filters.getByLabel('Mã SKU (không bắt buộc)').fill(sku);
- const profit=await built(()=>filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click());
+ const profit=await built(()=>panel.getByRole('searchbox',{name:'Hàng hóa'}).fill(sku));
  expect(profit.totalVnd).toBe('17000');expect(profit.projection.stats).toContainEqual({label:'Lợi nhuận gộp (VND)',value:'15000.000000'});
  await expect(result.getByRole('rowheader',{name:sku})).toBeVisible();
  const value=await built(()=>select.selectOption('GOODS_STOCK_VALUE'));expect(Number(value.totalVnd)).toBe(3000);

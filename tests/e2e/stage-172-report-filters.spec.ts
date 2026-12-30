@@ -1,5 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {expect,test} from '@playwright/test';
+import {addItem,pickCustomer} from '../ui/pos-cart.js';
+import {reportScreen} from '../ui/report-panel.js';
 
 const session=process.env.MYA_RETURN_E2E_SESSION;
 test.skip(!session,'Requires the isolated sales return/report browser fixture');
@@ -33,19 +35,18 @@ test('172.3 AC-REPORT-014 AC-REPORT-016 AC-REPORT-017 AC-RSALES-009: actual quic
     const modeButton=page.getByRole('group',{name:'Chế độ'}).getByRole('button',{name:mode,exact:true});
     await modeButton.click();
     await expect(modeButton).toHaveAttribute('aria-pressed','true');
-    await page.getByLabel('Hàng hóa (F3)').fill(product.sku);
-    await page.getByRole('button',{name:/REPORT-172-FILTER.*Hàng lọc báo cáo mẫu/}).click();
-    await page.getByLabel('Khách hàng (F4)').fill(buyer.code);
-    await page.getByRole('button',{name:buyer.code+' · '+buyerName,exact:true}).click();
+    await addItem(page,product.sku,/REPORT-172-FILTER.*Hàng lọc báo cáo mẫu/);
+    await pickCustomer(page,buyer.code);
     await page.getByLabel('Người bán',{exact:true}).selectOption(seller.id);
   };
   const checkout=async(mode:string,seller:{id:string})=>{
     await startCart(mode,first,seller);
+    if(mode==='Bán thường')await page.getByRole('button',{name:'Thanh toán',exact:true}).click();
     await page.getByLabel('Tiền mặt khách đưa').fill('30000');
     await page.getByLabel('Xác nhận khoản tiền đã nhận').check();
     const [reply]=await Promise.all([
       page.waitForResponse(r=>r.url().endsWith('/api/v1/pos/checkout')&&r.request().method()==='POST'),
-      page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click()
+      page.getByRole('button',{name:'Thanh toán',exact:true}).click()
     ]);
     expect(reply.status(),await reply.text()).toBe(200);
     const invoice=await reply.json();
@@ -63,7 +64,7 @@ test('172.3 AC-REPORT-014 AC-REPORT-016 AC-REPORT-017 AC-RSALES-009: actual quic
   await page.getByLabel('Điện thoại nhận').fill('0901720002');
   await page.getByLabel('Địa chỉ giao').fill('Địa chỉ mẫu giao hàng 172');
   await page.getByLabel('Phí giao hàng',{exact:true}).fill('3000');
-  await expect(page.getByText('COD dự kiến:')).toContainText('33.000');
+  await expect(page.locator('.delivery-cod-total')).toContainText('33.000');
   await expect(page.getByLabel('Đã nhận tiền trước khi giao')).not.toBeChecked();
   await page.getByLabel('Xác nhận lập hóa đơn và vận đơn Chờ xử lý').check();
   const [deliveryReply]=await Promise.all([
@@ -77,100 +78,69 @@ test('172.3 AC-REPORT-014 AC-REPORT-016 AC-REPORT-017 AC-RSALES-009: actual quic
   expect(deliveryReply.request().postDataJSON()).not.toHaveProperty('payments');
 
   // Scope selection uses the actual server snapshots, not intercepted/mocked responses.
-  const built=async(act:()=>Promise<unknown>)=>{
-    const [r]=await Promise.all([
-      page.waitForResponse(response=>response.url().endsWith('/api/v1/reports/snapshots')&&response.request().method()==='POST'),
-      act()
-    ]);
-    expect(r.status(),await r.text()).toBe(201);
-    const data=await r.json();
-    // The posted snapshot is displayed before starting the next report/filter.
-    await expect(page.getByLabel('Kết quả báo cáo').locator('.report-meta')).toBeVisible();
-    await expect(page.getByRole('button',{name:'Lập / Làm mới báo cáo'})).toBeEnabled();
-    return {data,input:r.request().postDataJSON()};
-  };
-  const build=()=>built(()=>page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click());
+  const report=reportScreen(page),{panel,lines,built}=report;
   const assertRows=(result:{data:{count:number;totalVnd:string;rows:{id:string;amountVnd:string}[]}},ids:string[],total:string)=>{
     expect(result.data).toMatchObject({count:ids.length,totalVnd:total});
     expect(result.data.rows.map(row=>row.id).sort()).toEqual([...ids].sort());
     expect(result.data.rows.map(row=>row.amountVnd)).toEqual(ids.map(()=> '30000'));
   };
   const ids=[quick.id,regular.id,delivery.invoiceId];
-  await built(()=>page.goto('/reports'));
-  const customer=page.getByRole('combobox',{name:'Khách hàng',exact:true});
-  const a=customer.locator('option[value="'+first.id+'"]'),b=customer.locator('option[value="'+second.id+'"]');
-  await expect(a).toHaveText(buyerName+' · '+first.code);await expect(b).toHaveText(buyerName+' · '+second.code);
-  const firstLabel=(await a.textContent())!,secondLabel=(await b.textContent())!;
-  expect(firstLabel).not.toEqual(secondLabel);
+  await built(()=>page.goto('/reports/daily'));
+  const firstLabel=buyerName+' · '+first.code,secondLabel=buyerName+' · '+second.code;
+  const customers=await report.open('Khách hàng');
+  await expect(customers.getByRole('button',{name:firstLabel,exact:true})).toHaveCount(1);await expect(customers.getByRole('button',{name:secondLabel,exact:true})).toHaveCount(1);
+  await page.keyboard.press('Escape');
 
-  await page.getByText('Người bán',{exact:true}).click();
-  const sellers=page.getByRole('group',{name:'Người bán',exact:true});
-  await sellers.getByRole('checkbox',{name:'Nhân viên mẫu A',exact:true}).check();
   // Single seller A selects its POS and delivery (but not seller B).
-  assertRows(await build(),[quick.id,delivery.invoiceId],'60000');
-  await sellers.getByRole('checkbox',{name:'Nhân viên mẫu B',exact:true}).check();
-  const both=await build();
+  assertRows(await built(()=>report.pick('Nhân viên','Nhân viên mẫu A')),[quick.id,delivery.invoiceId],'60000');
+  const both=await built(()=>report.pick('Nhân viên','Nhân viên mẫu A','Nhân viên mẫu B'));
   expect(both.input.sellerIds).toEqual([sellerA.id,sellerB.id]);
   assertRows(both,ids,'90000');
-  await expect(page.getByLabel('Kết quả báo cáo').locator('.report-meta')).toContainText('90.000');
+  await expect(report.total.first()).toContainText('90.000');
   const codRow=both.data.rows.find((row:{id:string})=>row.id===delivery.invoiceId);
   expect(codRow).toMatchObject({label:'Hóa đơn giao hàng',source:{kind:'shipment',id:delivery.id},values:['0','30000','0','0','0']});
 
   // Duplicate customer names are independently selectable; seller OR AND customer ID.
-  await customer.selectOption({label:firstLabel});
-  const firstOnly=await build();
+  const shown=(code:string)=>lines.filter({hasText:code});
+  const firstOnly=await built(()=>report.customer(firstLabel,first.code));
   expect(firstOnly.input).toMatchObject({customerId:first.id,sellerIds:[sellerA.id,sellerB.id]});
   assertRows(firstOnly,[quick.id,regular.id],'60000');
-  await expect(page.getByRole('rowheader',{name:quick.code,exact:true})).toBeVisible();
-  await expect(page.getByRole('rowheader',{name:regular.code,exact:true})).toBeVisible();
-  await expect(page.getByRole('rowheader',{name:delivery.invoiceCode,exact:true})).toHaveCount(0);
-  await customer.selectOption({label:secondLabel});
-  const secondOnly=await build();
+  await expect(shown(quick.code)).toBeVisible();await expect(shown(regular.code)).toBeVisible();
+  await expect(shown(delivery.invoiceCode)).toHaveCount(0);
+  const secondOnly=await built(()=>report.customer(secondLabel,second.code));
   expect(secondOnly.input.customerId).toBe(second.id);
   assertRows(secondOnly,[delivery.invoiceId],'30000');
-  await expect(page.getByRole('rowheader',{name:delivery.invoiceCode,exact:true})).toBeVisible();
-  await expect(page.getByRole('rowheader',{name:quick.code,exact:true})).toHaveCount(0);
-  await expect(page.getByRole('rowheader',{name:regular.code,exact:true})).toHaveCount(0);
-  await customer.selectOption('');
+  await expect(shown(delivery.invoiceCode)).toBeVisible();
+  await expect(shown(quick.code)).toHaveCount(0);await expect(shown(regular.code)).toHaveCount(0);
+  await built(()=>panel.getByRole('button',{name:'Xóa bộ lọc'}).click());
+  await built(()=>report.pick('Nhân viên','Nhân viên mẫu A','Nhân viên mẫu B'));
 
-  const saleMethod=page.getByRole('combobox',{name:'Phương thức bán',exact:true});
-  const paymentMethod=page.getByRole('combobox',{name:'Phương thức thanh toán',exact:true});
-  await saleMethod.selectOption('POS');
-  assertRows(await build(),[quick.id,regular.id],'60000');
-  await saleMethod.selectOption('DELIVERY');
-  assertRows(await build(),[delivery.invoiceId],'30000');
-  await paymentMethod.selectOption('CASH');
-  const codNotCash=await build();
+  const saleMethod=panel.getByLabel('Phương thức bán hàng'),paymentMethod=panel.getByLabel('Phương thức thanh toán');
+  assertRows(await built(()=>saleMethod.selectOption('POS')),[quick.id,regular.id],'60000');
+  assertRows(await built(()=>saleMethod.selectOption('DELIVERY')),[delivery.invoiceId],'30000');
+  const codNotCash=await built(()=>paymentMethod.selectOption('CASH'));
   expect(codNotCash.data).toMatchObject({count:0,totalVnd:'0'});
   await expect(page.getByText('Không có dữ liệu trong kỳ.')).toBeVisible();
-  await saleMethod.selectOption('');
-  assertRows(await build(),[quick.id,regular.id],'60000');
-  await paymentMethod.selectOption('');
-  assertRows(await build(),ids,'90000');
+  assertRows(await built(()=>saleMethod.selectOption('')),[quick.id,regular.id],'60000');
+  assertRows(await built(()=>paymentMethod.selectOption('')),ids,'90000');
 
-  // Sales report uses the same sales sources; switching mode suppresses inapplicable payment filter.
-  await paymentMethod.selectOption('CASH');
-  const salesSection=page.getByRole('group',{name:'Loại báo cáo'}).getByRole('button',{name:'Bán hàng',exact:true});
-  const switched=await built(()=>salesSection.click());
-  expect(switched.input).toMatchObject({report:'SALES_TIME',sellerIds:[sellerA.id,sellerB.id]});
-  expect(switched.input).not.toHaveProperty('paymentMethod');
+  // Mỗi nhóm báo cáo là một trang riêng nên bộ lọc về mặc định; phương thức thanh toán chỉ có ở Cuối ngày.
+  await built(()=>paymentMethod.selectOption('CASH'));
+  const switched=await built(()=>report.section('Bán hàng'));
+  expect(switched.input.report).toBe('SALES_TIME');
+  for(const key of ['sellerIds','paymentMethod'])expect(switched.input).not.toHaveProperty(key);
   await expect(paymentMethod).toHaveCount(0);
-  assertRows(switched,ids,'90000');
-  await saleMethod.selectOption('POS');
-  assertRows(await build(),[quick.id,regular.id],'60000');
-  await saleMethod.selectOption('DELIVERY');
-  assertRows(await build(),[delivery.invoiceId],'30000');
-  await saleMethod.selectOption('');
-  assertRows(await build(),ids,'90000');
+  assertRows(await built(()=>report.pick('Nhân viên','Nhân viên mẫu A','Nhân viên mẫu B')),ids,'90000');
+  assertRows(await built(()=>saleMethod.selectOption('POS')),[quick.id,regular.id],'60000');
+  assertRows(await built(()=>saleMethod.selectOption('DELIVERY')),[delivery.invoiceId],'30000');
+  assertRows(await built(()=>saleMethod.selectOption('')),ids,'90000');
 
-  await customer.selectOption({label:firstLabel});
-  await saleMethod.selectOption('POS');
-  const goodsSection=page.getByRole('group',{name:'Loại báo cáo'}).getByRole('button',{name:'Hàng hóa',exact:true});
-  const goods=await built(()=>goodsSection.click());
+  await built(()=>report.customer(firstLabel,first.code));
+  const goods=await built(()=>report.section('Hàng hóa'));
   expect(goods.input.report).toBe('GOODS_SALES');
   for(const key of ['customerId','sellerIds','creatorIds','saleMethod','paymentMethod'])expect(goods.input).not.toHaveProperty(key);
-  await expect(customer).toHaveCount(0);await expect(saleMethod).toHaveCount(0);
-  await expect(page.getByRole('group',{name:'Người bán',exact:true})).toHaveCount(0);
+  await expect(panel.getByRole('button',{name:/^Khách hàng /})).toHaveCount(0);await expect(saleMethod).toHaveCount(0);
+  await expect(panel.getByRole('button',{name:/^Nhân viên /})).toHaveCount(0);
 
   // Delivery is still COD outstanding; report reads and uncollected COD do not add a voucher.
   const vouchersAfter=(await api('/cashbook/vouchers?pageSize=100')).items;

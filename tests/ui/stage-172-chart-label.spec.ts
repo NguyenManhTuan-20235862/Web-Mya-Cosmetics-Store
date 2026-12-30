@@ -1,5 +1,8 @@
 import {expect,test} from '@playwright/test';
 
+import {pickDateRange} from './filter-date.js';
+import {reportScreen} from './report-panel.js';
+
 test('172.1 AC-RSALES-021: gross profit chart explicitly labels net sales, not gross profit',async({page})=>{
   const id='20000000-0000-4000-8000-000000000172';
   const at='2026-12-26T03:00:00Z';
@@ -19,9 +22,10 @@ test('172.1 AC-RSALES-021: gross profit chart explicitly labels net sales, not g
   await page.goto('/reports?report=SALES_GROSS_PROFIT');
   await expect(page.getByRole('rowheader',{name:'HD000001'})).toBeVisible();
   expect(filters).toMatchObject({report:'SALES_GROSS_PROFIT'});
-  await page.getByRole('button',{name:'Biểu đồ',exact:true}).click();
+  await pickDateRange(page,'Thời gian','2026-12-26','2026-12-26');
+  await reportScreen(page).view('Biểu đồ');
   const chart=page.getByRole('region',{name:'Biểu đồ theo ngày'});
-  await expect(chart.getByText('Doanh thu thuần (VND), không phải lợi nhuận gộp.')).toBeVisible();
+  await expect(chart.getByRole('heading',{name:/^Doanh thu thuần/})).toBeVisible();
   await expect(chart.getByRole('button',{name:/26\/12\/2026.*52\.000/})).toBeVisible();
   await expect(chart.getByText(/22\.000/)).toHaveCount(0);
 });

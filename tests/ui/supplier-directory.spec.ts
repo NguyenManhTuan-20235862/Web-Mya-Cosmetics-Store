@@ -1,3 +1,4 @@
+import { pickDateRange } from './filter-date.js';
 import { expect, test, type Page } from '@playwright/test';
 
 const legacy = { id: 'legacy', name: 'Mỹ phẩm B', code: null, version: 1, groupId: null, groupName: null, createdAt: null };
@@ -81,7 +82,7 @@ async function setup(page: Page, role: 'ADMIN' | 'STAFF' = 'ADMIN', permissions 
     listError: (value: boolean) => { listError = value; } };
 }
 
-const add = (page: Page) => page.getByRole('button', { name: 'Thêm nhà cung cấp', exact: true });
+const add = (page: Page) => page.getByRole('button', { name: 'Nhà cung cấp', exact: true });
 const edit = (page: Page) => page.getByRole('button', { name: 'Chỉnh sửa', exact: true });
 const supplier = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -92,11 +93,11 @@ test('opens from Mua hàng, searches and paginates server-side, and opens only o
   await page.getByRole('button', { name: 'Mua hàng', exact: true }).click();
   await page.getByRole('link', { name: 'Nhà cung cấp', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nhà cung cấp', exact: true })).toBeVisible();
-  await expect(page.getByLabel('Số dòng mỗi trang')).toHaveValue('20');
+  await expect(page.getByLabel('Hiển thị số dòng mỗi trang')).toHaveValue('20');
   await supplier(page, 'Mỹ phẩm A').click();
   await expect(page.getByRole('tab', { name: 'Thông tin' })).toBeVisible();
   await page.getByRole('tab', { name: 'Lịch sử nhập/trả hàng' }).press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Nợ cần trả NCC' })).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Nợ cần trả nhà cung cấp' })).toBeFocused();
   await expect(page.getByRole('tabpanel')).toContainText('Chưa');
   await supplier(page, 'Mỹ phẩm B').click();
   await expect(supplier(page, 'Mỹ phẩm A')).toHaveAttribute('aria-expanded', 'false');
@@ -120,7 +121,7 @@ test('admin creates after validation and duplicate rejection; invoice edit keeps
   const { writes } = await setup(page);
   await page.goto('/purchase/suppliers');
   await add(page).click();
-  const modal = page.getByRole('dialog', { name: 'Thêm nhà cung cấp' });
+  const modal = page.getByRole('dialog', { name: 'Tạo nhà cung cấp' });
   await expect(modal.getByLabel('Mã nhà cung cấp')).toHaveValue('Tự động');
   await expect(modal.getByLabel('Mã nhà cung cấp')).not.toBeEditable();
   await modal.getByLabel('Tên nhà cung cấp').fill('Mỹ phẩm A');
@@ -157,9 +158,9 @@ test('retains draft across nested group creation and filters by assigned group',
   const { writes } = await setup(page);
   await page.goto('/purchase/suppliers');
   await add(page).click();
-  const modal = page.getByRole('dialog', { name: 'Thêm nhà cung cấp' });
+  const modal = page.getByRole('dialog', { name: 'Tạo nhà cung cấp' });
   await modal.getByLabel('Tên nhà cung cấp').fill('NCC theo nhóm');
-  await modal.getByRole('button', { name: 'Tạo nhóm nhà cung cấp' }).click();
+  await modal.getByRole('button', { name: 'Tạo mới nhóm nhà cung cấp' }).click();
   const groupDialog = page.getByRole('dialog', { name: 'Tạo nhóm nhà cung cấp' });
   await groupDialog.getByLabel('Tên nhóm nhà cung cấp').fill('Nhóm mới');
   await groupDialog.getByRole('button', { name: 'Lưu', exact: true }).click();
@@ -168,7 +169,7 @@ test('retains draft across nested group creation and filters by assigned group',
   await modal.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(modal).toHaveCount(0);
   expect(writes.at(-1)?.body).toMatchObject({ groupId: 'group-2' });
-  await page.getByLabel('Lọc theo nhóm').selectOption('group-2');
+  await page.getByRole('combobox', { name: 'Nhóm nhà cung cấp' }).selectOption('group-2');
   await expect(supplier(page, 'NCC theo nhóm')).toBeVisible();
   await expect(supplier(page, 'Mỹ phẩm A')).toHaveCount(0);
 });
@@ -177,7 +178,7 @@ test('retries an uncertain create using the same payload, and rejects a stale ed
   const ctx = await setup(page);
   await page.goto('/purchase/suppliers');
   await add(page).click();
-  const create = page.getByRole('dialog', { name: 'Thêm nhà cung cấp' });
+  const create = page.getByRole('dialog', { name: 'Tạo nhà cung cấp' });
   await create.getByLabel('Tên nhà cung cấp').fill('Có thể đã lưu');
   ctx.loseNextReply();
   await create.getByRole('button', { name: 'Lưu', exact: true }).click();
@@ -282,13 +283,14 @@ test('saves column order, reloads it, and restores defaults', async ({ page }) =
   const dialog = page.getByRole('dialog', { name: 'Cấu hình cột nhà cung cấp' });
   await dialog.getByRole('checkbox', { name: 'Tên nhà cung cấp', exact: true }).uncheck();
   await dialog.getByRole('checkbox', { name: 'Email', exact: true }).check();
+  await dialog.getByRole('button', { name: 'Đổi thứ tự cột' }).click();
   await dialog.getByRole('button', { name: 'Đưa lên: Email' }).click();
   await dialog.getByRole('button', { name: 'Lưu cột' }).click();
   await expect(page.getByRole('columnheader').filter({ hasText: 'Email' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('columnheader').filter({ hasText: 'Email' })).toBeVisible();
   const headers = await page.getByRole('columnheader').allTextContents();
-  expect(headers.slice(1)).toEqual(['Mã nhà cung cấp', 'Nhóm', 'Điện thoại', 'Email', 'Ngày tạo']);
+  expect(headers.slice(1)).toEqual(['Mã nhà cung cấp', 'Nhóm nhà cung cấp', 'Điện thoại', 'Email', 'Ngày tạo']);
   await supplier(page, 'Xem hồ sơ Mỹ phẩm A').click();
   await expect(page.getByRole('tabpanel')).toContainText('Mỹ phẩm A');
   await button.click();
@@ -317,8 +319,8 @@ test('SUP debt confirmation and DEC-PND-002 reference refund; cancel never recor
  });
  await page.goto('/purchase/suppliers');
  await supplier(page,'Mỹ phẩm A').click();
- await page.getByRole('tab',{name:'Nợ cần trả NCC'}).click();
- await expect(page.getByRole('region',{name:'Sổ công nợ nhà cung cấp'})).toContainText('Nợ ghi nhận100');
+ await page.getByRole('tab',{name:'Nợ cần trả nhà cung cấp'}).click();
+ await expect(page.getByRole('region',{name:'Sổ công nợ nhà cung cấp'})).toContainText('Nợ cần trả100');
  await page.getByRole('button',{name:'Thanh toán',exact:true}).click();
  let form=page.getByRole('dialog',{name:'Thanh toán'});
  await form.getByLabel('Số tiền (₫)').fill('101');await form.getByLabel('Quỹ thanh toán').selectOption(fund);
@@ -332,7 +334,7 @@ test('SUP debt confirmation and DEC-PND-002 reference refund; cancel never recor
  await form.getByRole('button',{name:'Xác nhận'}).click();await expect(form).toHaveCount(0);
  expect(writes).toMatchObject([{kind:'PAYMENT',accountId:fund,amountVnd:'30',expectedDebtVnd:'100',confirmed:true}]);
  balance='-25';
- await page.getByRole('tab',{name:'Thông tin'}).click();await page.getByRole('tab',{name:'Nợ cần trả NCC'}).click();
+ await page.getByRole('tab',{name:'Thông tin'}).click();await page.getByRole('tab',{name:'Nợ cần trả nhà cung cấp'}).click();
  await expect(page.getByRole('region',{name:'Sổ công nợ nhà cung cấp'})).toContainText('-25');
  await page.getByRole('button',{name:'Nhận tiền NCC hoàn'}).click();form=page.getByRole('dialog',{name:'Nhận tiền NCC hoàn'});
  await form.getByLabel('Số tiền (₫)').fill('25');await form.getByLabel('Quỹ thanh toán').selectOption(fund);await form.getByLabel('Lý do / ghi chú').fill('NCC hoàn');
@@ -351,7 +353,7 @@ test('151.4 supplier source repayment must be voided with reason and confirmatio
  const writes:Record<string,unknown>[]=[];
  await page.route('**/api/v1/suppliers/new/debt*',r=>r.fulfill({json:{debtVnd:payments[0]!.cancelled?'80':'50',grossVnd:'100',netVnd:'100',openingVerified:false,legacyUnverified:false,items:payments,hasNext:false,funds:[],refundSources:[]}}));
  await page.route('**/api/v1/suppliers/new/debt/op1/void',r=>{writes.push(r.request().postDataJSON());payments[0]!.cancelled=true;payments[0]!.voidable=false;return r.fulfill({json:{id:'reverse',code:'PT1',amountVnd:'30',accountId:'bank'}});});
- await page.goto('/purchase/suppliers');await supplier(page,'Mỹ phẩm A').click();await page.getByRole('tab',{name:'Nợ cần trả NCC'}).click();
+ await page.goto('/purchase/suppliers');await supplier(page,'Mỹ phẩm A').click();await page.getByRole('tab',{name:'Nợ cần trả nhà cung cấp'}).click();
  const action=page.getByRole('button',{name:'Hủy thanh toán',exact:true});
  await expect(action).toHaveCount(1);await action.click();
  const dialog=page.getByRole('dialog',{name:'Hủy chứng từ trả nợ'});
@@ -366,13 +368,14 @@ test('filter panel toggles, advanced search closes with Escape, and the header r
   const ctx = await setup(page);
   ctx.rows.push(...Array.from({ length: 18 }, (_, i) => ({ ...legacy, id: 'row-' + i, name: 'NCC cuộn ' + i })));
   await page.goto('/purchase/suppliers');
-  const filter = page.getByRole('button', { name: 'Bộ lọc', exact: true });
+  const filter = page.getByRole('button', { name: /^(Ẩn|Hiện) bộ lọc$/u });
   await expect(filter).toHaveAttribute('aria-expanded', 'true');
   await filter.click();
-  await expect(page.getByLabel('Lọc theo nhóm')).toBeHidden();
+  await expect(page.getByRole('combobox', { name: 'Nhóm nhà cung cấp' })).toBeHidden();
   const advanced = page.getByRole('button', { name: 'Tìm nâng cao' });
   await advanced.click();
-  await expect(page.getByLabel('Theo ghi chú')).toBeFocused();
+  await expect(page.getByLabel('Theo mã, tên, số điện thoại')).toBeFocused();
+  await expect(page.getByLabel('Theo ghi chú')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByLabel('Theo ghi chú')).toHaveCount(0);
   await expect(advanced).toBeFocused();
@@ -409,21 +412,21 @@ test('SUP-AC04 applies identical signed ranges to list, finance and export at 39
   for(const width of [390,768,1440]){
     await page.setViewportSize({width,height:900});await page.goto('/purchase/suppliers');
     await expect(supplier(page,'Mỹ phẩm A')).toBeVisible();
-    const filter=page.getByRole('button',{name:/^Bộ lọc/u});if(await filter.getAttribute('aria-expanded')==='false')await filter.click();
+    if(width<1200)await page.getByRole('button',{name:/^Bộ lọc/u}).click();
     await page.getByLabel('Tổng mua từ (₫)').fill('1.000.000');
     await expect(page.getByLabel('Tổng mua từ (₫)')).toHaveValue('1.000.000');
     await page.getByLabel('Nợ hiện tại từ (₫)').pressSequentially('-1500000');
     await expect(page.getByLabel('Nợ hiện tại từ (₫)')).toHaveValue('-1.500.000');
-    await page.getByRole('button',{name:'Áp dụng khoảng tiền'}).click();
+    await page.getByLabel('Nợ hiện tại từ (₫)').press('Enter');
     await expect.poll(()=>Object.fromEntries(listQueries.at(-1)??[])).toEqual(expect.objectContaining({grossMinVnd:'1000000',debtMinVnd:'-1500000'}));
     await page.getByLabel('Tổng mua từ (₫)').fill('100');
     await page.getByLabel('Tổng mua tới (₫)').fill('99');
-    await page.getByRole('button',{name:'Áp dụng khoảng tiền'}).click();
+    await page.getByLabel('Tổng mua tới (₫)').press('Enter');
     await expect(page.getByText(/Từ không lớn hơn Tới/u)).toBeVisible();
     await page.getByLabel('Tổng mua tới (₫)').fill('100');
     await page.getByLabel('Nợ hiện tại từ (₫)').fill('-20');
     await page.getByLabel('Nợ hiện tại tới (₫)').fill('-20');
-    await page.getByRole('button',{name:'Áp dụng khoảng tiền'}).click();
+    await page.getByLabel('Nợ hiện tại tới (₫)').press('Enter');
     await expect(supplier(page,'Mỹ phẩm B')).toHaveCount(0);
     await expect(supplier(page,'Mỹ phẩm A')).toBeVisible();
     await expect(page.locator('tr.work-total')).toContainText('-20');
@@ -436,11 +439,11 @@ test('SUP-AC04 applies identical signed ranges to list, finance and export at 39
     await expect.poll(()=>exports.length).toBe(n+1);await expect(dialog).toHaveCount(0);
     expect(exports.at(-1)).toMatchObject({scope:'filtered',filters:{grossMinVnd:'100',grossMaxVnd:'100',debtMinVnd:'-20',debtMaxVnd:'-20'}});
     await page.getByLabel('Chọn Mỹ phẩm A').check();
-    await page.getByLabel('Từ ngày mua').fill('2026-06-01');
+    await pickDateRange(page,'Thời gian','2026-06-01','');
     await expect(page.getByText(/Đã chọn 1 nhà cung cấp/u)).toHaveCount(0);
     await expect.poll(()=>Object.fromEntries(listQueries.at(-1)??[])).toEqual(expect.objectContaining({from:'2026-06-01',page:'1'}));
     await expect.poll(()=>Object.fromEntries(financeQueries.at(-1)??[])).toEqual(Object.fromEntries(listQueries.at(-1)!));
-    await page.getByRole('button',{name:'Xóa khoảng tiền'}).click();
+    await page.getByRole('button',{name:'Xóa bộ lọc'}).click();
     await expect(supplier(page,'Mỹ phẩm B')).toBeVisible();
   }
   role='STAFF';await page.reload();

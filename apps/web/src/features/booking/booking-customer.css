@@ -68,7 +68,7 @@
 @media (48rem <= width < 75rem) {
   .booking-directory .work-frame > .work-scroll > .work-table > tbody > tr > .work-text { min-inline-size: 5.5rem; }
   .booking-directory .booking-lines > tbody > tr > .work-text { min-inline-size: 6.5rem; }
-  .booking-process .work-table > tbody > tr > .work-text { min-inline-size: 5rem; }
+  .booking-deposit .work-table > tbody > tr > .work-text { min-inline-size: 5rem; }
 }
 
 /* Chi tiết phiếu đặt: ghi chú kèm giờ giao, tab tiền cọc. */

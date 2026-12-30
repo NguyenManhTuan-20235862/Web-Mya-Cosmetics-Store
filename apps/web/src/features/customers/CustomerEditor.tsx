@@ -6,6 +6,7 @@ import { api, type components } from '@mya/api-client';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { DiscardNotice, useDraftDismiss } from '../attributes/catalog-form.js';
 import { customerPhotoUrl, photoIssue, saveCustomerPhoto } from './CustomerPhoto.js';
+import { returnFocus } from '../../app/return-focus.js';
 import '../suppliers/suppliers.css';
 import './customers.css';
 
@@ -127,7 +128,7 @@ export function CustomerEditor({ customer, canEditAddress, canEditPhoto=false, o
   const image = photo ? photo.url : customer?.hasPhoto ? customerPhotoUrl(customer.id, customer.version) : undefined;
   return <Dialog.Root open onOpenChange={open => { if (!open) dismiss(); }}>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" />
-      <Dialog.Content className={'dialog-content supplier-editor customer-editor' + (quick ? '' : ' customer-editor-full')} aria-describedby={undefined} onInteractOutside={event => event.preventDefault()}>
+      <Dialog.Content {...returnFocus} className={'dialog-content supplier-editor customer-editor' + (quick ? '' : ' customer-editor-full')} aria-describedby={undefined} onInteractOutside={event => event.preventDefault()}>
         <Dialog.Title>{customer ? 'Sửa khách hàng' : quick ? 'Thêm khách nhanh' : 'Tạo khách hàng'}</Dialog.Title>
         {policy.isPending && <p role="status">Đang tải thiết lập hồ sơ…</p>}
         {policy.isError && <p role="alert">{policy.error.message}{' '}

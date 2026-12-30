@@ -36,7 +36,7 @@
   display: none; position: absolute; inset-block-start: 0; inset-inline-end: calc(100% + var(--mya-space-1)); z-index: 3; padding: 0.3125rem var(--mya-space-3);
   border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); box-shadow: var(--mya-shadow-overlay); white-space: nowrap;
 }
-.price-cell-edit:focus-within > .price-cell-pop { display: block; }
+:is(.price-cell-edit:focus-within, .price-cell:has(> .price-cell-review) > .price-cell-edit) > .price-cell-pop { display: block; }
 .price-cell-pop .text-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
 .price-cell-pop .text-link:disabled { color: var(--mya-color-disabled-text); cursor: default; }
 .price-cell-add { display: inline-grid; place-items: center; inline-size: 2rem; block-size: 2rem; padding: 0; border: 1px dashed var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: none; color: var(--mya-color-primary); cursor: pointer; }

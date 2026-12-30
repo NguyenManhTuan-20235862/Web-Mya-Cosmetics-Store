@@ -16,7 +16,7 @@ for(const width of [390,768,1440]) test(`171.6 FE-33 searchable bank and explici
   const list=page.getByRole('region',{name:'Danh sách quỹ'});
   await expect(list.getByRole('row').filter({hasText:'0012345'})).toContainText('Người mẫu');
   await expect(list.getByRole('row').filter({hasText:'0012345'})).toContainText('Ghi chú mẫu');
-  await expect(page.getByText('1 tài khoản ngân hàng đã đăng ký')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Tài khoản ngân hàng 1'})).toBeVisible();
   expect(await page.locator('html').evaluate(e=>e.scrollWidth)).toBe(width);
   const edit=page.getByRole('button',{name:'Chỉnh sửa Quỹ thử'});
   await edit.click();

@@ -22,8 +22,8 @@ test('creates and edits a supplier through the real directory and keeps its syst
   await signIn(page);
   await page.getByRole('button', { name: 'Mua hàng', exact: true }).click();
   await page.getByRole('link', { name: 'Nhà cung cấp', exact: true }).click();
-  await page.getByRole('button', { name: 'Thêm nhà cung cấp', exact: true }).click();
-  const create = page.getByRole('dialog', { name: 'Thêm nhà cung cấp' });
+  await page.locator('.work-bar').getByRole('button', { name: 'Nhà cung cấp', exact: true }).click();
+  const create = page.getByRole('dialog', { name: 'Tạo nhà cung cấp' });
   await create.getByLabel('Tên nhà cung cấp').fill(name);
   await create.getByLabel('Điện thoại').fill('000000102');
   const created = page.waitForResponse(response => response.url().endsWith('/api/v1/suppliers') && response.request().method() === 'POST');
@@ -70,7 +70,7 @@ test('links a real receipt, preserves its snapshot, opens history and downloads 
   await page.getByLabel('Số lượng 1').fill('2');
   await page.getByLabel('Đơn giá 1 (₫)', { exact: true }).fill('1234');
   await page.getByRole('button', { name: 'Thêm nhà cung cấp', exact: true }).click();
-  const editor = page.getByRole('dialog', { name: 'Thêm nhà cung cấp' });
+  const editor = page.getByRole('dialog', { name: 'Tạo nhà cung cấp' });
   await editor.getByLabel('Tên nhà cung cấp').fill(name);
   await editor.getByLabel('Điện thoại').fill('00004243');
   const createSupplier = page.waitForResponse(r => r.url().endsWith('/api/v1/suppliers') && r.request().method() === 'POST');
@@ -90,7 +90,7 @@ test('links a real receipt, preserves its snapshot, opens history and downloads 
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: document.code, exact: true }) });
   await row.getByRole('button', { name: 'Hoàn thành', exact: true }).click();
   await row.getByRole('button', { name: 'Xác nhận nhập kho' }).click();
-  await expect(row.getByText('Đã nhập kho', { exact: true })).toBeVisible();
+  await expect(row.getByText('Đã nhập hàng', { exact: true })).toBeVisible();
 
   const rename = await page.request.patch('/api/v1/suppliers/' + supplier.id, { headers, data: {
     expectedVersion: supplier.version, name: name + ' đã đổi',
@@ -107,7 +107,7 @@ test('links a real receipt, preserves its snapshot, opens history and downloads 
   await expect(view.getByText(sku, { exact: true })).toBeVisible();
   await view.getByRole('button', { name: 'Đóng', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Chọn ' + name + ' đã đổi', exact: true }).check();
-  await page.getByRole('button', { name: 'Xuất file', exact: true }).click();
+  await page.locator('.work-bar').getByRole('button', { name: 'Xuất file', exact: true }).click();
   const exportDialog = page.getByRole('dialog', { name: 'Xuất danh sách nhà cung cấp' });
   await exportDialog.getByLabel('Định dạng').selectOption('csv');
   const download = page.waitForEvent('download');

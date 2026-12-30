@@ -50,7 +50,7 @@ test('selects SKU IDs across pages, supports partial groups and clears selection
   await expect(page.getByText('Đã chọn 4 SKU')).toBeAttached();
   await page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' }).fill('MYA-001');
   await expect(page.getByText('Đã chọn 0 SKU')).toBeAttached();
-  await expect(page.getByRole('row', { name: /MYA-001/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Mặt hàng 1/ })).toBeVisible();
 });
 
 test('keeps favorite state from the server and exposes failed saves before a successful retry', async ({ page }) => {
@@ -85,6 +85,6 @@ test('keeps favorite state from the server and exposes failed saves before a suc
   await expect(page.getByRole('button', { name: 'Bỏ đánh dấu sao FAV-001' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Lọc theo dấu sao', exact: true }).click();
   await expect(page).toHaveURL(/starredOnly=true/);
-  await expect(page.getByRole('button', { name: 'Chỉ hiện SKU đã đánh sao', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Lọc theo dấu sao', exact: true })).toHaveAttribute('aria-pressed', 'true');
   expect(attempts).toBe(2);
 });

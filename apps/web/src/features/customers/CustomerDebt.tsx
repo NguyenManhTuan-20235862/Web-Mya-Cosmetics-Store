@@ -9,6 +9,7 @@ import {DiscardNotice,useDraftDismiss} from '../attributes/catalog-form.js';
 import {formatVnd,useCashbookRequest} from '../cashbook/cashbook-request.js';
 import {InvoicePopup} from './CustomerSalesHistory.js';
 import { dateTimeVn } from '../../shared/date-time.js';
+import { returnFocus } from '../../app/return-focus.js';
 
 const stamp=dateTimeVn;
 const kinds:Record<string,string>={SALE:'Hóa đơn',SALE_PAYMENT:'Thanh toán hóa đơn',DEPOSIT_APPLIED:'Phân bổ tiền cọc',
@@ -120,7 +121,7 @@ export function CustomerDebt({id,accountId,name,canViewInvoices}:{id:string;acco
       {!!data.unapplied.length&&<button type="button" className="button secondary" onClick={()=>open('allocate')}>Phân bổ khoản thu</button>}
     </div>}
     {data&&mode&&<Dialog.Root open onOpenChange={value=>{if(!value)close();}}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/>
-      <Dialog.Content className="dialog-content dialog-wide supplier-editor customer-editor" aria-describedby={undefined} onInteractOutside={e=>e.preventDefault()}>
+      <Dialog.Content {...returnFocus} className="dialog-content dialog-wide supplier-editor customer-editor" aria-describedby={undefined} onInteractOutside={e=>e.preventDefault()}>
         <Dialog.Title>{titles[mode]}</Dialog.Title>
         <p className="customer-debt-now"><span>{name}</span> <span>Nợ hiện tại: <strong>{formatVnd(data.ledgerBalanceVnd)}</strong></span></p>
         <form id={formId} className="customer-form" onSubmit={e=>{e.preventDefault();if(ready&&!mutation.isPending&&!discard.confirming)mutation.mutate();}}>

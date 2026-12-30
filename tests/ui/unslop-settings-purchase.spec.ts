@@ -21,7 +21,7 @@ async function mock(page: Page) {
   });
 }
 
-test('tạo bảng giá mở trong hộp thoại, đóng rồi mở lại vẫn giữ nội dung', async ({ page }) => {
+test('tạo bảng giá: đóng khi còn nội dung thì hỏi, đóng xong trả focus về nút mở', async ({ page }) => {
   await mock(page);
   const sent: unknown[] = [];
   await page.route('**/api/v1/price-lists', route => {
@@ -31,22 +31,27 @@ test('tạo bảng giá mở trong hộp thoại, đóng rồi mở lại vẫn 
   });
   await page.goto('/settings/goods/price-lists');
   await expect(page.getByLabel('Tên bảng giá')).toHaveCount(0);
-  const open = page.getByRole('button', { name: 'Tạo bảng giá' });
+  const open = page.getByRole('button', { name: 'Bảng giá', exact: true });
   await open.click();
-  const dialog = page.getByRole('dialog', { name: 'Tạo bảng giá phụ' });
+  const dialog = page.getByRole('dialog', { name: 'Tạo bảng giá' });
   await dialog.getByLabel('Tên bảng giá').fill('Giá sỉ');
   await page.keyboard.press('Escape');
+  await dialog.getByRole('button', { name: 'Tiếp tục chỉnh' }).click();
+  await expect(dialog.getByLabel('Tên bảng giá')).toHaveValue('Giá sỉ');
+  await page.keyboard.press('Escape');
+  await dialog.getByRole('button', { name: 'Bỏ thay đổi' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(open).toBeFocused();
   await open.click();
-  await expect(dialog.getByLabel('Tên bảng giá')).toHaveValue('Giá sỉ');
-  await dialog.getByRole('button', { name: 'Tạo bảng giá' }).click();
+  await dialog.getByLabel('Tên bảng giá').fill('Giá sỉ');
+  await dialog.getByRole('radio', { name: 'Chưa áp dụng' }).check();
+  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText('Đã tạo bảng giá Giá sỉ.')).toBeVisible();
   expect(sent).toEqual([{ name: 'Giá sỉ', active: false }]);
 });
 
-test('nhà cung cấp trên điện thoại: dòng tổng gọn, khoảng tiền thành cặp, mục trống gom một dòng', async ({ page }) => {
+test('nhà cung cấp trên điện thoại: dòng tổng gọn, ô lọc đủ rộng, mục trống gom một dòng', async ({ page }) => {
   await mock(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/purchase/suppliers');
@@ -56,12 +61,12 @@ test('nhà cung cấp trên điện thoại: dòng tổng gọn, khoảng tiền
   await expect(total.locator('td[data-label="Mã nhà cung cấp"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
   const from = (await page.getByLabel('Tổng mua từ (₫)').boundingBox())!, to = (await page.getByLabel('Tổng mua tới (₫)').boundingBox())!;
-  expect(to.y).toBeCloseTo(from.y, 0);
-  expect(to.x).toBeGreaterThan(from.x + from.width);
+  for (const box of [from, to]) expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await page.getByRole('button', { name: /^Bộ lọc/ }).click();
   await page.getByRole('button', { name: 'Nhà cung cấp thử' }).click();
   const profile = page.getByRole('region', { name: 'Chi tiết nhà cung cấp' });
-  await expect(profile.getByText('Chưa có: Email, Địa chỉ, Khu vực, Phường/Xã, Ghi chú.')).toBeVisible();
-  await expect(profile.getByText('Chưa có: Tên công ty, Mã số thuế, Số CCCD/CMND.')).toBeVisible();
+  await expect(profile.getByText('Chưa có ghi chú')).toBeVisible();
+  await expect(profile.getByRole('button', { name: 'Thêm thông tin xuất hóa đơn' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
@@ -73,14 +78,14 @@ test('lập phiếu kiểm trên điện thoại: ô tìm hàng rộng hết hà
   expect((await search.boundingBox())!.width).toBeGreaterThan(300);
 });
 
-test('menu Thiết lập chia nhóm, có Thiết lập giá, và nói rõ khi tích là lưu', async ({ page }) => {
+test('menu Thiết lập chia nhóm, đủ các nhóm, và nói rõ khi tích là lưu', async ({ page }) => {
   await mock(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/settings/customers');
   const menu = page.getByRole('navigation', { name: 'Thiết lập', exact: true });
-  for (const [group, link] of [['Hàng hóa', 'Thiết lập giá'], ['Giao dịch', 'Khách hàng'], ['Cửa hàng', 'Mẫu in'], ['Hệ thống', 'Lịch sử thao tác']])
+  for (const [group, link] of [['Quản lý', 'Hàng hóa'], ['Tiện ích', 'Giao hàng'], ['Cửa hàng', 'Quản lý người dùng'], ['Dữ liệu', 'Lịch sử thao tác']])
     await expect(menu.getByRole('group', { name: group! }).getByRole('link', { name: link!, exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText('Tự lưu ngay khi tích hoặc bỏ tích.')).toBeVisible();
+  await expect(page.getByText(/Tự lưu ngay khi bật hoặc tắt/)).toBeVisible();
   const banner = (await page.getByText('Bản dùng thử, dữ liệu mẫu').boundingBox())!, body = (await page.locator('.goods-settings-layout').boundingBox())!;
   expect(body.y - banner.y - banner.height).toBeGreaterThanOrEqual(12);
 });

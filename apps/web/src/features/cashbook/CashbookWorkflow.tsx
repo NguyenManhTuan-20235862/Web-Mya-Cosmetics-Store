@@ -9,6 +9,7 @@ import { MoneyInput } from '../../app/MoneyInput.js';
 import { useCashbookRequest } from './cashbook-request.js';
 import { PrintSnapshotLinks } from '../common-files/PrintSnapshotLinks.js';
 import {OtherPartyPicker} from './OtherPartyPicker.js';
+import {returnFocus} from '../../app/return-focus.js';
 
 type Fund={id:string;name:string;kind:'CASH'|'BANK'};
 /** Lựa chọn của màn hình, không phải loại thu chi trong danh mục: ghi hai phiếu qua API chuyển quỹ. */
@@ -100,7 +101,7 @@ export function useCashVoucherForm({funds,categories,fundId}:{funds:Fund[];categ
     <button type="button" className="text-link" onClick={()=>{setSaved('');setSavedPrint(undefined);finishPrint(null);}}>Đóng</button>
   </div>;
   const dialog=<Dialog.Root open={open} onOpenChange={next=>{if(!next&&!sending.current&&!mutation.isPending)dismiss.request(dirty,close);}}>
-    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content dialog-wide" aria-describedby={undefined}>
+    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content {...returnFocus} className="dialog-content dialog-wide" aria-describedby={undefined}>
       <Dialog.Title>{(receipt?'Tạo phiếu thu':'Tạo phiếu chi')+(own?' '+fundKinds[own.kind]:'')}</Dialog.Title>
       <form className="work-form" aria-busy={mutation.isPending} onSubmit={e=>{e.preventDefault();submit(false);}}>
         <fieldset disabled={busy}><div className="work-fields cash-fields">

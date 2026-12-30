@@ -62,14 +62,14 @@ test('Xác nhận COD: nhập tiền và bỏ dòng ngay trong thẻ', async ({ 
 });
 
 test('Báo cáo: mỗi chứng từ là một thẻ', async ({ page }) => {
-  const report = { id: id(20), count: 1, matched: 1, page: 1, pageSize: 20, totalVnd: '1250000', asOf: at,
+  const report = { id: id(20), count: 1, matched: 1, page: 1, pageSize: 20, totalVnd: '1250000', asOf: at, storeName: 'Mya', series: [], top10: [],
     filters: { report: 'DAILY_SALES', from: '2026-12-22', to: '2026-12-22' },
     projection: { money: true, notes: [], stats: [], columns: [{ label: 'Khách hàng', money: false }, { label: 'Khách đã trả', money: true }] },
     rows: [{ id: id(21), code: 'HD000001', label: longName, at, amountVnd: '1250000', values: ['Khách lẻ', '1250000'], source: null }] };
   await open(page, '/reports', { 'reports/snapshots': report, ['reports/snapshots/' + id(20)]: report });
-  const table = page.getByRole('region', { name: 'Bảng báo cáo' });
+  const table = page.getByRole('region', { name: 'Trang báo cáo' });
   await fits(page, table);
-  expect(await label(table.locator('td[data-label="Khách đã trả"]'))).toBe('"Khách đã trả"');
+  expect(await label(table.locator('tbody td[data-label="Khách đã trả"]'))).toBe('"Khách đã trả"');
 });
 
 test('Thiết lập giá, Lịch sử thao tác và Người dùng không phải vuốt ngang', async ({ page }) => {
@@ -77,16 +77,14 @@ test('Thiết lập giá, Lịch sử thao tác và Người dùng không phải
     details: { before: { price: '1000' }, after: { price: '2000' } } }], total: 1, page: 1, pageSize: 20, actors: [], actions: [] };
   const account = { id: id(40), role: 'STAFF', displayName: 'Nhân viên bán hàng thử', isSelf: false, active: true, employee: null, username: 'nhan-vien-ban-hang', phone: null, email: null };
   await open(page, '/settings/goods/price-lists', {
+    'price-list-matrix/columns': { columns: ['sku', 'name', 'unit'] },
+    'price-list-matrix': { page: 1, pageSize: 20, total: 1, items: [{ productId: id(1), sku: 'SP000001', name: longName, active: true, unitId: unit.id, unitName: 'Chai', commonPriceVnd: 1250000, stock: 0, prices: [] }] },
     'price-lists': [{ id: id(30), name: 'Ưu đãi cuối năm', active: true, startsAt: '2020-01-01T00:00:00Z', endsAt: '2090-01-01T00:00:00Z' }],
-    ['price-lists/' + id(30) + '/items']: { page: 1, hasNext: false, items: [{ productId: id(1), sku: 'SP000001', name: longName, active: true, unitId: unit.id, unitName: 'Chai', commonPriceVnd: 1250000, specialPriceVnd: 1100000 }] },
     'settings/audit/columns': { columns: ['actor', 'feature', 'time', 'detail', 'action', 'ip'] }, 'settings/audit': actor,
     users: { items: [account], page: 1, pageSize: 20, total: 1, hasMore: false },
   });
-  await fits(page, page.getByRole('region', { name: 'Danh sách bảng giá phụ' }));
-  await page.getByRole('button', { name: 'Xem mặt hàng' }).click();
   const prices = page.getByRole('region', { name: 'Danh sách giá', exact: true });
   await fits(page, prices);
-  await expect(prices.getByRole('button', { name: 'Công thức' })).toBeVisible();
 
   await page.goto('/settings/audit');
   const history = page.getByRole('region', { name: 'Bảng lịch sử thao tác' });
@@ -115,7 +113,7 @@ test('Nhập hàng: trạng thái nằm cạnh mã phiếu, tên nhà cung cấp
       starred: false, itemCount: 5, version: 1, workspace: true }], total: 1, page: 1, pageSize: 20, completedTotalMinor: '12500000' } });
   const card = page.getByRole('row').filter({ has: page.getByRole('button', { name: 'PN000424', exact: true }) });
   const box = async (target: Locator) => (await target.boundingBox())!;
-  const [code, status, check, supplier, whole] = [await box(card.getByRole('button', { name: 'PN000424', exact: true })), await box(card.getByText('Đã nhập kho')),
+  const [code, status, check, supplier, whole] = [await box(card.getByRole('button', { name: 'PN000424', exact: true })), await box(card.getByText('Đã nhập hàng')),
     await box(card.getByRole('checkbox')), await box(card.locator('td[data-label="Nhà cung cấp"]')), await box(card)];
   expect(Math.abs(code.y + code.height / 2 - status.y - status.height / 2)).toBeLessThan(2);
   expect(status.x).toBeGreaterThan(code.x + code.width);
@@ -152,7 +150,7 @@ test('Nhân viên: tên đứng đầu thẻ, chưa có tài khoản chỉ ghi m
   expect(name.y + name.height).toBeLessThanOrEqual(code.y);
 });
 
-test('Sổ quỹ: phiếu thu có dấu cộng, phiếu chi có dấu trừ, số tiền nằm cạnh mã', async ({ page }) => {
+test('Sổ quỹ: phiếu chi có dấu trừ, trạng thái nằm cạnh mã', async ({ page }) => {
   const voucher = (n: number, code: string, amountVnd: string) => ({ id: id(n), code, accountId: id(80), accountName: 'Quỹ tiền mặt', postedAt: at, amountVnd,
     sourceKind: 'MANUAL', sourceCode: null, categoryId: id(81), categoryName: 'Khác', cancelled: false, starred: false });
   await open(page, '/cashbook', { 'sales-list-preferences/CASHBOOK': columnsOf(['code', 'postedAt', 'accountName', 'categoryName', 'amountVnd', 'cancelled']), 'cashbook/categories': { items: [] },
@@ -163,12 +161,12 @@ test('Sổ quỹ: phiếu thu có dấu cộng, phiếu chi có dấu trừ, s�
   const strip = page.getByLabel('Số theo quỹ và kỳ');
   await expect(strip.getByText('-1.633.000 ₫', { exact: true })).toBeVisible();
   await expect(strip.getByText('462.000 ₫', { exact: true })).toBeVisible();
-  for (const [code, amount] of [['PT000430', '+462.000'], ['PC000429', '-1.633.000']] as const) {
+  for (const [code, amount] of [['PT000430', '462.000 ₫'], ['PC000429', '-1.633.000 ₫']] as const) {
     const row = region.getByRole('row').filter({ has: page.getByRole('button', { name: code, exact: true }) });
     const money = row.getByText(amount);
-    const [a, b, status] = [(await row.getByRole('button', { name: code, exact: true }).boundingBox())!, (await money.boundingBox())!, (await row.getByText('Đã ghi sổ').boundingBox())!];
-    expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2)).toBeLessThan(2);
-    expect(status.y).toBeGreaterThan(b.y + b.height);
+    const [a, b, status] = [(await row.getByRole('button', { name: code, exact: true }).boundingBox())!, (await money.boundingBox())!, (await row.getByText('Đã thanh toán').boundingBox())!];
+    expect(Math.abs(a.y + a.height / 2 - status.y - status.height / 2)).toBeLessThan(2);
+    expect(b.y).toBeGreaterThan(a.y + a.height - 1);
   }
   await expect(page.getByRole('link', { name: 'Thiết lập quỹ', exact: true })).toHaveAttribute('href', '/settings/cashbook');
 });
@@ -178,19 +176,20 @@ test('Người dùng: bộ lọc đóng sẵn trên điện thoại, đóng lạ
   await open(page, '/settings/users', { users: { items: [account], page: 1, pageSize: 20, total: 1, hasMore: false } });
   await fits(page, page.getByRole('region', { name: 'Bảng tài khoản' }));
   await expect(page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: 'Quản lý người dùng' })).toHaveAttribute('aria-current', 'page');
-  const role = page.getByRole('combobox', { name: 'Vai trò' });
+  const role = page.getByRole('group', { name: 'Vai trò' });
   await expect(role).toBeHidden();
-  await page.getByRole('button', { name: 'Mở bộ lọc' }).click();
-  await role.selectOption('STAFF');
+  await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
+  await role.getByRole('button', { name: 'Staff' }).click();
   await expect(page).toHaveURL(/role=STAFF/u);
-  await page.getByRole('button', { name: 'Đóng bộ lọc' }).click();
+  await page.getByRole('button', { name: /^Bộ lọc/ }).click();
   await expect(role).toBeHidden();
   await expect(page).toHaveURL(/role=STAFF/u);
-  await expect(page.getByText('Đang lọc: Staff · Đang hoạt động.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Bộ lọc 1' })).toBeVisible();
 });
 
 test('Thiết lập Sổ quỹ: danh sách quỹ vừa màn, menu cuộn sẵn tới trang đang mở', async ({ page }) => {
   await open(page, '/settings/cashbook', { 'cashbook/accounts': { accounts: [{ id: id(80), name: 'Quỹ tiền mặt cửa hàng', kind: 'CASH', active: true, isDefault: true, version: 1, warehouseId: id(82), note: '' }], banks: ['VCB'], warehouses: [{ id: id(82), name: 'Kho chính' }] } });
+  await page.getByRole('button', { name: /^Quỹ tiền mặt/ }).click();
   await fits(page, page.getByRole('region', { name: 'Danh sách quỹ' }));
   await expect(page.getByRole('button', { name: 'Chỉnh sửa Quỹ tiền mặt cửa hàng' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: 'Sổ quỹ', exact: true })).toBeInViewport();

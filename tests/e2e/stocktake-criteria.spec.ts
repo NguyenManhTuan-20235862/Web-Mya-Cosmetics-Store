@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { dateBoxes, pickDateRange } from '../ui/filter-date.js';
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { renderTableExport } from '../../apps/server/src/modules/common-export/table-export.js';
 
@@ -23,8 +24,6 @@ const count = (page: Page) => page.getByRole('navigation', { name: 'Phân trang 
 async function openFilters(page: Page) {
   const panel = page.locator('aside.work-filter');
   if (!await panel.isVisible()) await page.getByRole('button', { name: /^Bộ lọc/u }).click();
-  const status = panel.locator('details').filter({ hasText: 'Trạng thái' });
-  if (await status.getAttribute('open') === null) await status.locator('summary').click();
   return panel;
 }
 
@@ -36,9 +35,10 @@ async function tickFilter(panel: Locator, name: string) {
 }
 
 async function pick(page: Page, sku: string) {
-  await page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' }).fill(sku);
-  await page.getByRole('button', { name: 'Tìm SKU', exact: true }).click();
-  await page.getByRole('button', { name: new RegExp('^' + sku + ' ·', 'u') }).click();
+  const search = page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' });
+  await search.fill(sku);
+  await search.press('Enter');
+  await page.getByRole('list', { name: 'Kết quả tìm SKU' }).getByRole('button').filter({ hasText: sku }).click();
 }
 
 async function send(request: APIRequestContext, url: string, data: object, status = 201) {
@@ -92,10 +92,13 @@ test.beforeEach(async ({ page }) => {
 test('AC-IC-001/002 menu opens Hàng hóa and Kiểm kho directly and has no unplanned stock exits', async ({ page }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Quản lý' });
-  await nav.getByRole('link', { name: 'Hàng hóa', exact: true }).click();
+  const goods = nav.getByRole('button', { name: 'Hàng hóa', exact: true });
+  await goods.press('Enter');
+  await nav.getByRole('link', { name: 'Danh sách hàng hóa', exact: true }).click();
   await expect(page).toHaveURL(/\/products(?:\?|$)/u);
+  await goods.press('Enter');
   await nav.getByRole('link', { name: 'Kiểm kho', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Kiểm kho', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Phiếu kiểm kho', exact: true })).toBeVisible();
   // Kể cả mục nằm trong nhóm đang đóng.
   await expect(nav.locator('a').filter({ hasText: /Xuất dùng nội bộ|Xuất hủy/u })).toHaveCount(0);
 });
@@ -104,31 +107,33 @@ test('AC-IC-011/039 TC-IC-014 one inline detail names the creator and the Admin 
   await page.goto(scoped);
   await page.getByRole('link', { name: balanced.code, exact: true }).click();
   await expect(detail(page).getByRole('heading', { name: balanced.code, exact: true })).toBeVisible();
-  const fact = (label: string) => detail(page).locator('dl.work-facts > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd');
+  const fact = (label: string) => detail(page).locator('dl.work-doc-facts > div').filter({ has: page.getByText(label + ':', { exact: true }) }).locator('dd');
   await expect(fact('Người tạo')).toHaveText('Nhân viên kiểm kho');
   await expect(fact('Người cân bằng')).not.toHaveText('Nhân viên kiểm kho');
   await expect(fact('Người cân bằng')).toHaveText(/\S/u);
-  for (const label of ['Ngày tạo', 'Ngày cân bằng']) await expect(fact(label)).toHaveText(/\d{1,2}\/\d{1,2}\/\d{2}/u);
+  for (const label of ['Ngày tạo', 'Ngày cân bằng']) await expect(fact(label)).toHaveText(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/u);
   await page.getByRole('link', { name: latest.code, exact: true }).click();
   await expect(detail(page)).toHaveCount(1);
   await expect(detail(page).getByRole('heading', { name: latest.code, exact: true })).toBeVisible();
-  await expect(detail(page).getByText('Người cân bằng', { exact: true })).toHaveCount(0);
+  await expect(detail(page).getByText('Người cân bằng:', { exact: true })).toHaveCount(0);
 });
 
 test('AC-IC-013/014 finds a line by code or unaccented name without changing document totals', async ({ page }) => {
   await page.goto(scoped + '&draft=' + balanced.id);
   const rows = detail(page).getByRole('rowheader');
   const totals = detail(page).locator('dl.work-totals');
-  const search = detail(page).getByRole('searchbox', { name: 'Tìm hàng trong phiếu' });
+  const code = detail(page).getByRole('searchbox', { name: 'Tìm mã hàng trong phiếu' });
+  const name = detail(page).getByRole('searchbox', { name: 'Tìm tên hàng trong phiếu' });
   await expect(rows).toHaveCount(2);
   const before = await totals.innerText();
-  await search.fill(second);
+  await code.fill(second);
   await expect(rows).toHaveText([second]);
   await expect(totals).toHaveText(before, { useInnerText: true });
-  await search.fill('son moi do');
+  await code.fill('');
+  await name.fill('son moi do');
   await expect(rows).toHaveText([first]);
   await expect(totals).toHaveText(before, { useInnerText: true });
-  await search.fill('');
+  await name.fill('');
   await expect(rows).toHaveCount(2);
 });
 
@@ -150,7 +155,7 @@ test('AC-IC-019 a hidden column stays hidden after reload', async ({ page }) => 
   await page.goto(scoped);
   const header = page.getByRole('columnheader', { name: 'SL thực tế', exact: true });
   const toggle = async (checked: boolean) => {
-    await page.getByRole('button', { name: 'Thiết lập cột' }).click();
+    await page.getByRole('button', { name: 'Cấu hình cột' }).click();
     await page.getByRole('checkbox', { name: 'SL thực tế', exact: true }).setChecked(checked);
     await page.getByRole('button', { name: 'Lưu cột', exact: true }).click();
   };
@@ -173,9 +178,13 @@ test('AC-IC-035 TC-IC-003 EC-IC-004/019 status filter combines values and restor
   await tickFilter(panel, 'Đã hủy');
   await expect(listed(page)).toHaveCount(total - 1);
   await expect(page.getByRole('link', { name: balanced.code, exact: true })).toHaveCount(0);
-  await panel.getByRole('button', { name: 'Bỏ chọn trạng thái', exact: true }).click();
+  for (const name of ['Phiếu tạm', 'Đã hủy']) {
+    const box = panel.getByRole('checkbox', { name, exact: true });
+    await box.click();
+    await expect(box).not.toBeChecked();
+  }
   await expect(listed(page)).toHaveCount(total);
-  for (const state of ['Phiếu tạm', 'Đã cân bằng', 'Đã hủy']) await expect(states.filter({ hasText: state }).first()).toBeVisible();
+  for (const state of ['Phiếu tạm', 'Đã cân bằng kho', 'Đã hủy']) await expect(states.filter({ hasText: state }).first()).toBeVisible();
 });
 
 test('AC-IC-033/080 exports only the ticked documents; detail export has no scope choice', async ({ page }) => {
@@ -195,7 +204,7 @@ test('AC-IC-033/080 exports only the ticked documents; detail export has no scop
   const text = await readFile(await download.path(), 'utf8');
   expect(text.match(/KK\d+/gu)).toEqual([balanced.code]);
   await page.getByRole('link', { name: balanced.code, exact: true }).click();
-  await detail(page).getByRole('button', { name: 'Xuất chi tiết', exact: true }).click();
+  await detail(page).getByRole('button', { name: 'Xuất file', exact: true }).click();
   await expect(detail(page).getByLabel('Định dạng')).toBeVisible();
   await expect(detail(page).getByLabel('Phạm vi xuất')).toHaveCount(0);
 });
@@ -207,7 +216,7 @@ test('AC-IC-063 TC-IC-011 EC-IC-002/014/023/037 changing the search or status cl
   await tick.check();
   await expect(chosen).toBeVisible();
   const panel = await openFilters(page);
-  await tickFilter(panel, 'Đã cân bằng');
+  await tickFilter(panel, 'Đã cân bằng kho');
   await expect(listed(page)).toHaveCount(1);
   await expect(chosen).toHaveCount(0);
   await expect(tick).not.toBeChecked();
@@ -231,8 +240,7 @@ test('AC-IC-065 TC-IC-012 EC-IC-001/016 filtering a document out closes its deta
   await listed(page).first().click();
   await expect(detail(page)).toBeVisible();
   const panel = await openFilters(page);
-  const from = panel.getByLabel('Ngày tạo từ', { exact: true });
-  await from.fill('2099-01-01');
+  await pickDateRange(page, 'Ngày tạo', '2099-01-01', '2099-01-02');
   await expect(page.getByText('Không có phiếu phù hợp bộ lọc.', { exact: true })).toBeVisible();
   await expect(detail(page)).toHaveCount(0);
   await expect(listed(page)).toHaveCount(0);
@@ -240,7 +248,7 @@ test('AC-IC-065 TC-IC-012 EC-IC-001/016 filtering a document out closes its deta
   await page.getByRole('searchbox', { name: 'Mã phiếu', exact: true }).fill('KK');
   await expect(page).toHaveURL(/[?&]q=KK(?:&|$)/u);
   await panel.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
-  await expect(from).toHaveValue('');
+  await expect(dateBoxes(page, 'Ngày tạo').nth(0)).toContainText('Toàn thời gian');
   await expect(panel.getByRole('checkbox', { name: 'Phiếu tạm', exact: true })).not.toBeChecked();
   await expect(page.getByRole('searchbox', { name: 'Mã phiếu', exact: true })).toHaveValue('');
   await expect(page.getByLabel('Số trang')).toHaveValue('1');
@@ -264,11 +272,11 @@ test('AC-ICC-001/011/020 TC-ICC-001/012/020/023 entry form keeps one line per SK
   await expect(actual).toBeFocused();
   await actual.fill('1');
 
-  const asked: string[] = [];
-  page.once('dialog', dialog => { asked.push(dialog.message()); return dialog.dismiss(); });
   await page.getByRole('link', { name: 'Quay lại', exact: true }).click();
-  expect(asked).toEqual([expect.stringContaining('thay đổi chưa lưu')]);
-  await expect(page.getByRole('heading', { name: 'Lập phiếu kiểm kho', exact: true })).toBeVisible();
+  const asked = page.getByRole('alertdialog', { name: 'Rời trang?' });
+  await expect(asked).toContainText('thay đổi chưa lưu');
+  await asked.getByRole('button', { name: 'Bỏ qua', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Kiểm kho', exact: true })).toBeVisible();
   await expect(actual).toHaveValue('1');
   await expect(page.getByRole('textbox', { name: 'Ghi chú', exact: true })).toHaveValue('Đếm kệ 1');
 

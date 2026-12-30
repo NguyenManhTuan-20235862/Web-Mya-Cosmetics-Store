@@ -1,5 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {expect,test} from '@playwright/test';
+import {dateBoxes} from './filter-date.js';
+import {reportScreen} from './report-panel.js';
 
 test('177.7 four report groups retain compatible filters, collapse sidebar and keep unsupported controls out',async({page})=>{
  await page.setViewportSize({width:1440,height:900});
@@ -19,50 +21,48 @@ test('177.7 four report groups retain compatible filters, collapse sidebar and k
   const id=new URL(r.request().url()).pathname.split('/').at(-1)!;
   return r.fulfill({json:retained.get(id)});
  });
- const result=page.getByRole('region',{name:'Kết quả báo cáo'}),panel=page.getByRole('complementary',{name:'Kỳ báo cáo'});
- const nav=page.getByRole('group',{name:'Loại báo cáo'}),filterButton=page.getByRole('button',{name:/^Bộ lọc(\s*\d+)?$/u});
- const send=async(action:()=>Promise<unknown>)=>{
-  const [response]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/v1/reports/snapshots')&&r.request().method()==='POST'),action()]);
-  expect(response.status()).toBe(201);const data=await response.json();
-  await expect(result.getByRole('button',{name:'Bảng',exact:true})).toHaveAttribute('aria-pressed','true');
-  return data.filters;
- };
- const refresh=()=>panel.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
+ const {panel,result,send,section,refresh,view,customer:chooseCustomer,pick}=reportScreen(page);
+ const filterButton=page.getByRole('button',{name:/^(Ẩn|Hiện) bộ lọc$/u});
  const closeOpen=async()=>{
   await filterButton.click();await expect(filterButton).toHaveAttribute('aria-expanded','false');await expect(panel).toBeHidden();
   await filterButton.click();await expect(panel).toBeVisible();
  };
  const gate=async()=>{
   for(const name of ['Kênh bán','Chi nhánh','Đối tác','Nhóm khách','Loại hàng','Phương thức thanh toán'])
-   await expect(panel.getByLabel(name,{exact:true})).toHaveCount(0);
+   await expect(panel.getByText(name,{exact:true})).toHaveCount(0);
  };
  await send(()=>page.goto('/reports?report=BOOKING_GOODS'));
- await expect(panel.getByRole('combobox',{name:'Kỳ',exact:true})).toHaveValue('today');
+ await expect(dateBoxes(page,'Thời gian đặt hàng').first()).toContainText('Hôm nay');
  await gate();
- const sku=panel.getByLabel('Mã SKU (không bắt buộc)');
- await sku.fill('TEST177');await panel.getByRole('combobox',{name:'Khách hàng',exact:true}).selectOption(customer);
+ const sku=panel.getByRole('searchbox',{name:'Hàng hóa'});
+ await send(()=>sku.fill('TEST177'));
+ expect(await send(()=>chooseCustomer(customerLabel))).toMatchObject({report:'BOOKING_GOODS',customerId:customer,sku:'TEST177'});
  await closeOpen();await expect(sku).toHaveValue('TEST177');
  expect(await send(refresh)).toMatchObject({report:'BOOKING_GOODS',customerId:customer,sku:'TEST177'});
- await result.getByRole('button',{name:'Top 10',exact:true}).click();
- await expect(result.getByRole('button',{name:'Xuất Excel',exact:true})).toHaveCount(0);
- await result.getByRole('button',{name:'Bảng',exact:true}).click();
+ await view('Biểu đồ');
+ await expect(result.getByRole('button',{name:'Xuất file',exact:true})).toHaveCount(0);
+ await view('Báo cáo');
  await expect(sku).toHaveValue('TEST177');
 
- const mode=panel.getByRole('combobox',{name:'Nội dung',exact:true});
- const selectGroup=async(name:string)=>send(()=>nav.getByRole('button',{name,exact:true}).click());
- const c=await selectGroup('Khách hàng');expect(c).toMatchObject({report:'CUSTOMER_SALES',customerId:customer});expect(c).not.toHaveProperty('sku');
- await gate();await closeOpen();
- expect(await send(()=>mode.selectOption('CUSTOMER_GOODS'))).toMatchObject({report:'CUSTOMER_GOODS',customerId:customer,sku:'TEST177'});
- expect(await send(()=>mode.selectOption('CUSTOMER_PROFIT'))).toMatchObject({report:'CUSTOMER_PROFIT',customerId:customer});
- const s=await selectGroup('Nhà cung cấp');expect(s).toMatchObject({report:'SUPPLIER_PURCHASES'});expect(s).not.toHaveProperty('customerId');
- await gate();await panel.getByText('Nhà cung cấp',{exact:true}).click();await panel.getByRole('checkbox',{name:supplierLabel}).check();
+ // Mỗi nhóm là một trang riêng: sang trang khác bắt đầu với bộ lọc trống, đổi nội dung trong trang thì giữ.
+ const mode=panel.getByLabel('Mối quan tâm');
+ const c=await send(()=>section('Khách hàng'));expect(c).toMatchObject({report:'CUSTOMER_SALES'});
+ for(const key of ['customerId','sku'])expect(c).not.toHaveProperty(key);
+ await gate();
+ expect(await send(()=>chooseCustomer(customerLabel))).toMatchObject({report:'CUSTOMER_SALES',customerId:customer});
  await closeOpen();
- expect(await send(refresh)).toMatchObject({report:'SUPPLIER_PURCHASES',supplierIds:[supplier]});
- expect(await send(()=>mode.selectOption('SUPPLIER_GOODS'))).toMatchObject({report:'SUPPLIER_GOODS',supplierIds:[supplier],sku:'TEST177'});
- const e=await selectGroup('Nhân viên');expect(e).toMatchObject({report:'EMPLOYEE_SALES'});expect(e).not.toHaveProperty('supplierIds');
- await gate();await panel.getByText('Người bán',{exact:true}).click();await panel.getByRole('checkbox',{name:sellerLabel}).check();
+ expect(await send(()=>mode.selectOption('CUSTOMER_GOODS'))).toMatchObject({report:'CUSTOMER_GOODS',customerId:customer});
+ expect(await send(()=>sku.fill('TEST177'))).toMatchObject({report:'CUSTOMER_GOODS',customerId:customer,sku:'TEST177'});
+ const profit=await send(()=>mode.selectOption('CUSTOMER_PROFIT'));expect(profit).toMatchObject({report:'CUSTOMER_PROFIT',customerId:customer});expect(profit).not.toHaveProperty('sku');
+ const s=await send(()=>section('Nhà cung cấp'));expect(s).toMatchObject({report:'SUPPLIER_PURCHASES'});expect(s).not.toHaveProperty('customerId');
+ await gate();
+ expect(await send(()=>pick('Nhà cung cấp',supplierLabel))).toMatchObject({report:'SUPPLIER_PURCHASES',supplierIds:[supplier]});
  await closeOpen();
- expect(await send(refresh)).toMatchObject({report:'EMPLOYEE_SALES',sellerIds:[seller]});
- expect(await send(()=>mode.selectOption('EMPLOYEE_GOODS'))).toMatchObject({report:'EMPLOYEE_GOODS',sellerIds:[seller],sku:'TEST177'});
+ expect(await send(()=>mode.selectOption('SUPPLIER_GOODS'))).toMatchObject({report:'SUPPLIER_GOODS',supplierIds:[supplier]});
+ const e=await send(()=>section('Nhân viên'));expect(e).toMatchObject({report:'EMPLOYEE_SALES'});expect(e).not.toHaveProperty('supplierIds');
+ await gate();
+ expect(await send(()=>pick('Nhân viên',sellerLabel))).toMatchObject({report:'EMPLOYEE_SALES',sellerIds:[seller]});
+ await closeOpen();
+ expect(await send(()=>mode.selectOption('EMPLOYEE_GOODS'))).toMatchObject({report:'EMPLOYEE_GOODS',sellerIds:[seller]});
  expect(await send(()=>mode.selectOption('EMPLOYEE_PROFIT'))).toMatchObject({report:'EMPLOYEE_PROFIT',sellerIds:[seller]});
 });

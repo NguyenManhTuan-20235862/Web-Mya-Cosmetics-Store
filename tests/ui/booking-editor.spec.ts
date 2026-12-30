@@ -29,7 +29,8 @@ async function edit(page: Page, firstResponse: 'conflict' | 'unavailable') {
     return route.fulfill({ json: { id, code: 'DH000123', status: 'DRAFT', version } });
   });
   await page.goto('/orders/bookings');
-  await page.getByRole('button', { name: 'Sửa phiếu', exact: true }).click();
+  await page.getByRole('button', { name: 'DH000123', exact: true }).click();
+  await page.getByRole('button', { name: 'Chỉnh sửa', exact: true }).click();
   return { requests, amount: page.getByLabel('Số lượng sửa M1'), memo: page.getByRole('form',{name:/^Sửa phiếu/u}).getByLabel('Ghi chú'),
     save: page.getByRole('button', { name: 'Lưu thay đổi' }) };
 }
@@ -48,7 +49,7 @@ test('Sửa số lượng và ghi chú, gửi lại đúng nội dung nếu chư
   await expect(amount).toBeDisabled();
   await page.getByRole('button', { name: 'Gửi lại cùng nội dung' }).click();
   await expect(page.getByText('Đã lưu DH000123')).toBeVisible();
-  await expect(page.getByText('Gói riêng')).toBeVisible();
+  await expect(page.getByLabel('Ghi chú phiếu đặt')).toHaveValue('Gói riêng');
   expect(requests[0]).toEqual({ expectedVersion: 1, requestId: expect.any(String), note: 'Gói riêng', lines: [{ productId, lineId, quantity: 2 }] });
   expect(requests).toEqual([requests[0], requests[0]]);
 });
@@ -80,8 +81,9 @@ test('Staff edits stored discounts without an Admin settings link',async({page})
   let request:unknown;
   await page.route('**/api/v1/bookings/'+id,r=>{request=r.request().postDataJSON();return r.fulfill({json:{id,code:'DH000123',status:'DRAFT',version:2}});});
   await page.goto('/orders/bookings');
+  await page.getByRole('button',{name:'DH000123',exact:true}).click();
   await expect(page.getByRole('link',{name:'Thiết lập Đơn hàng'})).toHaveCount(0);
-  await page.getByRole('button',{name:'Sửa phiếu',exact:true}).click();
+  await page.getByRole('button',{name:'Chỉnh sửa',exact:true}).click();
   await expect(page.getByLabel('Giảm giá dòng sửa M1 - giá trị')).toHaveValue('10');
   await page.getByLabel('Giảm giá dòng sửa M1 - giá trị').fill('20');
   await page.getByLabel('Giảm giá toàn phiếu - giá trị').fill('1000');

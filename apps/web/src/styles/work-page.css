@@ -74,7 +74,7 @@
   text-align: start;
   vertical-align: middle;
 }
-.work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) > :is(th, td) { block-size: var(--mya-size-table-row); }
+@media (width >= 48rem) { .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) > :is(th, td) { block-size: var(--mya-size-table-row); } }
 .work-table > thead { position: sticky; inset-block-start: 0; z-index: 1; }
 .work-table > thead > tr > :is(th, td) { background: var(--mya-color-table-header); }
 .work-table > thead > tr > th {

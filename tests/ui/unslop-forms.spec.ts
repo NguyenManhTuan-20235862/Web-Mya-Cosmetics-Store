@@ -7,7 +7,7 @@ const sku = { id: id(1), sku: 'SP1', name: 'Son thử', onHand: 12, minStock: 5,
 const shipment = { id: id(2), invoiceId: id(3), code: 'VD000001', invoiceCode: 'HD000001', state: 'PENDING', invoiceStatus: 'PROCESSING', createdAt: at, version: 1 };
 const detail = { ...shipment, recipient: 'Người thử', phone: '0900000000', address: 'Địa chỉ thử', customerName: 'Khách thử', warehouseId: id(80), expectedAt: null,
   totalVnd: '370000', shippingVnd: '0', codVnd: '370000', codReceivedVnd: '0', codRemainingVnd: '370000', carrierShortfallVnd: '0', cancellable: true, allowed: ['PICKED_UP', 'PICKUP_RETRY'],
-  lines: [{ id: id(4), sku: 'SP1', name: 'Son thử', unitName: 'Hộp', quantity: 2 }], events: [], assignmentHistory: [], returnItems: [], payments: [] };
+  lines: [{ id: id(4), sku: 'SP1', name: 'Son thử', unitName: 'Hộp', quantity: 2, unitPriceVnd: '185000', netVnd: '370000' }], events: [], assignmentHistory: [], returnItems: [], payments: [] };
 const admin = { id: id(99), role: 'ADMIN', displayName: 'Quản trị', permissions: [], cashbookWorkspace: true };
 const staff = { id: id(98), role: 'STAFF', displayName: 'Nhân viên', permissions: ['product.view', 'product.saleprice.view', 'customer.view', 'invoice.view', 'finance.revenue.view', 'sales_return.view', 'shipment.view', 'shipment.process'], cashbookWorkspace: false };
 
@@ -39,13 +39,14 @@ for (const [width, height] of [[1440, 800], [768, 1024], [390, 844]] as const) {
     await mock(page);
     await page.setViewportSize({ width, height });
     await page.goto('/products');
-    await page.getByRole('button', { name: 'Tạo hàng hóa', exact: true }).click();
+    await page.getByRole('button', { name: 'Tạo mới', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Tạo hàng hóa' });
     const save = dialog.getByRole('button', { name: 'Lưu hàng hóa' });
     await expect(save).toBeInViewport({ ratio: 1 });
     await expect(dialog.getByLabel('Mã SKU', { exact: true })).toBeInViewport({ ratio: 1 });
     await dialog.evaluate(element => { element.scrollTop = element.scrollHeight; });
     await expect(save).toBeInViewport({ ratio: 1 });
+    await dialog.getByText('Thêm ảnh', { exact: true }).scrollIntoViewIfNeeded();
     await expect(dialog.getByText('Thêm ảnh', { exact: true })).toBeInViewport({ ratio: 1 });
     expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
     const box = async (label: string) => (await dialog.getByLabel(label, { exact: true }).boundingBox())!;
@@ -77,20 +78,22 @@ test('vận đơn trên điện thoại hiện đủ số lượng, nhắc bản
   await expect(lines.getByText('2', { exact: true })).toBeVisible();
   expect(await lines.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
   await expect(view.getByText(/không phải số dư thanh toán hiện tại/)).toHaveCount(1);
-  const reason = view.getByLabel('Lý do', { exact: true });
-  await view.getByLabel('Hành động').selectOption('PICKED_UP');
-  await expect(reason).toHaveAccessibleDescription('Không bắt buộc với hành động này.');
-  await view.getByLabel('Hành động').selectOption('PICKUP_RETRY');
-  await expect(reason).toHaveAccessibleDescription('Bắt buộc với hành động này.');
+  await view.getByRole('button', { name: 'Cập nhật trạng thái' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cập nhật trạng thái giao hàng' });
+  const reason = dialog.getByLabel('Lý do', { exact: true }), next = dialog.getByLabel(/^Chuyển từ/);
+  await next.selectOption('PICKED_UP');
+  await expect(reason).toHaveAccessibleDescription('Không bắt buộc.');
+  await next.selectOption('PICKUP_RETRY');
+  await expect(reason).toHaveAccessibleDescription('Bắt buộc.');
 });
 
 for (const [path, code] of [['/orders/shipments', 'VD000001'], ['/orders/sales-returns', 'TH000001']] as const) {
-  test(`${path}: chỉ người xuất được tệp mới thấy ô chọn dòng`, async ({ page }) => {
+  test(`${path}: chỉ người xử lý được nhiều dòng mới thấy ô chọn dòng`, async ({ page }) => {
     await mock(page);
     await page.goto(path);
     await expect(page.getByRole('checkbox', { name: 'Chọn ' + code })).toBeVisible();
     await page.unrouteAll({ behavior: 'wait' });
-    await mock(page, { session: { enabledModules: ['goods', 'stocktake', 'sales', 'reports'], ...staff } });
+    await mock(page, { session: { enabledModules: ['goods', 'stocktake', 'sales', 'reports'], ...staff, permissions: staff.permissions.filter(right => right !== 'shipment.process') } });
     await page.goto(path);
     await expect(page.getByRole('button', { name: code, exact: true })).toBeVisible();
     await expect(page.getByRole('checkbox', { name: 'Chọn ' + code })).toHaveCount(0);
@@ -114,7 +117,7 @@ test('bán giao hàng nêu mục còn thiếu, bỏ dần khi nhập', async ({ 
 test('màn gặp lỗi hiện trang tiếng Việt và tải lại được', async ({ page }) => {
   await mock(page, { 'product-suppliers': { items: [] } });
   await page.goto('/products');
-  await page.getByRole('button', { name: 'Tạo hàng hóa', exact: true }).click();
+  await page.getByRole('button', { name: 'Tạo mới', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Màn này gặp lỗi' })).toBeVisible();
   await page.getByRole('button', { name: 'Tải lại trang' }).click();
   await expect(page.getByRole('heading', { name: 'Hàng hóa', exact: true })).toBeVisible();

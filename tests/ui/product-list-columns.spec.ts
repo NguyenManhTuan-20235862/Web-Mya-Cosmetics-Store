@@ -48,7 +48,7 @@ test('saves supported product columns by account and keeps SKU details accessibl
   await page.goto('/products');
   const headers = configurableHeaders(page);
   await expect(headers).toHaveText(['Tồn thực tế', 'Thời gian tạo', 'Mã hàng']);
-  const parent = page.getByRole('button', { name: 'Son màu', exact: true });
+  const parent = page.getByRole('button', { name: 'Mở nhóm Son màu', exact: true });
   await parent.press('Enter');
   const detail = page.getByRole('button', { name: 'Xem chi tiết SON-01' });
   await detail.press('Enter');
@@ -136,7 +136,7 @@ test('uses default columns for an unavailable configuration and retries loading'
   await expect(dialog.getByRole('checkbox', { name: 'Mã hàng' })).not.toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'Thời gian tạo' })).toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'Thời gian tạo' })).toBeDisabled();
-  await dialog.getByRole('button', { name: 'Hủy' }).click();
+  await dialog.getByRole('button', { name: 'Bỏ qua' }).click();
   await expect(configurableHeaders(page)).toHaveText(['Thời gian tạo']);
 });
 
@@ -163,6 +163,7 @@ test('reorders columns by keyboard or drag and persists the table order', async 
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Hiển thị cột' });
   const order = dialog.getByRole('list', { name: 'Thứ tự cột đang hiển thị' });
+  await dialog.getByRole('button', { name: 'Đổi thứ tự' }).click();
   await order.getByRole('button', { name: 'Đưa Thương hiệu lên' }).click();
   await expect(order.locator('li')).toHaveText(['Thương hiệu', 'Nhóm hàng', 'Vị trí']);
   await dialog.getByRole('button', { name: 'Lưu cấu hình' }).click();
@@ -176,6 +177,7 @@ test('reorders columns by keyboard or drag and persists the table order', async 
   await opener.click();
   const reordered = page.getByRole('dialog', { name: 'Hiển thị cột' })
     .getByRole('list', { name: 'Thứ tự cột đang hiển thị' });
+  await dialog.getByRole('button', { name: 'Đổi thứ tự' }).click();
   await reordered.locator('li').nth(2).dragTo(reordered.locator('li').nth(0));
   await expect(reordered.locator('li')).toHaveText(['Vị trí', 'Thương hiệu', 'Nhóm hàng']);
   await page.getByRole('dialog', { name: 'Hiển thị cột' }).getByRole('button', { name: 'Lưu cấu hình' }).click();
@@ -246,7 +248,7 @@ test('PRD-AC-14 live catalog never offers loyalty labels on a loaded SKU',async(
   await page.route('**/api/v1/product-catalog?*',route=>route.fulfill({json:{items:[group],page:1,pageSize:20,totalGroups:1,totalSkus:1}}));
   await page.goto('/products');
   await expect(configurableHeaders(page)).toHaveCount(3);
-  await page.getByRole('button',{name:group.name,exact:true}).press('Enter');
+  await page.getByRole('button',{name:'Mở nhóm '+group.name,exact:true}).press('Enter');
   await page.getByRole('button',{name:'Xem chi tiết SON-01'}).press('Enter');
   await expect(page.getByRole('region',{name:'Chi tiết SON-01'})).toBeVisible();
   await expect(page.getByText(/Không tích điểm|Tích điểm khách hàng/iu)).toHaveCount(0);

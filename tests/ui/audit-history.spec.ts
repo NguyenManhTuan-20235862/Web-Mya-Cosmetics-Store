@@ -12,14 +12,15 @@ test('Admin audit navigates live list, opens one detail, filters and preserves c
  await expect(page.getByRole('cell',{name:'Sửa hàng hóa',exact:true})).toBeVisible();await expect(page.getByRole('cell',{name:id,exact:true})).toHaveCount(0);
  await expect(page.getByText(/snapshot/u)).toHaveCount(0);
  await page.getByRole('button',{name:'Staff',exact:true}).click();await expect(page.getByText('1000 → 2000')).toHaveCount(0);
- await page.getByRole('button',{name:'Lọc',exact:true}).click();await page.getByLabel('Tìm kiếm').fill('SP001');await page.getByRole('button',{name:'Áp dụng'}).click();
+ await page.getByRole('searchbox',{name:'Tìm thao tác'}).fill('SP001');await page.getByRole('searchbox',{name:'Tìm thao tác'}).press('Enter');
  await expect.poll(()=>calls.at(-1)).toContain('q=SP001');
- await page.locator('summary').filter({hasText:/^Nhân viên$/u}).click();await page.getByRole('checkbox',{name:'Admin',exact:true}).check();await page.getByRole('button',{name:'Áp dụng'}).click();
+ await page.locator('summary').filter({hasText:/^Nhân viên$/u}).click();await page.getByRole('checkbox',{name:'Admin',exact:true}).check();
  await expect.poll(()=>new URL(calls.at(-1)!).searchParams.getAll('actor')).toEqual([id]);
- await page.getByText('Tùy chỉnh cột',{exact:true}).click();await page.getByRole('checkbox',{name:'Thao tác'}).click();await expect.poll(()=>columns).toContain('action');await expect(page.getByRole('checkbox',{name:'Thao tác'})).toBeChecked();
- await page.getByRole('checkbox',{name:'Địa chỉ IP'}).click();await expect.poll(()=>columns).toContain('ip');
+ await page.getByRole('button',{name:'Cấu hình cột'}).click();const editor=page.getByRole('dialog',{name:/^Cấu hình cột/});
+ for(const name of ['Thao tác','Địa chỉ IP'])await editor.getByRole('checkbox',{name,exact:true}).check();
+ await editor.getByRole('button',{name:'Lưu cột'}).click();await expect(editor).toHaveCount(0);await expect.poll(()=>columns).toContain('action');await expect.poll(()=>columns).toContain('ip');
  await expect(page.getByRole('cell',{name:'198.51.100.17',exact:true})).toBeVisible();
- await expect(page.getByRole('cell',{name:'Chưa ghi nhận',exact:true})).toBeVisible();
+ await expect(page.getByRole('cell',{name:'—',exact:true}).first()).toBeVisible();
  await expect(page.getByRole('button',{name:/Xuất/})).toHaveCount(0);
 });
 test('Staff cannot navigate the audit screen',async({page})=>{

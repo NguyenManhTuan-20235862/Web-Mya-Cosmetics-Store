@@ -39,7 +39,7 @@ async function setup(page:Page,kind:PartyImportKind,role:'ADMIN'|'STAFF'='ADMIN'
 for(const kind of ['customers','suppliers'] as const)test('177.1/2 import '+kind+' validates workbook, shows preview, confirms once and refreshes list at narrow viewport',async({page})=>{
  await page.setViewportSize({width:390,height:820});
  const counts=await setup(page,kind);
- await page.getByRole('button',{name:'Nhập Excel',exact:true}).click();const dialog=page.getByRole('dialog');
+ await page.getByRole('button',{name:'Import file',exact:true}).click();const dialog=page.getByRole('dialog');
  const download=page.waitForEvent('download');await dialog.getByRole('button',{name:'Tải mẫu Excel'}).click();expect((await download).suggestedFilename()).toMatch(/_Mau.xlsx$/);
  const invalid=await workbook(kind,[cells(sampleCode(kind),'Import sample','0901779001')],['Unexpected']);
  await dialog.getByLabel('Tệp Excel (.xlsx)').setInputFiles({name:'bad.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:invalid});
@@ -52,7 +52,7 @@ for(const kind of ['customers','suppliers'] as const)test('177.1/2 import '+kind
  await dialog.getByRole('button',{name:'Xác nhận nhập'}).click();await expect(dialog.getByText('Đã nhập 1 hồ sơ mới.')).toBeVisible();expect(counts.commits()).toBe(1);
  await expect(dialog.getByRole('button',{name:'Xác nhận nhập'})).toBeDisabled();await dialog.getByRole('button',{name:'Đóng',exact:true}).click();
  await expect(page.getByText('Import sample',{exact:true})).toBeVisible();expect(counts.listCalls()).toBeGreaterThan(1);
- await expect(page.getByRole('button',{name:'Nhập Excel'})).toBeFocused();
+ await expect(page.getByRole('button',{name:'Import file'})).toBeFocused();
 });
 test('177.1/2 Staff with customer/supplier grants sees no import control',async({page})=>{
  for(const kind of ['customers','suppliers'] as const){await setup(page,kind,'STAFF');await expect(page.getByRole('button',{name:'Nhập Excel'})).toHaveCount(0);}

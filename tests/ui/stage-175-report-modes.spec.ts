@@ -1,4 +1,6 @@
 import {expect,test} from '@playwright/test';
+import {dateBoxes} from './filter-date.js';
+import {reportScreen} from './report-panel.js';
 const id=(n:number)=>'17500000-0000-4000-8000-'+String(n).padStart(12,'0');
 const modes=['SALES_DISCOUNTS','SALES_EMPLOYEES','GOODS_PROFIT','GOODS_STOCK_VALUE','GOODS_STOCK_MOVEMENT','GOODS_STOCK_DETAIL'] as const;
 const at='2026-12-28T09:00:00Z';
@@ -20,25 +22,22 @@ test('175 Admin mode filters, snapshot and responsive navigation '+width,async({
  for(const mode of modes){
   await page.goto('/reports?report='+mode);
   await expect.poll(()=>seen.at(-1)?.report).toBe(mode);
-  const result=page.getByRole('region',{name:'Kết quả báo cáo'});
-  await expect(result.getByText('Mẫu 175',{exact:true})).toBeVisible();
-  const filters=page.getByRole('complementary',{name:'Kỳ báo cáo'});
-  if(!await filters.isVisible())await page.getByRole('button',{name:/bộ lọc/i}).first().click();
-  await expect(filters.getByLabel('Nội dung')).toHaveValue(mode);
-  await expect(filters.getByRole('combobox',{name:'Kỳ',exact:true})).toHaveValue('today');
+  const {panel,sheet,lines,send}=reportScreen(page);
+  await expect(lines.filter({hasText:'SKU-175'})).toBeVisible();
+  if(!await panel.isVisible())await page.getByRole('button',{name:'Bộ lọc',exact:true}).click();
+  await expect(panel.getByLabel('Mối quan tâm')).toHaveValue(mode);
+  await expect(dateBoxes(page,'Thời gian').first()).toContainText('Hôm nay');
   if(mode==='SALES_EMPLOYEES'){
-   await expect(filters.getByText('Người bán',{exact:true})).toBeVisible();
-   await expect(filters.getByRole('combobox',{name:'Phương thức bán',exact:true})).toHaveCount(0);
+   await expect(panel.getByRole('button',{name:/^Nhân viên /})).toBeVisible();
+   await expect(panel.getByRole('combobox',{name:'Phương thức bán hàng',exact:true})).toHaveCount(0);
   }else if(mode==='GOODS_PROFIT'){
-   await filters.getByLabel('Gộp theo').selectOption('GROUP');
-   await filters.getByLabel('Mã SKU (không bắt buộc)').fill('SKU-175');
-   await filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
-   await expect.poll(()=>seen.at(-1)).toMatchObject({report:mode,groupBy:'GROUP',sku:'SKU-175'});
+   await send(()=>panel.getByRole('checkbox',{name:'Gộp theo nhóm hàng'}).check());
+   expect(await send(()=>panel.getByRole('searchbox',{name:'Hàng hóa'}).fill('SKU-175'))).toMatchObject({report:mode,groupBy:'GROUP',sku:'SKU-175'});
   }else if(mode.startsWith('GOODS_STOCK_')){
-   await expect(filters.getByLabel('Gộp theo')).toHaveCount(0);
-   await expect(filters.getByText('Người bán',{exact:true})).toHaveCount(0);
-   if(mode==='GOODS_STOCK_VALUE')await expect(result.getByText('1.000,123456 ₫',{exact:true}).first()).toBeVisible();
-   else{await expect(result.getByRole('button',{name:'Top 10',exact:true})).toHaveCount(0);await expect(result.getByRole('button',{name:'Biểu đồ',exact:true})).toHaveCount(0);}
+   await expect(panel.locator('.report-merge')).toHaveCount(0);
+   await expect(panel.getByRole('button',{name:/^Nhân viên /})).toHaveCount(0);
+   if(mode==='GOODS_STOCK_VALUE')await expect(sheet.getByText('1.000,123456 ₫',{exact:true}).first()).toBeVisible();
+   if(mode==='GOODS_STOCK_DETAIL')await expect(panel.getByRole('button',{name:'Biểu đồ',exact:true})).toHaveCount(0);
   }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
  }

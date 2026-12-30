@@ -9,16 +9,18 @@ const row = { id: id(20), code: 'TH000020', invoiceId: id(1), invoiceCode: 'HD00
   paidRefundVnd: '0', sellerId: null, sellerName: 'Nguyễn Thị Lan', sourceKind: 'POS', createdByName: 'Lan', starred: false, note: null, metadataVersion: 1, createdBy: id(80), customerId: null,
   shipmentId: null, returnKind: 'CUSTOMER_RETURN', pendingRefund: true, exchangeId: id(23), exchangeInvoiceId: null, exchangeInvoiceCode: null, exchangeCreditVnd: '220000' };
 const invoice = { id: id(1), code: 'HD000001', status: 'COMPLETED', completedAt: at, totalVnd: '370000', customerCode: null, customerName: null, customerId: null, sellerId: null, sellerName: 'Nguyễn Thị Lan',
-  sourceKind: 'POS', createdByName: 'Lan', starred: false, note: null, goodsVnd: '370000', shippingVnd: '0', paidVnd: '370000', receivableVnd: '0', shipmentId: null, lines };
+  sourceKind: 'POS', createdByName: 'Lan', starred: false, note: null, goodsVnd: '370000', shippingVnd: '0', paidVnd: '370000', receivableVnd: '0', grossVnd: '370000', discountVnd: '0', paymentMethods: ['CASH'], returnCodes: [], shipmentId: null, lines };
 const shipment = { id: id(30), code: 'VD000030', invoiceId: id(1), invoiceCode: 'HD000001', state: 'DELIVERED', invoiceStatus: 'COMPLETED', createdAt: at, version: 1, sellerName: 'Nguyễn Thị Lan', sellerId: null,
   creatorName: 'Lan', recipient: 'Khách thử', phone: '0900000001', address: '1 Phố Thử', customerId: null, codVnd: '0', codRemainingVnd: '0', shippingVnd: '0', cancellable: false, lines, events: [], returnItems: [],
-  assignmentHistory: [], allowed: [], assignable: false, assigneeId: null, assigneeName: null, payments: [], expectedAt: null, codReceivedVnd: '0', carrierShortfallVnd: '0', carrierDebtVnd: '0' };
+  assignmentHistory: [], allowed: [], assignable: false, assigneeId: null, assigneeName: null, payments: [], expectedAt: null, totalVnd: '370000', codReceivedVnd: '0', carrierShortfallVnd: '0', carrierDebtVnd: '0' };
 
 async function open(page: Page, path: string) {
   const replies: Record<string, unknown> = {
     session: { id: id(99), role: 'ADMIN', displayName: 'Kiểm thử', permissions: [], enabledModules: ['goods', 'stocktake', 'sales', 'reports'], cashbookWorkspace: true }, sellers: [],
     'sales-returns': { items: [row], total: 1, page: 1, pageSize: 20 }, 'sales-returns/filter-options': { creators: [] }, ['sales-returns/' + row.id]: { ...row, reason: 'Đổi loại', hasPosting: true, refundRemainingVnd: '150000', lines, payments: [] },
     'sales-list-preferences/RETURN': columns(['code', 'sellerName', 'returnValueVnd', 'status']), 'sales-list-preferences/INVOICE': columns(['code', 'sellerName', 'totalVnd']),
+    'settings/delivery': { defaultDelivery: false, version: 1 }, 'pos/options': { warehouses: [{ id: id(9), name: 'Kho' }], banks: [], priceLists: [] }, 'pos/items': { items: [], total: 0, page: 1, pageSize: 30 },
+    'sales-returns/exchange-source': { warehouseId: id(9), invoiceCode: invoice.code, lines: [{ invoiceLineId: id(60), sku: 'SP1', name: lines[0]!.name, unitName: 'Chai', quantitySold: 2, quantityRemaining: 2, unitPriceVnd: '185000', netVnd: '370000' }] },
     'sales-returns/exchange-options': { warehouses: [], banks: [], priceLists: [], funds: [{ id: id(8), kind: 'CASH', name: 'Quỹ cửa hàng' }] },
     invoices: { items: [invoice], total: 1, page: 1, pageSize: 20 }, 'invoices/filter-options': { creators: [], priceLists: [] }, ['invoices/' + invoice.id]: invoice,
     shipments: { items: [shipment], total: 1, page: 1, pageSize: 20 }, ['shipments/' + shipment.id]: shipment,
@@ -40,29 +42,32 @@ test('Phiếu đổi chờ hoàn tiền: nhãn cảnh báo và số tiền còn 
   await expect(detail.getByText(/Còn phải hoàn/)).toContainText('150.000');
 });
 
-test('Form trả hàng thay vùng danh sách, quay lại vẫn giữ nội dung đang nhập', async ({ page }) => {
+test('Trả hàng: chọn hóa đơn bằng Tìm kiếm, đóng hộp quay về đúng nút, đóng tab thì hỏi trước', async ({ page }) => {
   await open(page, '/orders/sales-returns');
-  const list = page.getByRole('region', { name: 'Danh sách phiếu trả' });
-  await page.getByRole('button', { name: 'Lập phiếu trả' }).click();
-  await expect(list).toHaveCount(0);
-  await expect(page.getByLabel('Mã hóa đơn gốc', { exact: true })).toBeFocused();
-  await page.getByLabel('Mã hóa đơn gốc', { exact: true }).fill('HD00');
-  await page.getByRole('button', { name: 'Quay lại' }).click();
-  await expect(list).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lập phiếu trả' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.getByLabel('Mã hóa đơn gốc', { exact: true })).toHaveValue('HD00');
+  const create = page.getByRole('link', { name: 'Trả hàng', exact: true }).and(page.locator('.work-create')), picker = page.getByRole('dialog', { name: 'Chọn hóa đơn trả hàng' });
+  await create.click();
+  await picker.getByLabel('Theo mã hóa đơn').fill('HD00');
+  const asked = page.waitForRequest(request => new URL(request.url()).searchParams.get('code') === 'HD00');
+  await picker.getByRole('button', { name: 'Tìm kiếm' }).click();
+  await asked;
+  await picker.getByRole('button', { name: 'Chọn HD000001' }).click();
+  await page.getByLabel('Số lượng trả SP1').fill('1');
+  await page.getByRole('button', { name: 'Đóng trả hàng 1' }).click();
+  const ask = page.getByRole('alertdialog');
+  await ask.getByRole('button', { name: 'Bỏ qua' }).click();
+  await expect(page.getByLabel('Số lượng trả SP1')).toHaveValue('1');
 });
 
-for (const width of [390, 768, 1440]) test(`Trả nhanh và Đổi hàng không trôi ngang ở ${width}px`, async ({ page }) => {
+for (const width of [390, 768, 1440]) test(`Trả nhanh, trả hàng và đổi hàng không trôi ngang ở ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 844 });
-  await open(page, '/orders/sales-returns');
-  for (const name of ['Trả nhanh', 'Đổi hàng (F7)', 'Lập phiếu trả']) {
-    await page.getByRole('button', { name, exact: true }).click();
-    const wide = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('.receipt-entry-lines, .receipt-entry-lines .work-scroll')].filter(node => node.scrollWidth > node.clientWidth + 1).length);
-    expect(wide, name).toBe(0);
-    await page.getByRole('button', { name: 'Quay lại' }).click();
-  }
+  const wide = () => page.evaluate(() => [document.documentElement, ...document.querySelectorAll('.pos-lines, .pos-pay, .pos-list')].filter(node => node.scrollWidth > node.clientWidth + 1).length);
+  await open(page, '/orders/pos?return=quick');
+  await expect(page.getByRole('searchbox', { name: 'Tìm hàng trả (F3)' })).toBeVisible();
+  expect(await wide(), 'Trả nhanh').toBe(0);
+  await page.goto('/orders/pos?return=' + invoice.id + '&kind=POS');
+  await page.getByLabel('Số lượng trả SP1').fill('1');
+  await expect(page.getByRole('searchbox', { name: 'Tìm hàng đổi (F7)' })).toBeVisible();
+  expect(await wide(), 'Trả hàng').toBe(0);
 });
 
 test('Hóa đơn trên điện thoại: dòng hàng thành thẻ, người bán nằm trong khối thông tin', async ({ page }) => {
@@ -72,19 +77,24 @@ test('Hóa đơn trên điện thoại: dòng hàng thành thẻ, người bán 
   const detail = page.getByRole('region', { name: 'Chi tiết hóa đơn' }), goods = detail.getByRole('region', { name: 'Dòng hàng' });
   await expect(goods.locator('td[data-label="Thành tiền"]')).toBeVisible();
   expect(await goods.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
-  await expect(detail.locator('.work-facts .seller-edit')).toContainText('Nguyễn Thị Lan');
+  await expect(detail.locator('dl').getByText('Người bán', { exact: false }).first().locator('..')).toContainText('Nguyễn Thị Lan');
   await detail.getByText('Sửa người bán', { exact: true }).click();
   await expect(detail.getByLabel('Lý do sửa người bán')).toBeVisible();
 });
 
 test('Vận đơn: kỳ mặc định không tính là bộ lọc, trạng thái là nhãn cạnh mã', async ({ page }) => {
   await open(page, '/orders/shipments');
+  await page.setViewportSize({ width: 1024, height: 800 });
   const filter = page.getByRole('button', { name: /^Bộ lọc/ });
   await expect(filter).toHaveText('Bộ lọc');
-  await page.getByLabel('Từ ngày').fill('2026-01-01');
+  await expect(page.getByRole('button', { name: 'VD000030', exact: true })).toBeVisible();
+  const cod = page.getByRole('group', { name: 'Thu hộ tiền (COD)' });
+  if (!await cod.isVisible()) await filter.click();
+  await cod.getByRole('button', { name: 'Có', exact: true }).click();
   await expect(filter).toContainText('1');
+  await cod.getByRole('button', { name: 'Tất cả' }).click();
   await page.getByRole('button', { name: 'VD000030', exact: true }).click();
   const head = page.locator('.work-detail-head');
-  await expect(head.getByRole('heading', { name: 'Vận đơn VD000030' })).toBeVisible();
+  await expect(head).toContainText('VD000030');
   await expect(head.locator('.work-badge')).toHaveText('Giao thành công');
 });

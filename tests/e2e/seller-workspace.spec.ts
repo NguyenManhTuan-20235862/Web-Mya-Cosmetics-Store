@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {expect,test} from '@playwright/test';
+import {addItem} from '../ui/pos-cart.js';
 
 test('seller snapshots and Admin correction are visible and filtered by ID',async({page,baseURL})=>{
  const session=process.env.MYA_BOOKING_E2E_SESSION;
@@ -15,11 +16,10 @@ test('seller snapshots and Admin correction are visible and filtered by ID',asyn
  const second=await next.json();
  await page.goto('/orders/pos');
  await page.getByRole('combobox',{name:'Người bán',exact:true}).selectOption(sellerId);
- await page.getByLabel('Hàng hóa (F3)').fill('INVOICE-E2E');
- await page.getByRole('button',{name:/INVOICE-E2E.*Son Đỏ/}).click();
+ await addItem(page,'INVOICE-E2E',/INVOICE-E2E.*Son Đỏ/);
  await page.getByLabel('Tiền mặt khách đưa').fill('10000');
  await page.getByLabel('Xác nhận khoản tiền đã nhận').check();
- await page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();
+ await page.getByRole('button',{name:'Thanh toán',exact:true}).click();
  const status=page.getByRole('status').filter({hasText:'Đã lưu HD'});
  await expect(status).toBeVisible();
  const code=(await status.textContent())?.match(/HD[\w-]+/)?.[0];
@@ -38,7 +38,9 @@ test('seller snapshots and Admin correction are visible and filtered by ID',asyn
  await detail.getByText('Sửa người bán',{exact:true}).click();
  await detail.getByRole('combobox',{name:'Người bán',exact:true}).selectOption(second.id);
  await detail.getByLabel('Lý do sửa người bán').fill('Hiệu chỉnh fixture');
- await detail.getByRole('button',{name:'Lưu người bán'}).click();
+ // Chờ máy chủ ghi xong: tên mới cũng nằm trong danh sách chọn nên chữ trên màn chưa đủ chắc.
+ const [changed]=await Promise.all([page.waitForResponse(r=>r.request().method()!=='GET'&&r.url().includes('/api/v1/invoices/')),detail.getByRole('button',{name:'Lưu người bán'}).click()]);
+ expect(changed.ok(),await changed.text()).toBe(true);
  await expect(detail.locator('.seller-edit')).toContainText(name+' mới');
  const saved=await page.request.get('/api/v1/invoices/'+list.items[0].id);
  expect(await saved.json()).toMatchObject({sellerId:second.id,sellerName:name+' mới'});

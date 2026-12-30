@@ -6,6 +6,7 @@ import {DiscardNotice,useDraftDismiss} from '../attributes/catalog-form.js';
 import {photoIssue} from '../customers/CustomerPhoto.js';
 import {employeeData} from './EmployeeDirectory.js';
 import { askConfirm } from '../../app/confirm.js';
+import { returnFocus } from '../../app/return-focus.js';
 
 type Row=components['schemas']['EmployeeDetail'];
 const avatar='/api/v1/employees/{id}/avatar';
@@ -77,13 +78,13 @@ export function EmployeeEditor({row,close,saved}:{row:Row|null;close:()=>void;sa
   }
   const image=photo?photo.url:row?.hasAvatar?avatarUrl(row):undefined;
   return <Dialog.Root open onOpenChange={open=>{if(!open)cancel();}}>
-    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content supplier-editor customer-editor customer-editor-full" aria-describedby={undefined} onInteractOutside={e=>e.preventDefault()}>
+    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content {...returnFocus} className="dialog-content supplier-editor customer-editor customer-editor-full" aria-describedby={undefined} onInteractOutside={e=>e.preventDefault()}>
       <Dialog.Title>{row?'Sửa nhân viên':'Tạo nhân viên'}</Dialog.Title>
       <form id={formId} className="customer-form" onSubmit={submit}>
       <fieldset disabled={pending||uncertain||!!stored} className="customer-form-body">
         <div className="customer-form-main">
           <div className="customer-form-grid">
-            <label className="field">Họ tên<input autoFocus value={form.displayName} placeholder="Bắt buộc" onChange={e=>change('displayName',e.target.value)} required maxLength={100} /></label>
+            <label className="field">Họ tên<input data-autofocus value={form.displayName} placeholder="Bắt buộc" onChange={e=>change('displayName',e.target.value)} required maxLength={100} /></label>
             <label className="field">Mã nhân viên<input value={form.code} onChange={e=>change('code',e.target.value)} placeholder="Để trống để tự sinh mã" maxLength={64} /></label>
             <label className="field">Điện thoại<input type="tel" value={form.phone} onChange={e=>change('phone',e.target.value)} maxLength={20} /></label>
             <label className="field">Email<input type="email" placeholder="email@gmail.com" value={form.email} onChange={e=>change('email',e.target.value)} maxLength={254} /></label>

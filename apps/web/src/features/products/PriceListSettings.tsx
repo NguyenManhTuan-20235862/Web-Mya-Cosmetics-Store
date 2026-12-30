@@ -207,7 +207,10 @@ export function PriceListSettings() {
               <button type="button" className="button secondary" onClick={() => setBrowsing(only.id)}>Chọn từng mặt hàng</button>
               <button type="button" className="button" onClick={event => addAll(only, event.currentTarget, '')}>Thêm tất cả hàng hóa</button></div></>}
         </div> : result.isPending || lists.isPending || only && members.isPending ? <p role="status" className="work-state">Đang tải danh sách giá…</p>
-          : result.error ? <WorkRetry onRetry={() => void result.refetch()}>{result.error.message}</WorkRetry> : <>
+          : !result.data ? <WorkRetry onRetry={() => void result.refetch()}>{result.error.message}</WorkRetry> : <>
+            {/* Tải lại lỗi thì vẫn giữ bảng, để không mất giá đang gõ dở ở các dòng. */}
+            {result.error && <div className="work-notice" data-tone="error"><p role="alert">{result.error.message}</p>
+              <button type="button" className="button secondary" disabled={result.isFetching} onClick={() => void result.refetch()}>Tải lại danh sách giá</button></div>}
             <div className="work-scroll price-scroll" role="region" aria-label="Bảng danh sách giá" tabIndex={0}>
               {!result.data.rows.length ? <div className="work-state"><p>Không tìm thấy hàng phù hợp.</p>
                 {(q || filterCount > 0) && <button type="button" className="button secondary" onClick={() => { setSearch(''); setQ(''); clearFilters(); }}>Xem tất cả hàng</button>}</div>

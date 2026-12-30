@@ -167,6 +167,8 @@ type Access=Record<'admin'|'canCreate'|'canPrint'|'canSell'|'canViewCustomers'|'
 
 function ReturnDocument({doc,...can}:{doc:ReturnDetail}&Access) {
   const [tab,setTab]=useState<'info'|'money'>('info');
+  // Hoàn đủ rồi vẫn giữ khung hoàn tiền tới khi đóng phiếu, để thấy mã phiếu chi vừa ghi.
+  const [refunding]=useState(doc.pendingRefund);
   return <>
     <div className="work-tabs invoice-tabs">
       <button type="button" aria-pressed={tab==='info'} onClick={()=>setTab('info')}>Thông tin</button>
@@ -197,7 +199,7 @@ function ReturnDocument({doc,...can}:{doc:ReturnDetail}&Access) {
         <tbody>{doc.payments.map(p=><tr key={p.id}><td className="work-code">{p.code}</td><td className="work-code">{stamp.format(new Date(p.postedAt))}</td>
           <td>{paymentMethods[p.method]}</td><td className="numeric">{formatVnd(p.amountVnd)}</td></tr>)}</tbody></table></div>
         :<p className="work-hint">Chưa có phiếu chi hoàn tiền.</p>}
-      {doc.pendingRefund&&(doc.exchangeId?<ExchangeRefundEditor key={doc.exchangeId} id={doc.exchangeId} amountVnd={doc.refundRemainingVnd}/>
+      {(refunding||doc.pendingRefund)&&(doc.exchangeId?<ExchangeRefundEditor key={doc.exchangeId} id={doc.exchangeId} amountVnd={doc.refundRemainingVnd}/>
         :doc.sourceKind==='DELIVERY'?<DeliveryRefund id={doc.id}/>:doc.hasPosting&&<SalesRefund id={doc.id}/>)}
     </div>}
   </>;

@@ -5,7 +5,7 @@ const sku={id:id(1),sku:'LED168',name:'Hàng giao mẫu',onHand:10,baseUnit:{id:
 const shipment={id:id(2),invoiceId:id(3),code:'VD000168',invoiceCode:'HD000168',state:'RETURNED',invoiceStatus:'FAILED_DELIVERY',createdAt:at,version:7};
 const detail={...shipment,recipient:'Người nhận mẫu',phone:'0900000000',address:'Địa chỉ mẫu',customerName:'Khách mẫu',warehouseId:id(80),expectedAt:null,
   totalVnd:'30000',shippingVnd:'0',codVnd:'0',codReceivedVnd:'0',codRemainingVnd:'0',carrierShortfallVnd:'0',cancellable:false,allowed:[],
-  lines:[{id:id(4),sku:sku.sku,name:sku.name,unitName:'Hộp',quantity:1}],events:[],assignmentHistory:[],returnItems:[],payments:[]};
+  lines:[{id:id(4),sku:sku.sku,name:sku.name,unitName:'Hộp',quantity:1,unitPriceVnd:'30000',netVnd:'30000'}],events:[],assignmentHistory:[],returnItems:[],payments:[]};
 const source={id:shipment.id,code:shipment.code};
 async function mock(page:Page,allowed:boolean){
   const permissions=['product.view','product.ledger.view',...(allowed?['product.saleprice.view','customer.view','customer.sensitive.view','finance.revenue.view','invoice.view','shipment.view']:[])];
@@ -58,7 +58,7 @@ for(const width of [390,768,1440]){
     const ledger=page.getByRole('dialog',{name:'Thẻ kho',exact:true});
     for(const kind of ['Lấy hàng giao','Chuyển hoàn']){
       const row=ledger.getByRole('row').filter({hasText:kind});
-      await expect(row.getByRole('cell').nth(1)).toHaveText('—');
+      await expect(row.getByRole('cell').nth(0)).toHaveText('—');
       await expect(row.getByRole('link')).toHaveCount(0);
     }
     await expect(ledger).not.toContainText(shipment.code);expect(reads).toEqual([]);

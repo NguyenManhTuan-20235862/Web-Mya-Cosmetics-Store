@@ -61,19 +61,17 @@ test('staff combines HH07 and direct-sale filters, restores URL and cannot reque
   const filters = await openFilters(page, 390);
   await expect(filters.getByRole('combobox', { name: 'Trạng thái hàng hóa' })).toHaveCount(0);
   await expect(filters.getByRole('combobox', { name: 'Đơn vị tính' })).toHaveCount(0);
-  const directSale = filters.getByRole('combobox', { name: 'Bán trực tiếp' });
-  await expect(directSale).toHaveValue('');
-  await directSale.focus();
-  await expect(directSale).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-  await expect(directSale).toHaveValue('yes');
+  const directSale = filters.getByRole('group', { name: 'Bán trực tiếp' }).getByRole('radio');
+  await expect(directSale.nth(0)).toBeChecked();
+  await directSale.nth(0).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(directSale.nth(1)).toBeChecked();
   await expect.poll(() => requests.at(-1)?.get('directSale')).toBe('yes');
   expect(requests.at(-1)?.has('businessStatus')).toBe(false);
   expect(requests.at(-1)?.has('unitStatus')).toBe(false);
 
-  const category = filters.locator('details').filter({ has: page.locator('summary', { hasText: 'Nhóm hàng' }) });
-  await category.locator('summary').press('Enter');
+  const category = page.getByRole('dialog', { name: 'Nhóm hàng', exact: true });
+  await filters.getByRole('button', { name: /^Nhóm hàng/ }).press('Enter');
   await category.getByLabel('Son (1)').check();
   await category.getByRole('button', { name: 'Áp dụng' }).press('Enter');
   await expect.poll(() => requests.at(-1)?.getAll('categoryId')).toEqual([categoryId]);
@@ -123,7 +121,7 @@ test('Admin can select business status and combines it with direct-sale filterin
 
   await status.selectOption('active');
   await expect.poll(() => requests.at(-1)?.get('businessStatus')).toBe('active');
-  await expect(page.getByText('Không có hàng hóa phù hợp.')).toBeVisible();
+  await expect(page.getByText('Không tìm thấy hàng phù hợp.')).toBeVisible();
   await expect.poll(() => new URL(page.url()).searchParams.get('page')).toBeNull();
 
   await status.selectOption('inactive');
@@ -132,20 +130,22 @@ test('Admin can select business status and combines it with direct-sale filterin
   await page.getByRole('button', { name: 'Son ngừng kinh doanh' }).click();
   const details = page.getByRole('region', { name: 'Chi tiết SKU-STOP' });
   await expect(details).toBeVisible();
-  await expect(details.getByRole('button', { name: 'Sửa', exact: true })).toHaveCount(0);
+  await expect(details.getByRole('button', { name: 'Chỉnh sửa', exact: true })).toHaveCount(0);
+  await details.getByRole('button', { name: 'Thao tác khác' }).click();
   await expect(details.getByRole('button', { name: 'Ngừng kinh doanh', exact: true })).toHaveCount(0);
   await expect(details.getByRole('button', { name: 'Kinh doanh trở lại', exact: true })).toBeEnabled();
+  await page.keyboard.press('Escape');
   await expect(details.getByRole('button', { name: 'Xóa SKU', exact: true })).toBeDisabled();
   await expect(details.getByText('Tồn kho khác 0.')).toBeVisible();
   await details.getByRole('tab', { name: 'Mô tả, ghi chú' }).click();
   await expect(details.getByText('Ghi chú chỉ đọc của SKU ngừng.')).toBeVisible();
-  await expect(details.getByRole('button', { name: 'Sửa mô tả, ghi chú' })).toHaveCount(0);
+  await expect(details.getByRole('button', { name: 'Chỉnh sửa mô tả, ghi chú' })).toHaveCount(0);
 
-  await filters.getByRole('combobox', { name: 'Bán trực tiếp' }).selectOption('no');
+  await filters.getByRole('group', { name: 'Bán trực tiếp' }).getByRole('radio', { name: 'Không' }).click();
   await expect.poll(() => requests.at(-1)?.get('businessStatus')).toBe('inactive');
   await expect.poll(() => requests.at(-1)?.get('directSale')).toBe('no');
   expect(requests.at(-1)?.get('unitStatus')).toBe('unassigned');
-  await expect(page.getByText('Không có hàng hóa phù hợp.')).toBeVisible();
+  await expect(page.getByText('Không tìm thấy hàng phù hợp.')).toBeVisible();
 });
 
 test('keeps preview-only filter examples disconnected from live catalog filters', async ({ page }) => {

@@ -1,4 +1,5 @@
 import {expect,test} from '@playwright/test';
+import {addItem} from '../ui/pos-cart.js';
 
 const session=process.env.MYA_INVOICE_E2E_SESSION;
 test.skip(!session,'Requires isolated invoice POS fixture');
@@ -7,21 +8,20 @@ test('sells at the counter and prints both layouts from the saved invoice',async
   await context.addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
   await page.goto('/orders/invoices');
   await expect(page.getByRole('heading',{name:'Hóa đơn',exact:true})).toBeVisible();
-  await page.getByRole('link',{name:'Bán hàng POS'}).click();
+  await page.getByRole('link',{name:'Hóa đơn',exact:true}).and(page.locator('.work-create')).click();
   await expect(page.getByLabel('Hàng hóa (F3)')).toBeEnabled();
   await page.keyboard.press('F3');
   await expect(page.getByLabel('Hàng hóa (F3)')).toBeFocused();
-  await page.getByLabel('Hàng hóa (F3)').fill('son do');
-  await page.getByRole('button',{name:/INVOICE-E2E.*Son Đỏ/}).click();
+  await addItem(page,'son do',/INVOICE-E2E.*Son Đỏ/);
   await page.getByLabel('Tiền mặt khách đưa').fill('20000');
-  await expect(page.getByText(/Tiền thối: 10\.000\s*₫/u)).toBeVisible();
+  await expect(page.locator('.pos-change')).toContainText(/Tiền thừa trả khách\s*10\.000\s*₫/u);
   await page.getByLabel('Xác nhận khoản tiền đã nhận').check();
-  await page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();
+  await page.getByRole('button',{name:'Thanh toán',exact:true}).click();
   const receipt=page.getByRole('status').filter({hasText:'Đã lưu'});
   await expect(receipt).toContainText('Đã lưu HD');
   const code=(await receipt.textContent())?.match(/HD[\w-]+/)?.[0];
   expect(code).toBeTruthy();
-  await page.getByRole('link',{name:'Hóa đơn',exact:true}).click();
+  await page.goto('/orders/invoices');
   await page.getByLabel('Mã hóa đơn').fill(code!);
   await page.getByRole('button',{name:code!,exact:true}).click();
   await expect(page.getByRole('region',{name:'Chi tiết hóa đơn'})).toContainText('Son Đỏ');

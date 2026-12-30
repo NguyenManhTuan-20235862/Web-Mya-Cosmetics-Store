@@ -47,7 +47,7 @@ const defs:WorkColumnMap<Voucher>={
   sourceCode:{label:'Mã chứng từ gốc',kind:'code',cell:row=>row.sourceCode??'—'},
   note:{label:'Ghi chú',kind:'text',cell:row=>row.note||'—'},
   creatorName:{label:'Người tạo',cell:row=>row.creatorName??'—'},
-  cancelled:{label:'Trạng thái',cell:row=><span><span className="work-badge" data-tone={statusOf(row).tone}>{statusOf(row).label}</span></span>},
+  cancelled:{label:'Trạng thái',cell:row=><span className="work-badge" data-tone={statusOf(row).tone}>{statusOf(row).label}</span>},
   amountVnd:{label:'Giá trị',kind:'numeric',cell:row=><span className="cash-amount" data-income={BigInt(row.amountVnd)>0n||undefined}>{formatVnd(row.amountVnd)}</span>},
 };
 const titles={CASH:'Sổ quỹ tiền mặt',BANK:'Sổ quỹ ngân hàng',ALL:'Tổng quỹ'} as const;
@@ -137,9 +137,9 @@ export function CashbookDirectory() {
         <Link className="button secondary list-toolbar-icon-button" to="/settings/cashbook" aria-label="Thiết lập Sổ quỹ" title="Thiết lập Sổ quỹ"><ListToolbarIcon name="settings"/></Link>
       </div>
     </header>
-    {list.data&&!known.some(f=>f.active)&&<p className="cash-report">Chưa có quỹ đang hoạt động. <Link className="text-link" to="/settings/cashbook">Thiết lập quỹ</Link> trước khi ghi phiếu.</p>}
+    {list.data&&!known.some(f=>f.active)&&<p className="cash-report"><span>Chưa có quỹ đang hoạt động. <Link className="text-link" to="/settings/cashbook">Thiết lập quỹ</Link> trước khi ghi phiếu.</span></p>}
     {categories.error&&<p className="cash-report" role="alert">{categories.error.message} <button type="button" className="text-link" onClick={()=>void categories.refetch()}>Tải lại</button></p>}
-    {form.notice}{form.dialog}{reconciliation.result}
+    {form.notice}{form.dialog}
     {id&&!list.isPending&&!items.some(row=>row.id===id)&&<div className="work-external">{view}</div>}
     <div className="work-body">
       <aside className="work-filter" id={panel} hidden={!open} aria-label="Bộ lọc sổ quỹ">
@@ -174,6 +174,7 @@ export function CashbookDirectory() {
               <div data-tone="in"><dt>Tổng thu</dt><dd>{formatVnd(totals!.receivedVnd)}</dd></div>
               <div data-tone="out"><dt>Tổng chi</dt><dd>{formatVnd(outflow(totals!.paidVnd))}</dd></div>
               <div data-main title="Số theo sổ, không phải số dư xác minh tại ngân hàng"><dt>Tồn quỹ theo sổ</dt><dd>{formatVnd(totals!.balanceVnd)}</dd></div></dl></div>
+          {reconciliation.result}
           <WorkListNotices list={table} itemLabel="phiếu"/>
           {query.note&&<div className="work-notice"><span>Đang tìm trong ghi chú: {query.note}</span><button type="button" className="button secondary" onClick={()=>change({note:''})}>Bỏ tìm nâng cao</button></div>}
           {list.isPlaceholderData?<p className="work-state" role="status">Đang tải phiếu…</p>:<>

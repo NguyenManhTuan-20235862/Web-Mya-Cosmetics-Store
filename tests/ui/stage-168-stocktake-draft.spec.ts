@@ -19,24 +19,21 @@ for(const width of [390,768,1440])test('168.3 group lookup, recent counts, provi
   for(const role of ['ADMIN','STAFF']){
     admin=role==='ADMIN';
     await page.goto('/inventory/stocktakes?new=1');
-    const group=page.getByLabel('Nhóm hàng tìm SKU',{exact:true});
-    await expect(group).toBeEnabled();
-    await group.selectOption(parent);
-    await page.getByRole('button',{name:'Tìm SKU',exact:true}).click();
+    await page.getByRole('button',{name:'Chọn nhóm hàng'}).click();
+    const picker=page.getByRole('dialog',{name:'Chọn nhóm hàng'});
+    await picker.getByRole('radio',{name:'Nhóm gốc',exact:true}).check();
+    await picker.getByRole('button',{name:'Xong'}).click();
     await expect.poll(()=>searches.at(-1)?.get('categoryId')).toBe(parent);
     const results=page.getByRole('list',{name:'Kết quả tìm SKU'});
     await expect(results.getByRole('button',{name:/ST168-01/u})).toBeVisible();
-    if(admin)await expect(results.getByText(/Giá bán: 150.000/u)).toBeVisible();
-    else await expect(results.getByText(/Giá bán:/u)).toHaveCount(0);
+    if(admin)await expect(results.getByText(/Giá: 150.000/u)).toBeVisible();
+    else await expect(results.getByText(/Giá:/u)).toHaveCount(0);
     await results.getByRole('button',{name:/ST168-01/u}).click();
     await page.getByRole('spinbutton',{name:'Thực tế ST168-01'}).fill('12');
-    const recent=page.locator('details').filter({has:page.locator('summary').filter({hasText:'Kiểm gần đây'})});
-    await expect(recent.getByText(/ST168-01.*12/u)).toBeVisible();
-    await recent.locator('summary').click();await expect(recent.getByText(/ST168-01.*12/u)).toBeHidden();
-    await recent.locator('summary').click();await expect(recent.getByText(/ST168-01.*12/u)).toBeVisible();
+    await expect(page.getByRole('region',{name:'Kiểm gần đây'}).getByText('Hàng thử (12)')).toBeVisible();
     if(admin)await expect(page.locator('dl.work-totals div').filter({has:page.getByText('Giá trị lệch tạm tính',{exact:true})}).locator('dd')).toContainText('200.001');
     else await expect(page.getByText('Giá trị lệch tạm tính',{exact:true})).toHaveCount(0);
-    await page.getByRole('button',{name:'Tìm SKU',exact:true}).click();
+    await page.getByRole('searchbox',{name:'Tìm theo mã, tên hoặc mã vạch'}).click();
     await results.getByRole('button',{name:/ST168-02/u}).click();
     await page.getByRole('spinbutton',{name:'Thực tế ST168-02'}).fill('1');
     if(admin){
@@ -44,8 +41,8 @@ for(const width of [390,768,1440])test('168.3 group lookup, recent counts, provi
       await expect(page.locator('dl.work-totals div').filter({has:page.getByText('Giá trị lệch tạm tính',{exact:true})}).locator('dd')).toHaveText('—');
     }else await expect(page.getByText(/Chưa có giá vốn/u)).toHaveCount(0);
     expect(await page.locator('html').evaluate(el=>el.scrollWidth)).toBe(width);
-    page.once('dialog',dialog=>dialog.accept());
     await page.getByRole('link',{name:'Quay lại'}).click();
+    await page.getByRole('alertdialog').getByRole('button',{name:'Rời trang'}).click();
   }
 });
 
@@ -61,8 +58,10 @@ test('168 review: large groups load further pages and moved stock is not reporte
     return route.fulfill({json:Array.from({length:first?30:15},(_,i)=>row(i+(first?0:30)))});
   });
   await page.goto('/inventory/stocktakes?new=1');
-  await page.getByLabel('Nhóm hàng tìm SKU',{exact:true}).selectOption(parent);
-  await page.getByRole('button',{name:'Tìm SKU',exact:true}).click();
+  await page.getByRole('button',{name:'Chọn nhóm hàng'}).click();
+  const picker=page.getByRole('dialog',{name:'Chọn nhóm hàng'});
+  await picker.getByRole('radio',{name:'Nhóm lớn',exact:true}).check();
+  await picker.getByRole('button',{name:'Xong'}).click();
   const results=page.getByRole('list',{name:'Kết quả tìm SKU'});
   await expect(results.getByRole('listitem')).toHaveCount(30);
   await page.getByRole('button',{name:/^Xem thêm/u}).click();

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addItem } from './pos-cart.js';
 
 const at = '2026-12-20T03:00:00Z';
 const uuid = (n: number) => '10000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -80,7 +81,7 @@ test('Sửa ô địa chỉ thì bỏ mã khu vực; sửa tên hoặc số thì
   await submit(page).click();
   await expect(page.getByText(/VD000001/)).toBeVisible();
   expect(sent[0]).toMatchObject({ recipient: 'Chị Lan', provinceCode: '01', wardCode: '00004' });
-  await page.getByRole('button', { name: /^M1/ }).click();
+  await addItem(page, 'Son', /^M1/);
   await pick('KH1');
   await fields(page, 'Cô Nhận 1', '0900000001', text(1));
   await page.getByLabel('Địa chỉ giao').fill('99 Đường Khác');
@@ -98,6 +99,7 @@ test('Đổi khách thay cả ba ô, bỏ chọn khách thì xóa, không giữ 
   await pick('KH1');
   await page.getByLabel('Người nhận').fill('Tên gõ tay');
   await consent(page).check();
+  await page.getByRole('button', { name: 'Bỏ chọn khách' }).click();
   await pick('KH2');
   await fields(page, 'Bình', '0922222222', '');
   await expect(consent(page)).not.toBeChecked();
@@ -105,6 +107,7 @@ test('Đổi khách thay cả ba ô, bỏ chọn khách thì xóa, không giữ 
   await expect(saved).toHaveValue('');
   await saved.selectOption(uuid(6));
   await fields(page, 'Cô Nhận 6', '0900000006', text(6));
+  await page.getByRole('button', { name: 'Bỏ chọn khách' }).click();
   await pick('KH3');
   await fields(page, 'Chi', '0933333333', '');
   await expect(saved).toHaveCount(0);
@@ -156,9 +159,10 @@ async function booking(page: Page, shippingAddress?: object) {
   await context.reply('bookings', { cashWarehouses: [{ id: uuid(80), name: 'Kho mẫu' }], items: [{ id: uuid(70), code: 'DH000001', originOrderCode: null, status: 'OPEN', version: 3,
     customer: { id: customerId('KH1'), code: 'KH1', name: 'An', primaryPhone: '0911111111', ...(shippingAddress && { shippingAddress }) }, canConvert: false, canConvertDelivery: true, hasDeposit: false,
     lines: [{ productId: uuid(81), unitId: uuid(82), sku: 'M1', name: 'Son', unit: 'Hộp', quantity: 1, quantityBase: 1, unitPriceVnd: '30000', netVnd: '30000' }] }] });
+  await context.reply('settings/delivery', { defaultDelivery: false, version: 1 });
+  await context.reply('pos/options', { warehouses: [{ id: uuid(80), name: 'Kho' }], priceLists: [], banks: [] });
   await context.reply('bookings/' + uuid(70) + '/deposits', { version: 3, canPost: false, availableVnd: '0', receipts: [], funds: [] });
-  await page.goto('/orders/bookings');
-  await page.getByText('Lập hóa đơn giao hàng từ phiếu đặt', { exact: true }).click();
+  await page.goto('/orders/pos?booking=' + uuid(70));
   return context;
 }
 const onBooking = { id: uuid(2), label: 'Cơ quan', recipient: 'Người trên phiếu', phone: '0944444444', addressLine: '2 Đường Mẫu', ward: 'Phường Mẫu', province: 'Tỉnh Mẫu' };

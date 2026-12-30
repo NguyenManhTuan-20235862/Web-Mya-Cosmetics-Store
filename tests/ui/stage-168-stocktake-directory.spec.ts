@@ -1,4 +1,5 @@
 import { expect,test } from '@playwright/test';
+import { pickDatePreset, pickDateRange } from './filter-date.js';
 import { readFile } from 'node:fs/promises';
 const path='/inventory/stocktakes',one='10000000-0000-4000-8000-000000000001',two='10000000-0000-4000-8000-000000000002';
 const time='2026-12-17T11:00:00.000Z';
@@ -44,16 +45,16 @@ for(const width of [390,768,1440])test('168.2 stocktake selection, export, navig
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Tải file'}).click()]);
   expect(exports).toEqual([{format:'csv',scope:'selected',ids:[one,two]}]);
   expect(await readFile(await download.path(),'utf8')).toContain('KK000002');
-  await page.getByRole('link',{name:'Lập phiếu kiểm kho'}).click();
-  await expect(page.getByRole('heading',{name:'Lập phiếu kiểm kho'})).toBeVisible();
+  await page.getByRole('link',{name:'Kiểm kho',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Kiểm kho',exact:true})).toBeVisible();
   await page.getByRole('link',{name:'Quay lại'}).click();
   await expect(page.getByRole('link',{name:'KK000002'})).toBeVisible();
   await expect(page).toHaveURL(/q=KK.*page=2/u);
-  await page.getByRole('button',{name:'Thiết lập cột'}).click();
-  await page.getByRole('checkbox',{name:'Mã phiếu',exact:true}).uncheck();
+  await page.getByRole('button',{name:'Cấu hình cột'}).click();
+  await page.getByRole('checkbox',{name:'Mã kiểm kho',exact:true}).uncheck();
   await expect(page.getByRole('checkbox',{name:'Trạng thái',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'Lưu cột'}).click();
-  await expect(page.getByRole('columnheader',{name:'Mã phiếu'})).toHaveCount(0);
+  await expect(page.getByRole('columnheader',{name:'Mã kiểm kho'})).toHaveCount(0);
   await page.getByRole('link',{name:'Mở phiếu KK000002'}).click();
   await expect(page.getByRole('region',{name:'Chi tiết phiếu kiểm kho'})).toContainText('KK000002');
   const starButton=page.getByRole('button',{name:'Chỉ phiếu đánh dấu'});
@@ -70,12 +71,13 @@ for(const width of [390,768,1440])test('168.2 stocktake selection, export, navig
   await expect(page).toHaveURL(/page=2/u);
   const filter=page.locator('aside.work-filter');
   if(!await filter.isVisible())await page.getByRole('button',{name:/^Bộ lọc/u}).click();
-  for(const period of ['today','yesterday','week','month','previous']){
-    await filter.getByLabel('Kỳ nhanh').selectOption(period);
+  for(const [period,label] of [['today','Hôm nay'],['yesterday','Hôm qua'],['thisWeek','Tuần này'],['month','Tháng này'],['previous','Tháng trước']] as const){
+    await pickDatePreset(page,'Ngày tạo',label);
     await expect.poll(()=>new URL(page.url()).searchParams.get('period')).toBe(period);
     expect(new URL(page.url()).searchParams.get('from')).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
     expect(new URL(page.url()).searchParams.get('to')).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
   }
-  await filter.getByLabel('Kỳ nhanh').selectOption('custom');
+  await pickDateRange(page,'Ngày tạo','2026-12-01','2026-12-17');
+  await expect(page).toHaveURL(/from=2026-12-01/u);
   expect(await page.locator('html').evaluate(el=>el.scrollWidth)).toBe(width);
 });

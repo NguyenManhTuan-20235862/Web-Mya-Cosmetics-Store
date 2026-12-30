@@ -7,6 +7,7 @@ import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {employeeData} from './EmployeeDirectory.js';
 import {usersSettingsPath} from '../users/UserSettings.js';
 import {usernameRule} from '../users/StaffAction.js';
+import {returnFocus} from '../../app/return-focus.js';
 
 type Row=components['schemas']['EmployeeDetail'];
 export function EmployeeLogin({row,accountId}:{row:Row;accountId:string}) {
@@ -59,7 +60,7 @@ export function EmployeeLogin({row,accountId}:{row:Row;accountId:string}) {
       {canReset&&<button type="button" className="button secondary" onClick={()=>open('reset')}><ListToolbarIcon name="lock" /> Đặt lại mật khẩu</button>}
     </div>}
     {mode&&<Dialog.Root open onOpenChange={next=>{if(!next&&!pending)setMode(null);}}>
-      <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content supplier-editor employee-login">
+      <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content {...returnFocus} className="dialog-content supplier-editor employee-login">
         <Dialog.Title>{mode==='create'?'Cấp tài khoản Staff':'Đặt lại mật khẩu'}</Dialog.Title>
         <Dialog.Description>{row.displayName} · Nhân viên phải đổi mật khẩu ở lần đăng nhập kế tiếp.</Dialog.Description>
         <form className="customer-form" onSubmit={save}>

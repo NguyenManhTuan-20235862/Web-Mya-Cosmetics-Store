@@ -42,11 +42,11 @@ test('Hóa đơn: cột còn phải thu và sao chép sang giỏ mới theo giá
   await expect(page.getByRole('columnheader', { name: 'Còn phải thu' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Bảng hóa đơn' })).toContainText('15.000');
   await page.getByRole('button', { name: 'HD000001', exact: true }).click();
-  await page.getByRole('link', { name: 'Sao chép hóa đơn' }).click();
+  await page.getByRole('link', { name: 'Sao chép' }).click();
   await expect(page.getByText('Đã chép khách và hàng từ HD000001, giá theo Bảng giá chung hiện tại.')).toBeVisible();
   await expect(page).toHaveURL(/\/orders\/pos$/);
   await expect(page.getByLabel('Số lượng')).toHaveValue('2');
-  await expect(page.getByText('KH1 · An')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Khách hàng', exact: true })).toContainText('KH1');
   await expect(page.getByRole('combobox', { name: 'Kho', exact: true })).toHaveValue(warehouse);
   await expect(page.locator('.pos-due')).toContainText('60.000');
   await expect(page.getByLabel('Tiền mặt khách đưa')).toHaveValue('');
@@ -66,14 +66,15 @@ test('Hóa đơn giao: mở Bán giao hàng, không chép người nhận; lỗi
 
 test('Phiếu đặt: sao chép mở phiếu mới với khách và hàng, chỉ tạo khi bấm lưu', async ({ page }) => {
   const saved: Record<string, unknown>[] = [];
-  await open(page, '/orders/bookings', { ['sales-documents/BOOKING/' + booking + '/copy-draft']: draft('BOOKING'), ['customers/' + customer + '/addresses']: { items: [] }, 'bookings/price-lists': { priceLists: [] } });
+  await open(page, '/orders/bookings', { ['sales-documents/BOOKING/' + booking + '/copy-draft']: draft('BOOKING'), ['customers/' + customer + '/addresses']: { items: [] }, 'bookings/price-lists': { priceLists: [] } }, 'STAFF', ['booking.view', 'booking.create', 'product.view', 'product.saleprice.view', 'customer.view']);
   await page.route(/\/api\/v1\/bookings(?:\?.*)?$/, route => {
     if (route.request().method() === 'POST') { saved.push(route.request().postDataJSON()); return route.fulfill({ status: 201, json: { id: other, code: 'DH000002', status: 'DRAFT' } }); }
     return route.fulfill({ json: { items: [{ id: booking, code: 'DH000001', status: 'CANCELLED', note: 'Ghi chú cũ', createdAt: at, customer: { id: customer, code: 'KH1', name: 'An' }, version: 1,
       lines: [{ productId: product, unitId: box, sku: 'M1', name: 'Son', quantity: 2, quantityBase: 2, unit: 'Hộp', unitPriceVnd: '10000', netVnd: '15000' }] }] } });
   });
-  await page.getByRole('button', { name: 'Sao chép phiếu' }).click();
-  await expect(page.getByRole('heading', { name: 'Lập phiếu đặt' })).toBeVisible();
+  await page.getByRole('button', { name: 'DH000001', exact: true }).click();
+  await page.getByRole('button', { name: 'Sao chép' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Đặt hàng' })).toBeVisible();
   await expect(page.getByLabel('Số lượng M1 (Hộp)')).toHaveValue('2');
   await expect(page.getByText('KH1 · An')).toBeVisible();
   await expect(page.getByLabel('Ghi chú', { exact: true })).toHaveValue('');
@@ -88,14 +89,15 @@ test('Phiếu đặt: sao chép mở phiếu mới với khách và hàng, chỉ
 test('Trả hàng bán: điền sẵn phần còn trả được, vẫn phải nhập lý do và xác nhận', async ({ page }) => {
   await open(page, '/orders/sales-returns', { 'sales-returns': paged([returnRow({})]), ['sales-returns/' + posReturn]: returnRow({}),
     ['sales-documents/POS_RETURN/' + posReturn + '/copy-draft']: returned,
-    ['invoices/' + invoice + '/sales-return-options']: { invoiceId: invoice, code: 'HD000001', lines: [{ invoiceLineId: line, sku: 'M1', name: 'Son', unitName: 'Hộp', unitPriceVnd: '10000',
+    'sales-returns/exchange-options': { warehouses: [], banks: [], priceLists: [], funds: [] },
+    'sales-returns/exchange-source': { warehouseId: warehouse, invoiceCode: 'HD000001', lines: [{ invoiceLineId: line, sku: 'M1', name: 'Son', unitName: 'Hộp', unitPriceVnd: '10000',
       netVnd: '20000', quantitySold: 2, quantityRemaining: 1 }] } });
   await page.getByRole('button', { name: 'TH000001', exact: true }).click();
-  await page.getByRole('button', { name: 'Sao chép phiếu trả' }).click();
+  await page.getByRole('link', { name: 'Sao chép' }).click();
   await expect(page.getByText(/số lượng giảm theo phần còn trả được/)).toBeVisible();
-  await expect(page.getByLabel('Số lượng trả M1 Hộp')).toHaveValue('1');
-  await expect(page.getByLabel('Lý do nhận trả')).toHaveValue('');
-  await expect(page.getByRole('button', { name: 'Ghi nhận hàng trả' })).toBeDisabled();
+  await expect(page.getByLabel('Số lượng trả M1')).toHaveValue('1');
+  await expect(page.getByLabel('Lý do trả hàng')).toHaveValue('');
+  await expect(page.getByRole('button', { name: /^Trả hàng \(F9\)/ })).toBeDisabled();
 });
 
 test('Trả hàng đơn giao: sao chép mở đúng vận đơn với số lượng điền sẵn', async ({ page }) => {
@@ -105,8 +107,9 @@ test('Trả hàng đơn giao: sao chép mở đúng vận đơn với số lư�
     ['sales-documents/DELIVERY_RETURN/' + shipReturn + '/copy-draft']: { ...returned, sourceId: shipReturn, adjusted: false },
     ['shipments/' + shipment + '/sales-return-options']: { debtVnd: '0', returns: [], lines: [{ invoiceLineId: line, sku: 'M1', name: 'Son', unitName: 'Hộp', quantity: 2, previous: 1, remaining: 1, netVnd: '20000' }] } });
   await page.getByRole('button', { name: 'TH000001', exact: true }).click();
-  await page.getByRole('button', { name: 'Sao chép phiếu trả' }).click();
-  await expect(page.getByRole('heading', { name: /VD000001/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Sao chép' }).click();
+  await expect(page).toHaveURL(new RegExp('/orders/shipments\\?id=' + shipment));
+  await expect(page.getByRole('region', { name: 'Chi tiết vận đơn' }).getByRole('button', { name: 'Trả hàng' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel(/^M1 · Son/)).toHaveValue('1');
   await expect(page.getByRole('button', { name: 'Ghi nhận hàng trả' })).toBeDisabled();
 });
@@ -124,16 +127,17 @@ test('Vận đơn: sửa người nhận, giữ nội dung khi người khác v�
     if (sent.length === 1) { version = 2; return route.fulfill({ status: 409, json: { code: 'SALES_METADATA_CHANGED', detail: 'Chứng từ đã thay đổi. Hãy tải lại.' } }); }
     return route.fulfill({ json: metadata() });
   });
-  await page.getByText('Sửa người nhận', { exact: true }).click();
-  await expect(page.getByLabel('Dự kiến giao (giờ Việt Nam)')).toHaveValue('2026-12-25T09:00');
-  const save = page.getByRole('button', { name: 'Lưu người nhận' }), phone = page.getByLabel(/^Điện thoại nhận/);
+  await page.getByRole('region', { name: 'Chi tiết vận đơn' }).getByRole('button', { name: 'Chỉnh sửa' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sửa thông tin giao hàng' });
+  await expect(dialog.getByLabel('Dự kiến giao (giờ Việt Nam)')).toHaveValue('2026-12-25T09:00');
+  const save = dialog.getByRole('button', { name: 'Lưu', exact: true }), phone = dialog.getByLabel(/^Điện thoại nhận/);
   await expect(save).toBeDisabled();
   await phone.fill('09-01');
   await expect(page.getByText('Nhập 7 đến 15 chữ số.')).toBeVisible();
   await phone.fill('0902000222');
-  await page.getByLabel('Tỉnh/Thành phố').last().selectOption('01');
+  await dialog.getByLabel('Tỉnh/Thành phố').selectOption('01');
   await expect(save).toBeDisabled();
-  await page.getByLabel('Tỉnh/Thành phố').last().selectOption('');
+  await dialog.getByLabel('Tỉnh/Thành phố').selectOption('');
   await save.click();
   await expect(page.getByText('Bản đang lưu: Bình')).toBeVisible();
   await expect(phone).toHaveValue('0902000222');
@@ -145,6 +149,8 @@ test('Vận đơn: sửa người nhận, giữ nội dung khi người khác v�
 
 test('Nhân viên không có quyền tạo thì không thấy nút sao chép phiếu đặt', async ({ page }) => {
   await open(page, '/orders/bookings', { bookings: { items: [{ id: booking, code: 'DH000001', status: 'OPEN', note: '', createdAt: at, customer: null, lines: [] }] } }, 'STAFF', ['booking.view', 'product.view', 'product.saleprice.view']);
-  await expect(page.getByRole('heading', { name: /DH000001/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Sao chép phiếu' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'DH000001', exact: true }).click();
+  await expect(page.getByRole('article', { name: 'Chi tiết phiếu đặt DH000001' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sao chép' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Sao chép' })).toHaveCount(0);
 });

@@ -49,7 +49,7 @@ async function fixture(page: Page, role: 'ADMIN' | 'EDITOR' = 'ADMIN') {
 test('SGO036–050 manages a category tree, direct counts, and same-parent order', async ({ page }) => {
   const { changes, rows } = await fixture(page);
   await page.goto('/settings/goods');
-  await page.getByRole('link', { name: 'Quản lý nhóm hàng' }).click();
+  await page.getByRole('link', { name: 'Nhóm hàng', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nhóm hàng' })).toBeVisible();
   const parent = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: /Chăm sóc/ }) });
   await expect(parent.getByRole('cell', { name: '0', exact: true })).toBeVisible();

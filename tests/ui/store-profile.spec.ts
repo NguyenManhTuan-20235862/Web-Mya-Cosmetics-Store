@@ -35,7 +35,7 @@ async function fixture(page: Page, role: 'ADMIN' | 'STAFF' = 'ADMIN') {
 test('Admin can find the page, filter province without accents and save a normalized address', async ({ page }) => {
   const { calls } = await fixture(page);
   await page.goto('/settings/goods');
-  await page.getByRole('searchbox', { name: 'Tìm thiết lập hàng hóa' }).fill('thong tin cua hang');
+  await page.getByRole('searchbox', { name: 'Tìm thiết lập' }).fill('thong tin cua hang');
   await page.getByRole('navigation', { name: 'Kết quả tìm kiếm' }).getByRole('link', { name: 'Thông tin cửa hàng' }).click();
   await page.getByRole('button', { name: 'Chỉnh sửa' }).click();
   const dialog = page.getByRole('dialog', { name: 'Chỉnh sửa thông tin cửa hàng' });
@@ -58,7 +58,7 @@ test('Admin can find the page, filter province without accents and save a normal
 test('browser Back requires confirmation and preserves the profile until discard', async ({ page }) => {
   const { calls } = await fixture(page);
   await page.goto('/settings/goods');
-  await page.getByRole('navigation', { name: 'Thiết lập hàng hóa' }).getByRole('link', { name: 'Thông tin cửa hàng' }).click();
+  await page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: 'Thông tin cửa hàng' }).click();
   await page.getByRole('button', { name: 'Chỉnh sửa' }).click();
   const field = page.getByLabel('Tên cửa hàng', { exact: true });
   await field.fill('Bản nháp');

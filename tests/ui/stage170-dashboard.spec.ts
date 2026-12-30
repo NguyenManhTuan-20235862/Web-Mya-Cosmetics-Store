@@ -119,7 +119,7 @@ for(const width of [390,768,1440]){
       await expect(page.getByRole('status')).toHaveText('Đã lưu thiết lập.');
       await expect(toggle).toBeChecked();expect(posts).toBe(2);
       await toggle.uncheck();
-      await page.getByRole('link',{name:'Mở Vận đơn',exact:true}).click();
+      await page.getByRole('link',{name:'Vận đơn',exact:true}).click();
       await expect(page).toHaveURL(/settings\/delivery/);
       await expect(page.getByRole('alert')).toContainText('chưa lưu');
       await page.getByRole('button',{name:'Tiếp tục chỉnh'}).click();

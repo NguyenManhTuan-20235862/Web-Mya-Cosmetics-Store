@@ -24,7 +24,7 @@ async function openVariantForm(page: Page) {
   await page.route('**/api/v1/units', route => route.fulfill({ json: [bottle, box] }));
   await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: [color, size] }));
   await page.goto('/products');
-  await page.getByRole('button', { name: 'Tạo hàng hóa', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Tạo mới', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Tạo hàng hóa' });
   await dialog.getByRole('radio', { name: 'Hàng nhiều biến thể' }).check();
   await dialog.getByLabel('Tên hàng', { exact: true }).fill('Son tint');
@@ -130,7 +130,7 @@ test('shows variants as cards on narrow screens and returns focus to the launche
   await page.keyboard.press('Escape');
   await discard.getByRole('button', { name: 'Bỏ nháp' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Tạo hàng hóa', exact: true })).toBeFocused();
+  await expect(page.getByRole('main').getByRole('button', { name: 'Tạo mới', exact: true })).toBeFocused();
 });
 
 for (const width of [390, 768, 1440]) test('PRD-AC-19 thêm, xóa, chọn nhanh giá trị và sinh lại bảng không mất dữ liệu ở ' + width, async ({ page }) => {

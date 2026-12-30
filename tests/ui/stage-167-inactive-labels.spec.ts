@@ -18,8 +18,10 @@ async function bookings(page:Page){
     lines:[{...line,active},liveLine]}]}}));
   await page.goto('/orders/bookings');
   const detail=page.getByRole('article',{name:'Chi tiết phiếu đặt DH000167'});
+  const open=()=>page.getByRole('button',{name:'DH000167',exact:true}).click();
+  await open();
   await expect(detail).toBeVisible();
-  return {detail,resume:()=>{active=true;}};
+  return {detail,open,resume:()=>{active=true;}};
 }
 const stoppedRow=(region:Locator)=>region.getByRole('row').filter({hasText:'G167-STOP'});
 const liveRow=(region:Locator)=>region.getByRole('row').filter({hasText:'G167-ON'});
@@ -31,18 +33,18 @@ async function visibleLabel(region:Locator){
 for(const width of [390,768,1440]){
   test('HH38 current inactive badge in OPEN booking detail, not active line '+width,async({page})=>{
     await setup(page,width);
-    const {detail,resume}=await bookings(page);
+    const {detail,open,resume}=await bookings(page);
     const goods=detail.getByRole('region',{name:'Dòng hàng',exact:true});
     await visibleLabel(stoppedRow(goods));
     await expect(liveRow(goods).getByText(warning)).toHaveCount(0);
     // A newly fetched list after reactivation removes the badge without changing snapshot prices.
-    resume();await page.reload();
+    resume();await page.reload();await open();
     await expect(goods.getByText(warning)).toHaveCount(0);
     await expect(stoppedRow(goods)).toContainText('10.000');
   });
   test('HH38 edit OPEN booking keeps inactive row editable '+width,async({page})=>{
     await setup(page,width);const {detail}=await bookings(page);
-    await detail.getByRole('button',{name:'Sửa phiếu',exact:true}).click();
+    await detail.getByRole('button',{name:'Chỉnh sửa',exact:true}).click();
     const goods=detail.getByRole('region',{name:'Dòng hàng đang sửa'});
     await visibleLabel(stoppedRow(goods));
     await expect(liveRow(goods).getByText(warning)).toHaveCount(0);
@@ -51,6 +53,8 @@ for(const width of [390,768,1440]){
   });
   test('HH38 delivery conversion warns only stopped source line and permits submission '+width,async({page})=>{
     await setup(page,width);const {detail}=await bookings(page);
+    await page.route('**/api/v1/pos/options',r=>r.fulfill({json:{warehouses:[{id:warehouseId,name:'Kho mẫu'}],priceLists:[],banks:[]}}));
+    await page.route('**/api/v1/settings/delivery',r=>r.fulfill({json:{defaultDelivery:false,version:1}}));
     await detail.getByText('Lập hóa đơn giao hàng từ phiếu đặt',{exact:true}).click();
     const list=detail.getByRole('list',{name:'Hàng ngừng kinh doanh trong phiếu đặt'});
     await visibleLabel(list);
@@ -73,7 +77,8 @@ for(const width of [390,768,1440]){
     await page.route('**/api/v1/purchase-return-sources/'+id,r=>r.fulfill({json:source}));
     await page.goto('/warehouse/purchase-returns/new?receipt='+id);
     const pick=page.getByRole('button',{name:/G167-STOP/u});
-    await visibleLabel(pick);
+    await pick.scrollIntoViewIfNeeded();
+    await expect(pick.getByText(warning)).toBeVisible();
     await expect(page.getByRole('button',{name:/G167-ON/u}).getByText(warning)).toHaveCount(0);
     await pick.click();
     await visibleLabel(stoppedRow(page.locator('main')));

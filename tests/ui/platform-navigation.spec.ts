@@ -10,15 +10,16 @@ test('enabled trial exposes eight business modules by keyboard at desktop and mo
     const header=page.getByRole('banner'),nav=header.getByRole('navigation',{name:'Quản lý'});
     const menu=header.getByRole('button',{name:'Menu',exact:true});
     if(width===390)await menu.press('Enter');
-    for(const name of ['Tổng quan','Hàng hóa','Khách hàng','Nhân viên','Sổ quỹ','Báo cáo'])
+    for(const name of ['Tổng quan','Khách hàng','Nhân viên','Sổ quỹ'])
       await expect(nav.getByRole('link',{name,exact:true})).toBeVisible();
-    await expect(nav.getByRole('button',{name:'Mua hàng',exact:true})).toBeVisible();
+    for(const name of ['Hàng hóa','Mua hàng','Báo cáo'])
+      await expect(nav.getByRole('button',{name,exact:true})).toBeVisible();
     await expect(header.getByRole('link',{name:'Bán hàng',exact:true})).toHaveAttribute('href','/orders/pos');
     const orders=nav.getByRole('button',{name:'Đơn hàng',exact:true});
     await orders.press('Enter');
-    for(const name of ['Phiếu đặt','Hóa đơn','Bán hàng POS','Vận đơn','Quản lý giao hàng','Trả hàng bán'])
+    for(const name of ['Đặt hàng','Hóa đơn','Trả hàng','Vận đơn','Quản lý giao hàng'])
       await expect(nav.getByRole('link',{name,exact:true})).toBeVisible();
-    await nav.getByRole('link',{name:'Phiếu đặt',exact:true}).focus();
+    await nav.getByRole('link',{name:'Đặt hàng',exact:true}).focus();
     await page.keyboard.press('Escape');await expect(orders).toBeFocused();
     await expect(orders).toHaveAttribute('aria-expanded','false');
     expect(await page.locator('html').evaluate(e=>e.scrollWidth)).toBeLessThanOrEqual(width);
@@ -56,7 +57,7 @@ test('a long account name never pushes the header controls over each other',asyn
   const header=page.getByRole('banner');
   for(const width of [1024,1280,1440]){
     await page.setViewportSize({width,height:900});
-    const last=await header.getByRole('link',{name:'Báo cáo',exact:true}).boundingBox();
+    const last=await header.getByRole('button',{name:'Báo cáo',exact:true}).boundingBox();
     const sale=await header.getByRole('link',{name:'Bán hàng',exact:true}).boundingBox();
     const account=await header.getByRole('button',{name:/^Tài khoản:/u}).boundingBox();
     expect(last!.x+last!.width).toBeLessThanOrEqual(sale!.x);

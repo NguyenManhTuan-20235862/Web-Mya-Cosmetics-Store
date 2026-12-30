@@ -9,6 +9,7 @@ import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { WorkColumns } from '../../app/WorkColumns.js';
 import { TableExport } from '../products/ProductCatalogExport.js';
 import { isUncertain, receiptApi, receiptMoney, type ReceiptColumn, type ReceiptFilters, type ReceiptRow } from './receipt-workspace.js';
+import { returnFocus } from '../../app/return-focus.js';
 
 export const receiptColumns: Record<ReceiptColumn, string> = {
   code: 'Mã nhập hàng', completedAt: 'Thời gian', createdAt: 'Thời gian tạo', supplierCode: 'Mã NCC',
@@ -143,7 +144,7 @@ export function ReceiptPostingDialog({ row, initialPaid, onClose, onDone }: {
 }) {
   const [busy, setBusy] = useState(false);
   return <Dialog.Root open onOpenChange={next => { if (!next && !busy) onClose(); }}>
-    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
+    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content {...returnFocus} className="dialog-content receipt-modal">
       <Dialog.Title>Hoàn thành phiếu {row.code}</Dialog.Title>
       <Dialog.Description>Phiếu tạm đã lưu. Kiểm tra số tiền trước khi ghi kho và sổ công nợ.</Dialog.Description>
       <PostingForm row={row} initialPaid={initialPaid} onBusy={setBusy} onDone={onDone} />

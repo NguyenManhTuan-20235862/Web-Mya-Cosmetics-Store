@@ -134,6 +134,7 @@ test('copies only retained group rows and does not post when canceled', async ({
     expect(route.request().postDataJSON()).toEqual({ name: 'Son màu copy', categoryId: catalogCategory.id, rows: [{ sourceId: redId, sku: 'RED-NEW', name: 'Đỏ', baseUnitId: unit.id, salePriceVnd: 0, values: [{ attributeId, value: 'Đỏ mới' }] }] });
     return route.fulfill({ json: { id: '77777777-7777-4777-8777-777777777777' } });
   });
+  await page.getByRole('button', { name: 'Son màu', exact: true }).click();
   await page.getByRole('button', { name: 'Sao chép', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Sao chép hàng hóa' });
   expect((await dialog.boundingBox())?.width).toBeLessThanOrEqual(390);
@@ -153,6 +154,6 @@ test('copies only retained group rows and does not post when canceled', async ({
   await page.getByRole('button', { name: 'Sao chép', exact: true }).click();
   const reopened = page.getByRole('dialog', { name: 'Sao chép hàng hóa' });
   await expect(reopened.getByLabel('Lưu biến thể SRC-02')).toBeChecked();
-  await reopened.getByRole('button', { name: 'Hủy' }).click();
+  await reopened.getByRole('button', { name: 'Bỏ qua' }).click();
   expect(posts).toBe(1);
 });

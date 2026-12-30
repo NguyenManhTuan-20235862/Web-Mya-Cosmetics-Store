@@ -58,7 +58,7 @@ Căn phải cột số lượng, đơn giá và thành tiền, dùng `font-varia
 | `--mya-border-width` | 1 px | Đường viền thường |
 | `--mya-focus-width` / `--mya-focus-offset` | 3 / 3 px | Viền focus và khoảng cách với control |
 | `--mya-size-control` / `--mya-size-action-prominent` | 36 / 44 px tối thiểu | Control thường và nút chính của form |
-| `--mya-size-table-header` / `--mya-size-table-row` | 40 / 46 px tối thiểu | Đầu bảng và hàng dữ liệu của mọi danh sách. Bảng con trong chi tiết thấp hơn, 42 px. Hàng giãn khi nội dung xuống dòng. |
+| `--mya-size-table-header` / `--mya-size-table-row` | 40 / 46 px tối thiểu | Đầu bảng và hàng dữ liệu của mọi danh sách từ 768 px; dưới mức đó hàng thành thẻ, cao theo nội dung. Bảng con trong chi tiết thấp hơn, 42 px. Hàng giãn khi nội dung xuống dòng. |
 | `--mya-size-icon` / `--mya-size-icon-emphasis` | 16 / 20 px | Icon trong bảng và icon ở nút hoặc điều hướng |
 | `--mya-size-content` / `--mya-size-filter` | 92 / 14 rem | Chiều rộng tối đa của khung nội dung và chiều rộng bộ lọc bên trái danh sách khi đủ chỗ |
 | `--mya-shadow-overlay` | `0 8px 24px rgb(15 23 42 / 12%)` | Hộp thoại, popover và menu nổi |
@@ -103,6 +103,7 @@ Kiểu dùng chung nằm ở `apps/web/src/styles/work-page.css`. Trang mẫu l�
 - **Ô tiền:** dùng `app/MoneyInput.tsx`, hiện dấu chấm phân nhóm khi gõ; giá trị gửi đi chỉ có chữ số, phần lẻ dùng dấu chấm thập phân. Ô không nhận số âm nhưng cần báo lỗi thì thêm `signed inputMode="numeric"`, vì mặc định ô bỏ qua dấu trừ.
 - **Trang đăng nhập:** giao diện Keycloak `mya` ở `infra/keycloak/themes/mya`, kế thừa `keycloak.v2`. Các trang hai lớp cũng ở đây và chỉ dùng hai tên gọi: **mã trên điện thoại** và **mã khôi phục**. CSS ghi lại giá trị token vì trang này không nạp được CSS của Store; `tests/unit/login-theme.test.ts` kiểm hai bên khớp nhau.
 - **Hỏi trước khi làm:** gọi `askConfirm` trong `app/confirm.tsx`, không dùng `window.confirm`. Tiêu đề là câu hỏi, nút hành động ghi đúng việc sẽ làm, nút thoát là **Bỏ qua** và nhận focus đầu tiên. Màn đang lập phiếu giữ cú bấm liên kết bằng `holdLink`. Đóng tab trình duyệt vẫn dùng `beforeunload`.
+- **Trả focus:** hộp thoại mở bằng state (không có `Dialog.Trigger`) thì trải `{...returnFocus}` từ `app/return-focus.ts` vào `Dialog.Content`, để đóng hộp là focus về nút đã mở. Ô cần nhận focus trước gắn `data-autofocus`, không dùng `autoFocus`.
 - **Chữ trên nút thoát:** **Bỏ qua** khi hộp đang nhập hoặc hỏi, **Đóng** khi chỉ xem. **Hủy** chỉ dùng cho hủy chứng từ.
 - **Ô trống:** trong bảng ghi "—". Trong hồ sơ dạng nhãn và giá trị ghi "Chưa có".
 - **Bản PDF:** `PrintSnapshotLinks` chỉ hiện câu nhắc về số dư khi đã có PDF; chưa có thì ghi "Chưa có bản PDF đã lưu" kèm Kiểm tra lại.

@@ -1,5 +1,20 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { addItem, pickCustomer } from '../ui/pos-cart.js';
+
+/** Bấm + Đặt hàng ở danh sách: người có quyền bán lập phiếu ngay trong màn Bán hàng. */
+async function startBooking(page: Page, sku: string) {
+  await page.getByRole('link', { name: 'Đặt hàng', exact: true }).and(page.locator('.work-create')).click();
+  await addItem(page, sku, new RegExp('^' + sku));
+}
+/** Lưu phiếu tạm rồi mở chi tiết phiếu đó trong danh sách. */
+async function saveDraft(page: Page) {
+  const [reply] = await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/v1/bookings') && r.request().method() === 'POST'), page.getByRole('button', { name: 'Lưu tạm', exact: true }).click()]);
+  const booking = await reply.json() as { id: string; code: string };
+  await expect(page.getByText('Đã lưu phiếu tạm ' + booking.code)).toBeVisible();
+  await page.goto('/orders/bookings?id=' + booking.id);
+  return { booking, detail: page.getByRole('article', { name: 'Chi tiết phiếu đặt ' + booking.code }) };
+}
 
 test('a local draft becomes demand only when opened, then cancellation removes demand', async ({ page, baseURL }) => {
   const session = process.env.MYA_BOOKING_E2E_SESSION;
@@ -22,22 +37,19 @@ test('a local draft becomes demand only when opened, then cancellation removes d
     expect(items[0].skus[0]).toMatchObject({ sku: tag, bookedQuantity: expected, onHand: 0 });
   };
   await page.goto('/orders/bookings');
-  await expect(page.getByRole('heading', { name: 'Phiếu đặt', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
-  await page.getByLabel('Tìm theo SKU hoặc tên').fill(tag);
-  await page.getByRole('button', { name: 'Tìm hàng' }).click();
-  await page.getByRole('button', { name: new RegExp('^Thêm ' + tag) }).click();
-  await page.getByLabel('Số lượng ' + tag + ' (đơn vị cơ bản)').fill('7');
-  await page.getByRole('button', { name: 'Lưu phiếu tạm' }).click();
-  await expect(page.getByRole('heading', { name: /DH\d+ · Phiếu tạm/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đặt hàng', exact: true, level: 1 })).toBeVisible();
+  await startBooking(page, tag);
+  await page.getByLabel('Số lượng', { exact: true }).fill('7');
+  const { detail } = await saveDraft(page);
+  await expect(detail.locator('.work-badge')).toHaveText('Phiếu tạm');
   await expectDemand('0');
   await page.getByRole('button', { name: 'Mở phiếu đặt' }).click();
-  await expect(page.getByRole('heading', { name: /DH\d+ · Phiếu đặt mở/ })).toBeVisible();
+  await expect(detail.locator('.work-badge')).toHaveText('Phiếu đặt mở');
   await expectDemand('7');
-  await page.getByRole('button', { name: 'Hủy phiếu' }).click();
+  await detail.getByRole('button', { name: 'Hủy', exact: true }).click();
   await page.getByLabel(/Lý do hủy DH/).fill('Khách không nhận');
   await page.getByRole('button', { name: 'Xác nhận hủy' }).click();
-  await expect(page.getByRole('heading', { name: /DH\d+ · Đã hủy/ })).toBeVisible();
+  await expect(detail.locator('.work-badge')).toHaveText('Đã hủy');
   await expectDemand('0');
 });
 
@@ -67,22 +79,21 @@ test('the isolated cash confirmation reduces demand and on-hand exactly once', a
     expect((await response.json()).items[0].skus[0]).toMatchObject({ sku: tag, bookedQuantity, onHand });
   };
   await demand('2', 5);
-  await page.goto('/orders/bookings');
-  const row = page.locator('article').filter({ has: page.getByRole('heading', { name: booking.code + ' · Phiếu đặt mở' }) });
-  await row.getByRole('button', { name: 'Lập hóa đơn', exact: true }).click();
-  const confirm = row.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true });
+  await page.goto('/orders/bookings?id=' + booking.id);
+  await page.getByRole('link', { name: 'Xử lý đơn hàng' }).click();
+  const confirm = page.getByRole('button', { name: 'Tạo hóa đơn', exact: true });
   await expect(confirm).toBeEnabled(); // blank tender means exact payment
-  await row.getByRole('form',{name:'Hóa đơn '+booking.code}).getByLabel('Tiền khách đưa (₫)').fill('19000');
+  await page.getByLabel('Tiền mặt khách đưa').fill('19000');
+  await expect(page.locator('.pos-change')).toContainText(/Còn thiếu\s*1\.000/);
   await expect(confirm).toBeDisabled();
   await demand('2', 5);
-  await row.getByRole('form',{name:'Hóa đơn '+booking.code}).getByLabel('Tiền khách đưa (₫)').fill('25000');
-  await expect(row.getByText('Tiền thừa: 5.000 ₫',{exact:true})).toBeVisible();
+  await page.getByLabel('Tiền mặt khách đưa').fill('25000');
+  await expect(page.locator('.pos-change')).toContainText(/Tiền thừa trả khách\s*5\.000/);
   await confirm.click();
-  await expect(page.getByRole('status').filter({ hasText: /Đã ghi hóa đơn HD\d+/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: booking.code + ' · Đã lập hóa đơn' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Xem hóa đơn' })).toBeVisible();
   await demand('0', 3);
-  await page.reload();
-  await expect(page.getByRole('heading', { name: booking.code + ' · Đã lập hóa đơn' })).toBeVisible();
+  await page.goto('/orders/bookings?id=' + booking.id);
+  await expect(page.getByRole('article', { name: 'Chi tiết phiếu đặt ' + booking.code }).locator('.work-badge')).toHaveText('Đã lập hóa đơn');
   await demand('0', 3);
 
   const response = await page.request.get('/api/v1/products/' + productId + '/stock-ledger');
@@ -144,16 +155,10 @@ test('booking retains customer and shipping details after the live profile chang
     addressLine: 'Địa chỉ ban đầu', active: true, isDefault: true, provinceCode: '01', wardCode: '00004' };
   const saved = await write(path + '/addresses', { ...shipping, expectedVersion: customer.version }, 'PUT');
   await page.goto('/orders/bookings');
-  await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
-  await page.getByLabel('Mã, tên hoặc điện thoại khách hàng').fill(customer.code);
-  await page.getByRole('button', { name: 'Tìm khách', exact: true }).click();
-  await page.getByRole('button', { name: 'Chọn ' + customer.code }).click();
+  await startBooking(page, tag);
+  await pickCustomer(page, customer.code);
   await page.getByLabel('Địa chỉ nhận hàng').selectOption(saved.id);
-  await page.getByLabel('Tìm theo SKU hoặc tên').fill(tag);
-  await page.getByRole('button', { name: 'Tìm hàng' }).click();
-  await page.getByRole('button', { name: new RegExp('^Thêm ' + tag) }).click();
-  await page.getByRole('button', { name: 'Lưu phiếu tạm' }).click();
-  const card = page.locator('article').filter({ hasText: tag });
+  const { booking: first, detail: card } = await saveDraft(page);
   await expect(card).toContainText(shipping.addressLine);
   const edited = await write(path, { name: 'Đã đổi tên', expectedVersion: saved.version }, 'PATCH');
   await write(path + '/addresses', { ...shipping, addressId: saved.id, addressLine: 'Địa chỉ mới', expectedVersion: edited.version }, 'PUT');
@@ -162,22 +167,24 @@ test('booking retains customer and shipping details after the live profile chang
   await expect(card).toContainText(shipping.addressLine);
   await expect(card).not.toContainText('Địa chỉ mới');
   await card.getByRole('button', { name: 'Mở phiếu đặt' }).click();
-  await expect(card.getByRole('heading')).toContainText('Phiếu đặt mở');
+  await expect(card.locator('.work-badge')).toHaveText('Phiếu đặt mở');
   const catalog = await page.request.get('/api/v1/product-catalog?q=' + tag);
   expect((await catalog.json()).items[0].skus[0]).toMatchObject({ onHand: 0, bookedQuantity: '1' });
-  await expect(card.getByRole('button', { name: 'Lập hóa đơn', exact: true })).toHaveCount(0);
+  expect((await write('bookings?id=' + first.id, {}, 'GET')).items[0].customer.shippingAddress.addressLine).toBe(shipping.addressLine);
 
   const receipt = await write('purchase-receipts', { supplier: 'Fixture',
     lines: [{ productId: product.id, quantity: 1, unitPriceMinor: '5000' }] });
   await write('purchase-receipts/' + receipt.id + '/complete', {});
   const counter = await write('bookings', { requestId: randomUUID(), customerId: customer.id, lines: [{ productId: product.id, quantity: 1 }] });
   await write('bookings/' + counter.id + '/open', {});
-  await page.reload();
-  const atCounter = page.locator('article').filter({ has: page.getByRole('heading', { name: new RegExp('^' + counter.code + ' ·') }) });
-  await atCounter.getByRole('button', { name: 'Lập hóa đơn', exact: true }).click();
-  await atCounter.getByRole('form',{name:'Hóa đơn '+counter.code}).getByLabel('Tiền khách đưa (₫)').fill('10000');
-  await atCounter.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true }).click();
-  await expect(page.getByRole('heading', { name: counter.code + ' · Đã lập hóa đơn' })).toBeVisible();
+  await page.goto('/orders/bookings?id=' + counter.id);
+  const atCounter = page.getByRole('article', { name: 'Chi tiết phiếu đặt ' + counter.code });
+  await atCounter.getByRole('link', { name: 'Xử lý đơn hàng' }).click();
+  await page.getByLabel('Tiền mặt khách đưa').fill('10000');
+  await page.getByRole('button', { name: 'Tạo hóa đơn', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Xem hóa đơn' })).toBeVisible();
+  await page.goto('/orders/bookings?id=' + counter.id);
+  await expect(atCounter.locator('.work-badge')).toHaveText('Đã lập hóa đơn');
   await expect(atCounter).toContainText('Đã đổi tên');
   const after = await page.request.get('/api/v1/product-catalog?q=' + tag);
   expect((await after.json()).items[0].skus[0]).toMatchObject({ onHand: 0, bookedQuantity: '1' });
@@ -208,22 +215,18 @@ test('AC-BOOK-41 preserves 10000 saved booking price after common price changes 
   expect(typeof invoiceCount).toBe('number');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/orders/bookings');
-  await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
-  await page.getByLabel('Tìm theo SKU hoặc tên').fill(tag);
-  await page.getByRole('button', { name: 'Tìm hàng' }).click();
-  await page.getByRole('button', { name: new RegExp('^Thêm ' + tag) }).click();
-  await page.getByRole('button', { name: 'Lưu phiếu tạm' }).click();
-  const initial = page.locator('article').filter({ hasText: tag });
-  await expect(initial.getByRole('heading')).toContainText('Phiếu tạm');
+  await startBooking(page, tag);
+  const { detail: initial } = await saveDraft(page);
+  await expect(initial.locator('.work-badge')).toHaveText('Phiếu tạm');
   await initial.getByRole('button', { name: 'Mở phiếu đặt' }).click();
-  await expect(initial.getByRole('heading')).toContainText('Phiếu đặt mở');
+  await expect(initial.locator('.work-badge')).toHaveText('Phiếu đặt mở');
   const saved = (await get('bookings?q=' + tag)).items[0];
   expect(saved).toMatchObject({ status: 'OPEN', lines: [{ productId: product.id, quantity: 1, unitPriceVnd: '10000' }] });
 
   // Change the actual common selling price via the catalog UI, not a mock.
   await page.goto('/products?q=' + tag);
   await page.getByRole('button', { name, exact: true }).click();
-  await page.getByRole('region', { name: 'Chi tiết ' + tag }).getByRole('button', { name: 'Sửa', exact: true }).click();
+  await page.getByRole('region', { name: 'Chi tiết ' + tag }).getByRole('button', { name: 'Chỉnh sửa', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
   await dialog.getByLabel('Giá bán (₫)', { exact: true }).fill('14000');
   await dialog.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
@@ -238,7 +241,7 @@ test('AC-BOOK-41 preserves 10000 saved booking price after common price changes 
     await expect(trigger).toBeVisible();
     if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
     await expect(row).toBeVisible();
-    await row.getByRole('button', { name: 'Sửa phiếu', exact: true }).click();
+    await row.getByRole('button', { name: 'Chỉnh sửa', exact: true }).click();
     const editor = row.getByRole('form', { name: 'Sửa phiếu ' + saved.code });
     // Trên điện thoại dòng hàng là thẻ nên tên ô có thêm nhãn cột.
     await expect(editor.getByRole('cell', { name: /^(?:Đơn giá )?10\.000 ₫$/u })).toBeVisible();

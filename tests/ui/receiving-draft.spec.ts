@@ -18,7 +18,7 @@ test('locks draft edits while saving and keeps the values on failure', async ({ 
 
   try {
     await page.goto('/warehouse/receipts/legacy');
-    const supplier = page.getByLabel('Nhà cung cấp');
+    const supplier = page.getByRole('textbox', { name: 'Nhà cung cấp', exact: true });
     const note = page.getByLabel('Ghi chú', { exact: true });
     await supplier.fill('Nhà cung cấp mẫu');
     await note.fill('Ghi chú cần giữ');
@@ -62,11 +62,11 @@ test('creates a selected supplier without clearing the current receipt draft', a
   await page.getByLabel('Số lượng 1').fill('7');
   await page.getByLabel('Đơn giá 1 (₫)', { exact: true }).fill('2800');
   await page.getByRole('button', { name: 'Thêm nhà cung cấp', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Thêm nhà cung cấp' });
+  const dialog = page.getByRole('dialog', { name: 'Tạo nhà cung cấp' });
   await dialog.getByLabel('Tên nhà cung cấp').fill(added.name);
   await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByLabel('Nhà cung cấp', { exact: true })).toHaveValue(added.name);
+  await expect(page.getByRole('textbox', { name: 'Nhà cung cấp', exact: true })).toHaveValue(added.name);
   await expect(page.getByLabel('Ghi chú', { exact: true })).toHaveValue('Bản nháp cần giữ');
   await expect(page.getByLabel('Số lượng 1')).toHaveValue('7');
   await expect(page.getByLabel('Đơn giá 1 (₫)')).toHaveValue('2.800');

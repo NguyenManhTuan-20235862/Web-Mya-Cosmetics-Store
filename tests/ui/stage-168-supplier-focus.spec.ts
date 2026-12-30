@@ -31,6 +31,6 @@ for (const width of [390, 768, 1440]) test(`SUP-AC11: Enter mở sửa NCC, Esca
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(edit).toBeFocused();
   expect(detailReads).toBeGreaterThanOrEqual(2);
-  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
   await expect(page.getByRole('button', { name: 'Thêm thông tin xuất hóa đơn' })).toBeFocused();
 });

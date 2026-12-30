@@ -5,6 +5,7 @@ import { api, type components, type paths } from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import { WorkRetry } from '../../app/WorkSearch.js';
 import { listPriceLists, priceListKey } from './PriceListPicker.js';
+import { returnFocus } from '../../app/return-focus.js';
 import './price-lists.css';
 
 type Unit = components['schemas']['ProductUnitSetting'];
@@ -32,7 +33,7 @@ export function ProductPriceDialog({ target, close, saved }: { target: Target; c
   return <Dialog.Root open onOpenChange={open => { if (!open && !saving) close(); }}>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
-      <Dialog.Content className="dialog-content product-price-dialog">
+      <Dialog.Content {...returnFocus} className="dialog-content product-price-dialog">
         <Dialog.Title>Thiết lập giá cho {target.name}</Dialog.Title>
         <Dialog.Description className="sr-only">Sửa giá chung và giá ở các bảng giá đang hiệu lực.</Dialog.Description>
         {data.error ? <WorkRetry onRetry={() => void data.refetch()}>{data.error.message}</WorkRetry>

@@ -6,6 +6,7 @@ import {ListPagination} from '../../app/ListPagination.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import type {ReturnSource} from './PosReturn.js';
 import { dateTimeVn } from '../../shared/date-time.js';
+import { returnFocus } from '../../app/return-focus.js';
 
 const none={code:'',customer:'',product:'',from:'',to:''};
 const stamp=dateTimeVn;
@@ -22,7 +23,7 @@ export function PosReturnPicker({admin,canDelivery,close,pick}:{admin:boolean;/*
   }});
   const items=list.data?.items??[];
   return <Dialog.Root open onOpenChange={open=>{if(!open)close();}}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/>
-    <Dialog.Content className="dialog-content pos-picker" aria-describedby={undefined}>
+    <Dialog.Content {...returnFocus} className="dialog-content pos-picker" aria-describedby={undefined}>
       <Dialog.Title>Chọn hóa đơn trả hàng</Dialog.Title>
       <div className="pos-picker-body">
         <form className="pos-picker-find" onSubmit={event=>{event.preventDefault();event.stopPropagation();if(!wrong){setApplied(draft);setPage(1);}}}>

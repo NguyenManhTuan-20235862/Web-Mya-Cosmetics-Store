@@ -5,6 +5,7 @@ import {api} from '@mya/api-client';
 import {ListPagination} from '../../app/ListPagination.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import {amounts,statuses,tones,when,type Booking} from './BookingDetail.js';
+import {returnFocus} from '../../app/return-focus.js';
 
 const none={q:'',customer:'',note:'',product:'',from:'',to:''};
 /** Phiếu xử lý được trên trang Bán hàng: bán tại quầy chỉ Admin, giao hàng theo quyền vận đơn. */
@@ -23,7 +24,7 @@ export function PosBookingPicker({admin,canViewCustomers,close,pick}:{admin:bool
   const fields=[['q','Theo mã đặt hàng'],...(canViewCustomers?[['customer','Theo khách hàng'] as const]:[]),['note','Theo ghi chú'],['product','Theo mã, tên hàng']] as const;
   const items=list.data?.items??[];
   return <Dialog.Root open onOpenChange={open=>{if(!open)close();}}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/>
-    <Dialog.Content className="dialog-content pos-picker" aria-describedby={undefined}>
+    <Dialog.Content {...returnFocus} className="dialog-content pos-picker" aria-describedby={undefined}>
       <Dialog.Title>Xử lý đặt hàng</Dialog.Title>
       <div className="pos-picker-body">
         <form className="pos-picker-find" onSubmit={event=>{event.preventDefault();event.stopPropagation();if(!wrong){setApplied(draft);setPage(1);}}}>

@@ -1,7 +1,9 @@
 import {expect,test,type Page} from '@playwright/test';
+import {addItem,lineMenu,linePrice} from './pos-cart.js';
 import {mockCatalogSettings,catalogCategory} from './catalog-settings-fixture';
 
 const product={productId:'p',unitId:'u',sku:'STAGE-176',name:'Son mẫu',unitName:'thỏi',factor:1,onHand:5,unitPriceVnd:'68000',unitCostVnd:'65000.000000',primaryImageId:null,bookedQuantity:null};
+const sku=product.sku,off='Giảm giá dòng '+sku+' - giá trị';
 async function open(page:Page,staff=false) {
   await page.route('**/api/v1/**',r=>r.fulfill({status:404,json:{detail:'Fixture không có dữ liệu khác'}}));
   await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','sales'],id:'user',displayName:'Mẫu',role:staff?'STAFF':'ADMIN',permissions:staff?['invoice.view','product.view','product.saleprice.view','customer.view','finance.revenue.view','invoice.create','invoice.payment.collect']:[],cashbookWorkspace:true}}));
@@ -13,8 +15,7 @@ async function open(page:Page,staff=false) {
     return r.fulfill({json:{items:[{...selected,unitPriceVnd:list?'70000':product.unitPriceVnd,...(staff&&{unitCostVnd:undefined})}],total:1,page:1,pageSize:100}});
   });
   await page.goto('/orders/pos');
-  await page.getByLabel('Hàng hóa (F3)').fill('STAGE-176');
-  await page.getByRole('button',{name:/^STAGE-176/}).click();
+  await addItem(page,'STAGE-176',/^STAGE-176/);
   return page.locator('.pos-line');
 }
 for(const width of [390,768,1440])test('176: independent lines, Admin override, quote switch and combined stock '+width,async({page})=>{
@@ -24,37 +25,37 @@ for(const width of [390,768,1440])test('176: independent lines, Admin override, 
   await page.route('**/api/v1/pos/checkout',r=>{requests.push(r.request().postDataJSON());return r.fulfill({json:{id:'invoice',code:'HD176',amount:'330000',changeVnd:'0'}});});
   const first=rows.nth(0),second=rows.nth(1);
   await first.getByLabel('Số lượng').fill('3');
-  await first.getByRole('button',{name:'Ghi chú, giảm giá STAGE-176'}).click();
+  await lineMenu(first,sku,'Ghi chú');
   await first.getByLabel('Ghi chú dòng STAGE-176').fill('Dòng gốc');
   await first.getByRole('button',{name:'Thêm dòng riêng STAGE-176'}).click();
   await expect(rows).toHaveCount(2);
   await second.getByLabel('Số lượng').fill('2');
-  await second.getByLabel('Đơn giá bán STAGE-176').fill('60000');
+  await linePrice(second,sku,panel=>panel.getByLabel('Đơn giá bán '+sku).fill('60000'));
   await second.getByLabel('Ghi chú dòng STAGE-176').fill('Dòng giá riêng');
   await expect(second.getByText('Giá bán thấp hơn giá vốn.')).toBeVisible();
   await expect(page.locator('.pos-due')).toContainText('324.000');
-  await second.getByLabel('Giảm giá dòng STAGE-176 - giá trị').fill('1000');
+  await linePrice(second,sku,panel=>panel.getByLabel(off).fill('1000'));
   await expect(page.locator('.pos-due')).toContainText('323.000');
-  await expect(first.getByLabel('Giảm giá dòng STAGE-176 - giá trị')).toHaveValue('0');
-  await second.getByLabel('Giảm giá dòng STAGE-176 - giá trị').fill('0');
+  await linePrice(first,sku,panel=>expect(panel.getByLabel(off)).toHaveValue('0'));
+  await linePrice(second,sku,panel=>panel.getByLabel(off).fill('0'));
   await second.getByLabel('Số lượng').fill('3');
   await expect(first.getByText('Số lượng bán vượt tồn kho.')).toBeVisible();
   await page.getByLabel('Tiền mặt khách đưa').fill('500000');
   await page.getByLabel('Xác nhận khoản tiền đã nhận').check();
-  await expect(page.getByRole('button',{name:'Ghi nhận hóa đơn'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Thanh toán',exact:true})).toBeDisabled();
   await second.getByLabel('Số lượng').fill('2');
   await page.getByLabel('Bảng giá').selectOption('list');
   const dialog=page.getByRole('dialog',{name:'So sánh bảng giá'});
   await expect(dialog.getByText(/Giữ giá đã sửa; giá bảng mới/)).toContainText('70.000');
   await dialog.getByRole('button',{name:'Xác nhận đổi bảng giá'}).click();
-  await expect(second.getByLabel('Đơn giá bán STAGE-176')).toHaveValue('60.000');
+  await linePrice(second,sku,panel=>expect(panel.getByLabel('Đơn giá bán '+sku)).toHaveValue('60.000'));
   await expect(second.getByLabel('Ghi chú dòng STAGE-176')).toHaveValue('Dòng giá riêng');
   await expect(first.getByLabel('Ghi chú dòng STAGE-176')).toHaveValue('Dòng gốc');
   await expect(page.locator('.pos-due')).toContainText('330.000');
   await page.getByLabel('Tiền mặt khách đưa').fill('330000');
   await page.getByLabel('Xác nhận khoản tiền đã nhận').check();
   expect(await page.locator('html').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
-  await page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();
+  await page.getByRole('button',{name:'Thanh toán',exact:true}).click();
   await expect(page.getByText(/Đã lưu HD176/)).toBeVisible();
   expect(requests).toMatchObject([{expectedTotalVnd:'330000',lines:[
     {clientLineId:expect.any(String),quantity:3,expectedUnitPriceVnd:'70000',note:'Dòng gốc'},
@@ -69,7 +70,7 @@ test('176: Staff can separate notes without price override or quick product crea
   await rows.first().getByRole('button',{name:'Thêm dòng riêng STAGE-176'}).click();
   await expect(rows).toHaveCount(2);
   await rows.nth(1).getByLabel('Ghi chú dòng STAGE-176').fill('Ghi chú riêng');
-  await expect(page.getByLabel('Đơn giá bán STAGE-176')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Đơn giá, giảm giá '+sku})).toHaveCount(0);
   await expect(page.getByText('Giá bán thấp hơn giá vốn.')).toHaveCount(0);
   await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['sales'],id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true}}));
   await page.reload();
@@ -80,8 +81,7 @@ test('176: Staff can separate notes without price override or quick product crea
 test('176: aggregates different unit factors and same SKU across distinct rows',async({page})=>{
   const rows=await open(page);
   await rows.first().getByLabel('Số lượng').fill('3');
-  await page.getByLabel('Hàng hóa (F3)').fill('box');
-  await page.getByRole('button',{name:/^STAGE-176.*hộp/}).click();
+  await addItem(page,'box',/^STAGE-176.*hộp/);
   await expect(rows).toHaveCount(2);
   await expect(page.getByText('Số lượng bán vượt tồn kho.')).toHaveCount(0);
   const box=rows.filter({hasText:'hộp'});
@@ -123,9 +123,9 @@ test('176: quick-create requires price, adds new zero-stock SKU without losing c
   await expect(rows.filter({hasText:'STAGE-176'})).toContainText('Tồn 5');
   await page.getByLabel('Tiền mặt khách đưa').fill('78000');
   await page.getByLabel('Xác nhận khoản tiền đã nhận').check();
-  await expect(page.getByRole('button',{name:'Ghi nhận hóa đơn'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Thanh toán',exact:true})).toBeDisabled();
   received=true;
   await page.getByRole('button',{name:'Cập nhật tồn kho'}).click();
   await expect(rows.filter({hasText:'NEW-176'})).toContainText('Tồn 1');
-  await expect(page.getByRole('button',{name:'Ghi nhận hóa đơn'})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'Thanh toán',exact:true})).toBeEnabled();
 });

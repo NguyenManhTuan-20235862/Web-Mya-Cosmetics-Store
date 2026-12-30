@@ -1,5 +1,5 @@
 /* Thông báo và kết quả đối soát nằm trên danh sách. */
-.cash-report { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); padding: var(--mya-space-2) var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-panel); background: var(--mya-color-surface); }
+.cash-report { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); padding: var(--mya-space-2) var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-panel); background: var(--mya-color-surface); }
 .cash-report > :first-child { flex: 1 1 16rem; }
 .cash-report strong { font-weight: 600; }
 .cash-report ul { margin: 0; padding: 0; list-style: none; }

@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
+import {reportScreen} from './report-panel.js';
 
 const id=(n:number)=>'17900000-0000-4000-8000-'+String(n).padStart(12,'0');
 const at='2026-12-28T09:00:00Z';
@@ -23,48 +24,46 @@ async function routes(page:Page,build:(f:Filters,n:number)=>Promise<{status?:num
  await page.route('**/api/v1/reports/snapshots/*',r=>r.fulfill({json:retained.get(new URL(r.request().url()).pathname.split('/').at(-1)!)}));
  await page.setViewportSize({width:1440,height:900});
  await page.goto('/reports?report=EMPLOYEE_SALES');
- return {result:page.getByRole('region',{name:'Kết quả báo cáo'}),filters:page.getByRole('complementary',{name:'Kỳ báo cáo'})};
+ return reportScreen(page);
 }
 
 test('179.5 REMP-03/13/14: employee chart exact hover, signed bars and empty table',async({page})=>{
  let values=[row(2,'shop','8734300'),row(3,'Hoàng','2220000')];
- const {result,filters}=await routes(page,async(f,n)=>({json:snapshot(n,f,values)}));
- await expect(result.getByText('shop',{exact:true})).toBeVisible();
- await result.getByRole('button',{name:'Top 10',exact:true}).click();
+ const {result,sheet,lines,refresh,send,view}=await routes(page,async(f,n)=>({json:snapshot(n,f,values)}));
+ await expect(sheet.getByText('shop',{exact:true})).toBeVisible();
+ await view('Biểu đồ');
  const chart=result.getByRole('region',{name:'Biểu đồ Top 10'});
  await chart.getByRole('button',{name:/shop: 8\.734\.300/}).hover();
  await expect(chart.locator('[aria-live=polite]')).toContainText('shop: 8.734.300');
  await chart.getByRole('button',{name:/Hoàng: 2\.220\.000/}).hover();
  await expect(chart.locator('[aria-live=polite]')).toContainText('Hoàng: 2.220.000');
  values=[row(2,'shop','100000'),row(3,'Hoàng','-100000')];
- await filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
- await expect(result.getByRole('row',{name:/NV-3/})).toContainText('-100.000');
- await result.getByRole('button',{name:'Top 10',exact:true}).click();
- await expect(chart.locator('ol')).toHaveAttribute('data-signed','true');
- await expect(chart.getByText('Trục giữa là 0, khoản âm nằm bên trái.')).toBeVisible();
- const [track,bar]=await Promise.all([chart.getByRole('button',{name:/Hoàng: -100\.000/}).locator('.report-chart-track').boundingBox(),chart.getByRole('button',{name:/Hoàng: -100\.000/}).locator('i').boundingBox()]);
- expect(Math.abs(bar!.x+bar!.width-(track!.x+track!.width/2))).toBeLessThanOrEqual(1);
- values=[];await filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
- await expect(result.getByRole('status').filter({hasText:'Không có dữ liệu trong kỳ.'})).toBeVisible();
- await expect(result.getByRole('row')).toHaveCount(0);
+ await view('Báo cáo');await send(refresh);
+ await expect(sheet.getByRole('row',{name:/NV-3/})).toContainText('-100.000');
+ await view('Biểu đồ');
+ const debt=chart.getByRole('button',{name:/Hoàng: -100\.000/}).locator('.report-chart-track');
+ const [zero,bar]=[(await debt.locator('b').boundingBox())!,(await debt.locator('i').boundingBox())!];
+ expect(Math.abs(bar.x+bar.width-zero.x)).toBeLessThanOrEqual(2);
+ values=[];await view('Báo cáo');await send(refresh);
+ await expect(sheet.getByText('Không có dữ liệu trong kỳ.')).toBeVisible();
+ await expect(lines).toHaveCount(0);
 });
 
 test('179.5 REMP-15/26: stale employee mode response cannot replace newest, error, forbidden and zero remain distinct',async({page})=>{
  let release!:()=>void;const hold=new Promise<void>(r=>{release=r;});
  let mode:'ok'|'error'|'forbidden'='ok';
- const {result,filters}=await routes(page,async(f,n)=>{
+ const {result,sheet,lines,panel,total,refresh,send}=await routes(page,async(f,n)=>{
   if(mode==='error')return {status:500,json:{detail:'Lỗi API mẫu'}};
   if(mode==='forbidden')return {status:403,json:{detail:'Bạn chưa có quyền xem báo cáo.'}};
   if(f.report==='EMPLOYEE_PROFIT'){await hold;return {json:snapshot(n,f,[row(4,'Phản hồi cũ','999999')])};}
   return {json:snapshot(n,f,[row(2,f.report==='EMPLOYEE_GOODS'?'Kết quả mới':'Kết quả bằng không','0')])};
  });
  await expect(result.getByRole('row',{name:/NV-2/})).toBeVisible();
- const select=filters.getByRole('combobox',{name:'Nội dung',exact:true});
+ const select=panel.getByLabel('Mối quan tâm');
  const pending=page.waitForRequest(r=>r.url().endsWith('/reports/snapshots')&&r.postDataJSON().report==='EMPLOYEE_PROFIT');
  await select.selectOption('EMPLOYEE_PROFIT');await pending;
- // While a POST is in flight the real UI serializes user selections. When it
- // completes, retain an old snapshot GET to exercise a late network response.
- await expect(select).toBeDisabled();
+ // Đang lập báo cáo cũ thì không hiện số cũ; đổi tiếp phải chờ lượt đang chạy xong.
+ await expect(lines).toHaveCount(0);
  let finishOld!:()=>void;const late=new Promise<void>(r=>{finishOld=r;});
  let oldRead!:()=>void;const reading=new Promise<void>(r=>{oldRead=r;});
  let completeOld!:()=>void;const completed=new Promise<void>(r=>{completeOld=r;});
@@ -76,21 +75,20 @@ test('179.5 REMP-15/26: stale employee mode response cannot replace newest, erro
   finally{completeOld();}
  });
  release();await reading;
- await expect(select).toBeEnabled();
  await select.selectOption('EMPLOYEE_GOODS');
  await expect(result.getByText('Kết quả mới',{exact:true})).toBeVisible();
  finishOld();await completed;
  await expect(result.getByText('Kết quả mới',{exact:true})).toBeVisible();
  await expect(result.getByText('Phản hồi cũ',{exact:true})).toHaveCount(0);
- await expect(result.locator('.report-meta strong')).toHaveText('0 ₫');
- mode='error';await filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
- await expect(result.getByRole('alert')).toHaveText('Lỗi API mẫu');await expect(result.getByRole('row')).toHaveCount(0);
- mode='forbidden';await filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
- await expect(result.getByRole('alert')).toHaveText('Bạn chưa có quyền xem báo cáo.');await expect(result.getByRole('row')).toHaveCount(0);
+ await expect(total).toContainText('0 ₫');
+ mode='error';await send(refresh,500);
+ await expect(sheet.getByRole('alert')).toHaveText('Lỗi API mẫu');await expect(sheet.getByRole('row')).toHaveCount(0);
+ mode='forbidden';await send(refresh,403);
+ await expect(sheet.getByRole('alert')).toHaveText('Bạn chưa có quyền xem báo cáo.');await expect(sheet.getByRole('row')).toHaveCount(0);
 });
 
 test('179.5 REMP-24: abandoning employee print preparation leaves the existing report and sends no business mutation',async({page})=>{
- const {result}=await routes(page,async(f,n)=>({json:snapshot(n,f,[row(2,'shop','100000')])}));
+ const {result,refresh}=await routes(page,async(f,n)=>({json:snapshot(n,f,[row(2,'shop','100000')])}));
 
  await expect(result.getByText('shop',{exact:true})).toBeVisible();
  const mutations:string[]=[];
@@ -99,14 +97,14 @@ test('179.5 REMP-24: abandoning employee print preparation leaves the existing r
   status:200,contentType:'application/pdf',body:'%PDF-1.4'
  }));
  await expect(result.getByText('shop',{exact:true})).toBeVisible();
- await result.getByRole('button',{name:'Xuất tệp, in'}).click();
- await result.getByRole('button',{name:'Chuẩn bị bản in'}).click();
+ await result.getByRole('button',{name:'In báo cáo'}).click();
  await expect(result.getByRole('link',{name:'Mở PDF để in'})).toBeVisible();
  // The app hands off a PDF, rather than opening the OS print dialog itself.
  // Dismiss the preparation instead of issuing a print job.
- await result.getByRole('button',{name:'Xuất tệp, in'}).click();
+ await refresh();
  await expect(result.getByRole('link',{name:'Mở PDF để in'})).toBeHidden();
  await expect(result.getByRole('row',{name:/NV-2/})).toContainText('100.000');
- expect(mutations).toHaveLength(1);
+ // Lập lại báo cáo là bỏ bản in vừa chuẩn bị; ngoài lần xuất đó không có lệnh ghi nào khác.
+ expect(mutations.filter(url=>!url.endsWith('/reports/snapshots'))).toHaveLength(1);
  expect(mutations[0]).toMatch(/\/reports\/snapshots\/[^/]+\/export$/);
 });

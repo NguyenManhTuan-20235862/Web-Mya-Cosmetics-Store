@@ -1,24 +1,56 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const id = '19bde9c4-3f75-4675-a4c7-ad44c68faeae';
 const productId = '39bde9c4-3f75-4675-a4c7-ad44c68faeae';
 const unitId = '29bde9c4-3f75-4675-a4c7-ad44c68faeae';
+
+type Row = Record<string, unknown> & { specialPriceVnd?: number | null };
+type Reply = { status?: number; detail?: string; items?: Row[]; hasNext?: boolean };
+/** Danh sách "Tất cả hàng" đọc từ bảng so sánh, "Đã thuộc bảng" đọc từ từng bảng giá: hai API giả dùng chung một nguồn. */
+async function serve(page: Page, read: (query: URLSearchParams, matrix: boolean) => Reply) {
+  await page.route('**/api/v1/price-lists/' + id + '/items?*', route => {
+    const query = new URL(route.request().url()).searchParams;
+    const { status = 200, detail, items = [], hasNext = false } = read(query, false);
+    return route.fulfill({ status, json: detail ? { detail } : { page: Number(query.get('page') ?? 1), hasNext, items } });
+  });
+  await page.route('**/api/v1/price-list-matrix?*', route => {
+    const query = new URL(route.request().url()).searchParams;
+    const { status = 200, detail, items = [], hasNext = false } = read(query, true);
+    const size = Number(query.get('pageSize'));
+    return route.fulfill({ status, json: detail ? { detail } : { page: Number(query.get('page')), pageSize: size, total: hasNext ? size + 1 : items.length,
+      items: items.map(({ specialPriceVnd, ...row }) => ({ ...row, stock: 0, prices: query.has('listId') ? [{ listId: id, priceVnd: specialPriceVnd ?? null }] : [] })) } });
+  });
+}
+const amountName = (unit: string) => 'Giá riêng A-1 · ' + unit + ' · Ưu đãi';
+/** Mở bộ lọc (màn hẹp đang đóng) rồi chọn xem bảng Ưu đãi. */
+async function openBook(page: Page) {
+  await page.goto('/settings/goods/price-lists');
+  const narrow = (page.viewportSize()?.width ?? 1280) < 1200;
+  if (narrow) await page.getByRole('button', { name: /^Bộ lọc/u }).click();
+  await page.getByRole('button', { name: /^Bảng giá Bảng giá chung/u }).click();
+  const books = page.getByRole('dialog', { name: 'Bảng giá', exact: true });
+  await books.getByRole('checkbox', { name: /^Ưu đãi/u }).check();
+  await books.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Ưu đãi', exact: true })).toBeVisible();
+  if (narrow) await page.getByRole('button', { name: /^Bộ lọc/u }).click();
+}
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'], id, displayName: 'Quản trị', role: 'ADMIN', permissions: [] } }));
   await page.route('**/api/v1/price-lists?*', route => route.fulfill({ json: [
     { id, name: 'Ưu đãi', active: true, startsAt: '2020-01-01T00:00:00Z', endsAt: '2090-01-01T00:00:00Z' },
   ] }));
+  await page.route('**/api/v1/price-list-matrix/columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'unit'] } }));
+  await page.route('**/api/v1/catalog-settings/categories*', route => route.fulfill({ json: [] }));
 });
 
 test('adds one member from common price, filters, and saves zero instead of blank', async ({ page }) => {
   let price: number | null = null;
-  await page.route('**/api/v1/price-lists/' + id + '/items?*', route => {
-    const query = new URL(route.request().url()).searchParams;
+  await serve(page, query => {
     const hasMatch = (!query.get('q') || query.get('q') === 'A-1') && (query.get('membership') !== 'member' || price !== null);
-    return route.fulfill({ json: { page: 1, hasNext: false, items: hasMatch ? [
+    return { items: hasMatch ? [
       { productId, sku: 'A-1', name: 'Serum', active: true, unitId, unitName: 'Chai', commonPriceVnd: 15000, specialPriceVnd: price },
-    ] : [] } });
+    ] : [] };
   });
   const sent: unknown[] = [];
   await page.route('**/api/v1/price-lists/' + id + '/items/' + productId + '/' + unitId, route => {
@@ -27,15 +59,15 @@ test('adds one member from common price, filters, and saves zero instead of blan
     price = payload.action === 'add' ? payload.expectedCommonPriceVnd : payload.priceVnd;
     return route.fulfill({ json: { priceVnd: price } });
   });
-  await page.goto('/settings/goods/price-lists');
-  await page.getByRole('button', { name: 'Xem mặt hàng' }).click();
-  const items = page.getByRole('region', { name: 'Mặt hàng bảng Ưu đãi' });
-  await items.getByRole('button', { name: 'Thêm theo giá chung' }).click();
-  const amount = items.getByRole('textbox', { name: 'Giá riêng A-1 · Chai' });
+  await openBook(page);
+  const items = page.getByRole('region', { name: 'Danh sách giá', exact: true });
+  await page.getByRole('button', { name: 'Chọn từng mặt hàng' }).click();
+  await items.getByRole('button', { name: 'Thêm theo giá chung A-1 · Ưu đãi' }).click();
+  const amount = items.getByRole('textbox', { name: amountName('Chai') });
   await expect(amount).toHaveValue('15.000');
-  await items.getByLabel('Thành viên').selectOption('member');
-  await items.getByRole('searchbox', { name: 'SKU hoặc tên hàng' }).fill('A-1');
-  await items.getByRole('button', { name: 'Lọc mặt hàng' }).click();
+  await page.getByLabel('Hàng trong bảng').selectOption('member');
+  await page.getByRole('searchbox', { name: 'Tìm mã hoặc tên hàng' }).fill('A-1');
+  await page.getByRole('searchbox', { name: 'Tìm mã hoặc tên hàng' }).press('Enter');
   await amount.fill('');
   await expect(items.getByRole('button', { name: 'Lưu giá' })).toBeDisabled();
   await amount.fill('0');
@@ -51,16 +83,16 @@ test('keeps another unit draft through a failed refresh and clears the old succe
   let price = 15000;
   let failRefresh = false;
   let writes = 0;
-  await page.route('**/api/v1/price-lists/' + id + '/items?*', route => {
-    if (failRefresh) {
+  await serve(page, (_, matrix) => {
+    if (failRefresh && matrix) {
       failRefresh = false;
-      return route.fulfill({ status: 503, json: { detail: 'Không tải được bảng.' } });
+      return { status: 503, detail: 'Không tải được bảng.' };
     }
     const row = { productId, sku: 'A-1', name: 'Serum', active: true, unitId, unitName: 'Chai',
       commonPriceVnd: 15000, specialPriceVnd: price };
-    return route.fulfill({ json: { page: 1, hasNext: false, items: [
+    return { items: [
       row, { ...row, unitId: '49bde9c4-3f75-4675-a4c7-ad44c68faeae', unitName: 'Hộp', specialPriceVnd: 12000 },
-    ] } });
+    ] };
   });
   await page.route('**/api/v1/price-lists/' + id + '/items/' + productId + '/' + unitId, route => {
     if (++writes === 2) return route.fulfill({ status: 409, json: { detail: 'Giá đã thay đổi.' } });
@@ -71,12 +103,11 @@ test('keeps another unit draft through a failed refresh and clears the old succe
   // Rời ô thì dòng Hộp tự lưu; lưu lỗi vẫn phải giữ số đang gõ.
   await page.route('**/api/v1/price-lists/' + id + '/items/' + productId + '/49bde9c4-3f75-4675-a4c7-ad44c68faeae', route =>
     route.fulfill({ status: 503, json: { detail: 'Chưa lưu được dòng Hộp.' } }));
-  await page.goto('/settings/goods/price-lists');
-  await page.getByRole('button', { name: 'Xem mặt hàng' }).click();
-  const bottle = page.getByLabel('Giá riêng A-1 · Chai');
-  const box = page.getByLabel('Giá riêng A-1 · Hộp');
-  const retry = page.getByRole('button', { name: 'Tải lại mặt hàng' });
-  const success = page.getByText('Đã lưu giá riêng cho A-1.', { exact: true });
+  await openBook(page);
+  const bottle = page.getByLabel(amountName('Chai'));
+  const box = page.getByLabel(amountName('Hộp'));
+  const retry = page.getByRole('button', { name: 'Tải lại danh sách giá' });
+  const success = page.getByText('Đã lưu giá riêng cho A-1. Bảng Ưu đãi.', { exact: true });
   await box.fill('17500');
   await bottle.fill('0');
   await bottle.press('Enter');
@@ -101,10 +132,9 @@ test('keeps another unit draft through a failed refresh and clears the old succe
 
 test('previews all matching pages, confirms deliberately, and requires a new preview after conflict', async ({ page }) => {
   let price = 15000;
-  await page.route('**/api/v1/price-lists/' + id + '/items?*', route => route.fulfill({ json: {
-    page: 1, hasNext: true, items: [{ productId, unitId, sku: 'A-1', name: 'Serum', active: true, unitName: 'Chai',
+  await serve(page, () => ({ hasNext: true, items: [{ productId, unitId, sku: 'A-1', name: 'Serum', active: true, unitName: 'Chai',
       commonPriceVnd: 15000, specialPriceVnd: price }],
-  } }));
+  }));
   const operations: unknown[] = [];
   let applyCount=0;
   const token='a'.repeat(64);
@@ -120,36 +150,37 @@ test('previews all matching pages, confirms deliberately, and requires a new pre
     price=16500;
     return route.fulfill({json:{count:26,changed:26}});
   });
-  await page.goto('/settings/goods/price-lists');
-  await page.getByRole('button',{name:'Xem mặt hàng'}).click();
-  await page.getByLabel('SKU hoặc tên hàng').fill('A-1');
-  await page.getByRole('button',{name:'Lọc mặt hàng'}).click();
-  await page.getByRole('button',{name:'Áp dụng công thức theo bộ lọc'}).click();
-  const dialog=page.getByRole('dialog',{name:'Đặt giá theo công thức'});
+  await openBook(page);
+  const find=page.getByRole('searchbox',{name:'Tìm mã hoặc tên hàng'});
+  await find.fill('A-1');await find.press('Enter');
+  await page.getByLabel(amountName('Chai')).focus();
+  await page.getByRole('button',{name:'Công thức'}).click();
+  const dialog=page.getByRole('dialog',{name:/^(Đặt giá theo công thức|Xác nhận)$/u});
   await dialog.getByLabel('Giá trị',{exact:true}).fill('10');
-  await dialog.getByLabel('Đơn vị công thức').selectOption('PERCENT');
-  await expect(dialog.getByRole('button',{name:'Xác nhận áp dụng'})).toBeDisabled();
-  await dialog.getByRole('button',{name:'Xem trước giá'}).click();
-  await expect(dialog.getByText('26 dòng sẽ được xử lý.',{exact:false})).toBeVisible();
-  expect(operations).toEqual([{action:'formula',target:{kind:'all',q:'A-1',membership:'all'},formula:{source:'COMMON',direction:'INCREASE',mode:'PERCENT',value:'10'}}]);
+  await dialog.getByRole('button',{name:'Phần trăm'}).click();
+  await dialog.getByRole('checkbox',{name:/^Áp dụng công thức này cho tất cả hàng khớp “A-1”/u}).check();
+  await dialog.getByRole('button',{name:'Xong'}).click();
+  await expect(dialog.getByText('26 mặt hàng sẽ được cập nhật.')).toBeVisible();
+  expect(operations.at(-1)).toEqual({action:'formula',target:{kind:'all',q:'A-1',membership:'member'},formula:{source:'COMMON',direction:'INCREASE',mode:'PERCENT',value:'10'}});
   expect(applyCount).toBe(0);
-  await dialog.getByRole('button',{name:'Xác nhận áp dụng'}).click();
+  const previews=operations.length;
+  await dialog.getByRole('button',{name:'Đồng ý'}).click();
   await expect(dialog.getByRole('alert')).toContainText('Giá đã thay đổi');
-  await expect(dialog.getByRole('button',{name:'Xác nhận áp dụng'})).toBeDisabled();
-  await dialog.getByRole('button',{name:'Xem trước giá'}).click();
-  await expect(dialog.getByRole('button',{name:'Xác nhận áp dụng'})).toBeEnabled();
-  await dialog.getByRole('button',{name:'Xác nhận áp dụng'}).click();
+  // Lỗi xung đột: tự tính lại giá xem trước rồi mới cho xác nhận lần nữa.
+  await expect.poll(()=>operations.length).toBe(previews+1);
+  await expect(dialog.getByRole('button',{name:'Đồng ý'})).toBeEnabled();
+  await dialog.getByRole('button',{name:'Đồng ý'}).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByLabel('Giá riêng A-1 · Chai')).toHaveValue('16.500');
+  await expect(page.getByLabel(amountName('Chai'))).toHaveValue('16.500');
   expect(applyCount).toBe(2);
 });
 
 
 test('AC-PRICE-23 shows supported item actions without deferred list administration',async({page})=>{
-  await page.route('**/api/v1/price-lists/'+id+'/items?*',route=>route.fulfill({json:{page:1,hasNext:false,items:[]}}));
-  await page.goto('/settings/goods/price-lists');
-  await expect(page.getByText('Ưu đãi',{exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Xem mặt hàng'})).toBeVisible();
+  await serve(page,()=>({}));
+  await openBook(page);
+  await expect(page.getByRole('button',{name:'Chọn từng mặt hàng'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Thêm tất cả hàng hóa'})).toBeVisible();
   await expect(page.getByRole('button',{name:/Sửa bảng giá|Xóa bảng giá|Sao chép bảng giá|Ngừng bảng giá/iu})).toHaveCount(0);
 });
 
@@ -159,9 +190,9 @@ for (const width of [390, 768, 1440]) test('AC-PRICE-05 tự lưu giá khi rời
   const prices: Record<string, number> = { [unitId]: 15000, [box]: 12000 };
   const sent: { unit: string; expected: number; price: number }[] = [];
   let next: 'ok' | 'offline' | 'conflict' = 'ok';
-  await page.route('**/api/v1/price-lists/' + id + '/items?*', route => route.fulfill({ json: { page: 1, hasNext: false,
+  await serve(page, () => ({
     items: [[unitId, 'Chai'], [box, 'Hộp']].map(([unit, unitName]) => ({ productId, sku: 'A-1', name: 'Serum', active: true,
-      unitId: unit, unitName, commonPriceVnd: 15000, specialPriceVnd: prices[unit!] })) } }));
+      unitId: unit, unitName, commonPriceVnd: 15000, specialPriceVnd: prices[unit!] })) }));
   await page.route('**/api/v1/price-lists/' + id + '/items/' + productId + '/*', async route => {
     const unit = new URL(route.request().url()).pathname.split('/').at(-1)!;
     const body = route.request().postDataJSON();
@@ -177,12 +208,11 @@ for (const width of [390, 768, 1440]) test('AC-PRICE-05 tự lưu giá khi rời
     prices[unit] = body.priceVnd;
     return route.fulfill({ json: { priceVnd: body.priceVnd } });
   });
-  await page.goto('/settings/goods/price-lists');
-  await page.getByRole('button', { name: 'Xem mặt hàng' }).click();
-  const items = page.getByRole('region', { name: 'Mặt hàng bảng Ưu đãi' });
-  const bottle = items.getByLabel('Giá riêng A-1 · Chai');
-  const carton = items.getByLabel('Giá riêng A-1 · Hộp');
-  const saved = items.getByText('Đã lưu giá riêng cho A-1.', { exact: true });
+  await openBook(page);
+  const items = page.getByRole('region', { name: 'Danh sách giá', exact: true });
+  const bottle = items.getByLabel(amountName('Chai'));
+  const carton = items.getByLabel(amountName('Hộp'));
+  const saved = items.getByText('Đã lưu giá riêng cho A-1. Bảng Ưu đãi.', { exact: true });
 
   // Không đổi, giá âm và Esc đều không gửi.
   await bottle.focus();
@@ -208,7 +238,7 @@ for (const width of [390, 768, 1440]) test('AC-PRICE-05 tự lưu giá khi rời
   // Enter rồi rời ô ngay chỉ gửi một lần.
   await carton.press('Enter');
   await carton.blur();
-  await expect(items.getByText(/Đơn vị Hộp/u)).toBeVisible();
+  await expect(carton).toBeVisible();
   expect(sent).toHaveLength(2);
 
   // Mất mạng: giữ số, báo lỗi, tải lại rồi mới gửi lại.
@@ -223,7 +253,7 @@ for (const width of [390, 768, 1440]) test('AC-PRICE-05 tự lưu giá khi rời
 
   // Người khác vừa sửa: giữ số, báo lỗi, không tự ghi đè.
   next = 'conflict';
-  await items.getByRole('row').filter({ has: page.getByLabel('Giá riêng A-1 · Chai') }).getByRole('button', { name: 'Lưu giá' }).click();
+  await items.getByRole('row').filter({ has: page.getByLabel(amountName('Chai')) }).getByRole('button', { name: 'Lưu giá' }).click();
   await expect(items.getByRole('alert')).toHaveText('Giá đã thay đổi.');
   await expect(bottle).toHaveValue('9.000');
   await items.getByRole('button', { name: 'Tải lại giá' }).click();
@@ -239,11 +269,11 @@ for (const width of [390, 768, 1440]) test('AC-PRICE-05 tự lưu giá khi rời
 });
 
 test('AC-PRICE-05 báo lỗi ở đầu bảng khi dòng đã rời màn hình trước lúc lưu xong', async ({ page }) => {
-  await page.route('**/api/v1/price-lists/' + id + '/items?*', route => {
-    const second = new URL(route.request().url()).searchParams.get('page') === '2';
-    return route.fulfill({ json: { page: second ? 2 : 1, hasNext: !second, items: second ? [] : [
+  await serve(page, query => {
+    const second = query.get('page') === '2';
+    return { hasNext: !second, items: second ? [] : [
       { productId, sku: 'A-1', name: 'Serum', active: true, unitId, unitName: 'Chai', commonPriceVnd: 15000, specialPriceVnd: 15000 },
-    ] } });
+    ] };
   });
   let release = () => {};
   const held = new Promise<void>(resolve => { release = resolve; });
@@ -251,11 +281,10 @@ test('AC-PRICE-05 báo lỗi ở đầu bảng khi dòng đã rời màn hình t
     await held;
     await route.fulfill({ status: 409, json: { detail: 'Giá đã thay đổi.' } });
   });
-  await page.goto('/settings/goods/price-lists');
-  await page.getByRole('button', { name: 'Xem mặt hàng' }).click();
-  await page.getByLabel('Giá riêng A-1 · Chai').fill('9000');
+  await openBook(page);
+  await page.getByLabel(amountName('Chai')).fill('9000');
   await page.getByRole('button', { name: 'Trang sau' }).click();
-  await expect(page.getByText('Không có mặt hàng phù hợp.')).toBeVisible();
+  await expect(page.getByText('Không tìm thấy hàng phù hợp.')).toBeVisible();
   release();
   await expect(page.getByRole('alert')).toContainText('Chưa lưu được giá của A-1. Giá đã thay đổi.');
 });

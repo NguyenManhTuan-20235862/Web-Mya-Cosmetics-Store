@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
+import {addItem,pickCustomer} from './pos-cart.js';
 
 const permissions=['product.view','product.saleprice.view','customer.view','customer.sensitive.view','finance.revenue.view','invoice.view','invoice.create','shipment.view','shipment.create','invoice.payment.collect'];
 
@@ -41,8 +42,7 @@ for(const width of [390,768,1440]) {
         await expect(warning).toHaveCount(0);
         await page.getByRole('button',{name:'Bán giao hàng',exact:true}).click();
         await expect(page.getByLabel('Người nhận')).toBeVisible();
-        const options=page.getByRole('combobox',{name:'Kho',exact:true});
-        await expect(options).toHaveValue('wh'); // wait for the real options response before asserting absence
+        await expect(page.getByLabel('Hàng hóa (F3)')).toBeEnabled(); // wait for the real options response before asserting absence
         if(configured)await expect(warning).toHaveCount(0);
         else {
           await expect(warning).toBeVisible();
@@ -56,9 +56,8 @@ for(const width of [390,768,1440]) {
             await expect(link).toHaveCount(0);
           }
         }
-        await page.getByRole('button',{name:/^M1/}).click();
-        await page.getByLabel('Khách hàng (F4)').fill('KH1');
-        await page.getByRole('button',{name:/^KH1/}).click();
+        await addItem(page,'M1',/^M1/);
+        await pickCustomer(page,'KH1');
         await page.getByLabel('Người nhận').fill('Người nhận mẫu');
         await page.getByLabel('Điện thoại nhận').fill('0900000000');
         await page.getByLabel('Địa chỉ giao').fill('Địa chỉ nhận mẫu');

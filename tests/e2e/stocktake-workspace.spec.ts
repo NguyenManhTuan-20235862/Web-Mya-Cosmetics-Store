@@ -21,7 +21,6 @@ async function signIn(page: Page) {
 test('filters the child category, recounts after a receipt, previews Excel and writes one balanced movement', async ({ page }) => {
   test.setTimeout(70_000);
   await signIn(page);
-  await expect(page.getByRole('link', { name: 'Kiểm kho', exact: true })).toBeVisible();
   const tag = randomUUID().slice(0, 8).toUpperCase();
   const sku = 'COUNT-' + tag;
   const productName = 'Hàng đếm thử ' + tag;
@@ -45,12 +44,13 @@ test('filters the child category, recounts after a receipt, previews Excel and w
   };
   await receive(5);
   const ledgerUrl = '/api/v1/products/' + product.id + '/stock-ledger';
-  await page.getByRole('link',{name:'Kiểm kho',exact:true}).click();
-  await page.getByRole('link',{name:'Lập phiếu kiểm kho',exact:true}).click();
+  await page.goto('/inventory/stocktakes');
+  await page.locator('.work-bar').getByRole('link',{name:'Kiểm kho',exact:true}).click();
   const skuSearch = page.getByRole('searchbox',{name:'Tìm theo mã, tên hoặc mã vạch'});
   await skuSearch.fill(sku);
-  await page.getByRole('button',{name:'Tìm SKU',exact:true}).click();
-  await page.getByRole('button',{name:sku+' · '+productName,exact:true}).click();
+  const found = page.getByRole('list',{name:'Kết quả tìm SKU'}).getByRole('button',{name:new RegExp(sku)});
+  await skuSearch.press('Enter');
+  await found.click();
   const actual = page.getByRole('spinbutton',{name:'Thực tế '+sku,exact:true});
   await actual.fill('4');
   const creating = page.waitForResponse(r => r.request().method()==='POST' && r.url().endsWith('/api/v1/stocktakes'));
@@ -72,11 +72,11 @@ test('filters the child category, recounts after a receipt, previews Excel and w
   const dialog = page.getByRole('dialog',{name:'Xác nhận cân bằng kho',exact:true});
   await expect(dialog.getByRole('button',{name:'Xác nhận cân bằng',exact:true})).toBeDisabled();
   await dialog.getByRole('link',{name:'Quay lại phiếu để kiểm đếm',exact:true}).click();
-  page.once('dialog', popup => {
-    expect(popup.message()).toContain('Xóa số đếm cũ để kiểm lại?');
-    return popup.accept();
-  });
-  await page.getByRole('button',{name:new RegExp(sku+'.*Lấy tồn mới')}).click();
+  await expect(found).toContainText('Lấy tồn mới');
+  await found.click();
+  const again = page.getByRole('alertdialog',{name:'Kiểm lại '+sku+'?'});
+  await expect(again).toContainText('Số đếm cũ sẽ bị xóa.');
+  await again.getByRole('button',{name:'Kiểm lại',exact:true}).click();
   await expect(actual).toHaveValue('');
   const rebasing = page.waitForResponse(r => r.request().method()==='PATCH' && r.url().endsWith(detailUrl));
   await page.getByRole('button',{name:'Lưu tạm',exact:true}).click();
@@ -84,8 +84,8 @@ test('filters the child category, recounts after a receipt, previews Excel and w
   expect(rebased.ok(),await rebased.text()).toBe(true);
   expect(await rebased.json()).toMatchObject({lines:[{onHand:6,actual:null}]});
 
-  await details.getByRole('link',{name:'Sửa phiếu tạm',exact:true}).click();
-  const upload = page.getByRole('region',{name:'Nhập số đếm Excel',exact:true}).locator('input[type=file]');
+  await details.getByRole('link',{name:'Sửa phiếu',exact:true}).click();
+  const upload = page.getByLabel('Nhập số đếm Excel',{exact:true});
   const headersXlsx = ['SKU','Số thực tế'];
   const invalidFile = await renderTableExport('xlsx',headersXlsx,[[sku,2],[sku,3]],'Kiểm kho');
   await upload.setInputFiles({name:'trung.xlsx',mimeType:invalidFile.type,buffer:invalidFile.body});
@@ -128,11 +128,11 @@ test('filters the child category, recounts after a receipt, previews Excel and w
   const dashboard = page.getByRole('region',{name:'Phiếu kiểm kho đã cân bằng',exact:true});
   await dashboard.getByRole('link',{name:saved.code,exact:true}).click();
   await expect(details.getByRole('heading',{name:saved.code,exact:true})).toBeVisible();
-  await expect(details.getByText('Đã cân bằng',{exact:true})).toBeVisible();
+  await expect(details.getByText('Đã cân bằng kho',{exact:true})).toBeVisible();
 
   await page.goto('/products?'+new URLSearchParams({q:sku,inspect:product.id}));
   await page.getByRole('tab',{name:'Thẻ kho',exact:true}).click();
   await page.getByRole('tabpanel').getByRole('link',{name:saved.code,exact:true}).click();
   await expect(details.getByRole('heading',{name:saved.code,exact:true})).toBeVisible();
-  await expect(details.getByText('Đã cân bằng',{exact:true})).toBeVisible();
+  await expect(details.getByText('Đã cân bằng kho',{exact:true})).toBeVisible();
 });

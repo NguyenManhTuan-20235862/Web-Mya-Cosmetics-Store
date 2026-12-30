@@ -1,6 +1,8 @@
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {expect,test} from '@playwright/test';
+import {dateBoxes} from '../ui/filter-date.js';
+import {reportScreen} from '../ui/report-panel.js';
 const session=process.env.MYA_RETURN_E2E_SESSION;
 test.skip(!session,'Requires the isolated sales return/report browser fixture');
 
@@ -26,63 +28,52 @@ test('173.1–173.6: four admin reports share viewer, every mode, Top 10 and exp
  expect(warehouseId).toBeTruthy();
  await api('/pos/checkout',{requestId:randomUUID(),warehouseId,customerId:customer.id,sellerId:seller.id,expectedTotalVnd:'30000',cashTenderVnd:'30000',bankVnd:'0',confirmed:true,
    lines:[{productId:p.id,unitId:unit.id,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'10000'},{productId:q.id,unitId:otherUnit.id,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'20000'}]});
- const result=page.getByRole('region',{name:'Kết quả báo cáo'});
- const filters=page.getByRole('complementary',{name:'Kỳ báo cáo'});
- const nav=page.getByRole('group',{name:'Loại báo cáo'});
- const built=async(action:()=>Promise<unknown>)=>{
-   const [r]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/v1/reports/snapshots')&&r.request().method()==='POST'),action()]);
-   expect(r.status(),await r.text()).toBe(201);
-   const data=await r.json();
-   await expect(result.locator('.report-meta')).toBeVisible();
-   await expect(result.getByRole('button',{name:'Bảng',exact:true})).toHaveAttribute('aria-pressed','true');
-   return data;
- };
- await built(()=>page.goto('/reports'));
- expect(await nav.getByRole('button').count()).toBe(7);
- await built(()=>nav.getByRole('button',{name:'Đặt hàng',exact:true}).click());
- await expect(filters.getByRole('combobox',{name:'Kỳ',exact:true})).toHaveValue('today');
- await expect(filters.getByLabel('Dự kiến giao từ')).toBeVisible();
- await expect(filters.getByLabel('Dự kiến giao đến')).toBeVisible();
- await filters.getByRole('combobox',{name:'Khách hàng',exact:true}).selectOption(customer.id);
- const booking=await built(()=>filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click());
+ const report=reportScreen(page),{panel,result}=report;
+ const built=async(action:()=>Promise<unknown>)=>(await report.built(action)).data;
+ await built(()=>page.goto('/reports/daily'));
+ await built(()=>report.section('Đặt hàng'));
+ await expect(dateBoxes(page,'Thời gian đặt hàng').first()).toContainText('Hôm nay');
+ await expect(page.getByRole('group',{name:'Thời gian giao hàng',exact:true})).toBeVisible();
+ const booking=await built(()=>report.customer(customer.name,customer.code));
  expect(booking.totalVnd).toBe('40000');
  await expect(result.getByRole('rowheader',{name:'REPORT173-C'})).toBeVisible();
- await result.getByRole('button',{name:'Top 10',exact:true}).click();
+ await report.view('Biểu đồ');
  const qty=result.getByRole('region',{name:'Top 10 số lượng'});
  await expect(qty.getByRole('heading',{name:'Chai 173'})).toBeVisible();
  await expect(qty.getByRole('heading',{name:'Hộp 173'})).toBeVisible();
  await qty.getByRole('button',{name:/REPORT173-C.*2 Chai 173/}).focus();
- await expect(qty.locator('[aria-live=polite]')).toContainText('2 Chai 173');
- await built(()=>nav.getByRole('button',{name:'Khách hàng',exact:true}).click());
- const customerSales=await built(()=>filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click());
+ await expect(qty.locator('[aria-live=polite]').filter({hasText:'2 Chai 173'})).toHaveCount(1);
+ await report.view('Báo cáo');
+ // Đổi nhóm báo cáo thì bộ lọc về mặc định, chọn lại khách.
+ await built(()=>report.section('Khách hàng'));
+ const customerSales=await built(()=>report.customer(customer.name,customer.code));
  expect(customerSales.totalVnd).toBe('30000');
  await expect(result.getByRole('link',{name:customer.code})).toHaveAttribute('href','/customers?id='+customer.id);
- const select=filters.getByRole('combobox',{name:'Nội dung',exact:true});
+ const select=panel.getByLabel('Mối quan tâm');
  const profit=await built(()=>select.selectOption('CUSTOMER_PROFIT'));
  expect(profit.totalVnd).toBe('30000');
  expect(profit.top10[0].amountVnd).toBe('18000.000000');
- await result.getByRole('button',{name:'Top 10',exact:true}).click();
- await expect(result.getByText(/Top 10 · Lợi nhuận gộp/)).toBeVisible();
- await expect(result.getByRole('button',{name:/Khách mẫu 173: 18\.000 ₫$/})).toBeVisible();
- // Other cases share this database, so check the format of the period totals, not their value.
- await expect(result.locator('.report-meta dd').filter({hasText:/^-?\d{1,3}(\.\d{3})*(,\d+)? ₫$/})).toHaveCount(4);
+ await report.view('Biểu đồ');
+ await expect(result.getByRole('heading',{name:/^Top 10 khách hàng mang lại lợi nhuận cao nhất/})).toBeVisible();
+ await expect(result.getByRole('button',{name:/Khách mẫu 173: 18\.000/})).toBeVisible();
+ await report.view('Báo cáo');
+ await expect(report.total.first()).toContainText('18.000');
  const debt=await built(()=>select.selectOption('CUSTOMER_DEBT'));
  expect(debt.totalVnd).toBe('0');
  expect((await built(()=>select.selectOption('CUSTOMER_GOODS'))).totalVnd).toBe('30000');
- await built(()=>nav.getByRole('button',{name:'Nhà cung cấp',exact:true}).click());
- const supplierSnapshot=await built(()=>filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click());
+ const supplierSnapshot=await built(()=>report.section('Nhà cung cấp'));
  expect(supplierSnapshot.rows.some((x:{label:string;amountVnd:string})=>x.label==='NCC mẫu 173'&&x.amountVnd==='60000')).toBe(true);
  await expect(result.getByRole('link',{name:supplier.code})).toHaveAttribute('href','/purchase/suppliers?profile='+supplier.id);
  await built(()=>select.selectOption('SUPPLIER_DEBT'));
  expect((await built(()=>select.selectOption('SUPPLIER_GOODS'))).rows.some((x:{code:string;amountVnd:string})=>x.code==='REPORT173-H'&&x.amountVnd==='40000')).toBe(true);
- await built(()=>nav.getByRole('button',{name:'Nhân viên',exact:true}).click());
+ await built(()=>report.section('Nhân viên'));
  await expect(result.getByRole('link',{name:'NV-REPORT173'})).toHaveAttribute('href','/employees?id='+seller.id);
  await built(()=>select.selectOption('EMPLOYEE_PROFIT'));
  const employeeGoods=await built(()=>select.selectOption('EMPLOYEE_GOODS'));
  expect(employeeGoods.rows.some((x:{code:string;amountVnd:string})=>x.code==='REPORT173-C'&&x.amountVnd==='10000')).toBe(true);
  // Current retained snapshot, all file types use the same report and value.
- await result.getByRole('button',{name:'Xuất tệp, in'}).click();
- const [download]=await Promise.all([page.waitForEvent('download'),result.getByRole('button',{name:'Xuất CSV'}).click()]);
+ await result.getByRole('button',{name:'Xuất file'}).click();
+ const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Xuất CSV'}).click()]);
  const path=await download.path();expect(path).toBeTruthy();expect(await readFile(path!,'utf8')).toContain('REPORT173-C');
  const csv=await page.request.post(baseURL+'/api/v1/reports/snapshots/'+employeeGoods.id+'/export',{headers:{origin:baseURL!},data:{format:'csv'}});
  expect(csv.ok(),await csv.text()).toBe(true);expect(await csv.text()).toContain('REPORT173-C');expect(await csv.text()).toContain('10000');
@@ -93,7 +84,7 @@ test('173.1–173.6: four admin reports share viewer, every mode, Top 10 and exp
  }
  for(const width of [768,390]){
    await page.setViewportSize({width,height:900});
-   await expect(nav.getByRole('button',{name:'Nhân viên',exact:true})).toBeVisible();
+   await expect(report.sheet).toBeVisible();
    const widthResult=await page.evaluate(()=>({page:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
    expect(widthResult.scroll).toBeLessThanOrEqual(widthResult.page+1);
  }

@@ -1,4 +1,6 @@
 import {expect,test,type Locator,type Page} from '@playwright/test';
+import {pickDateRange} from './filter-date.js';
+import { reportScreen } from './report-panel.js';
 
 const at='2025-12-04T03:00:00Z';
 const id=(n:number)=>'17200000-0000-4000-8000-'+String(n).padStart(12,'0');
@@ -31,14 +33,19 @@ async function withSnapshot(page:Page,fixture:(filters:Filters)=>object){
 
 // The live integration fixture asserts the exact same signed values and shape.
 // This UI test checks geometry, accessible currency and hover content, not arithmetic.
-async function signedBar(row:Locator,direction:'negative'|'positive'){
-  const track=row.locator('.report-chart-track'),bar=track.locator('i');
+/** Thanh ngang của Top 10: âm nằm bên trái vạch 0. */
+async function signedBar(row:Locator){
+  const bar=row.locator('.report-chart-track > i'),zero=row.locator('.report-chart-track > b');
   await expect(bar).toBeVisible();
-  const t=(await track.boundingBox())!,b=(await bar.boundingBox())!;
+  const z=(await zero.boundingBox())!,b=(await bar.boundingBox())!;
   expect(b.width).toBeGreaterThan(0);
-  const zero=t.x+t.width/2;
-  if(direction==='negative'){expect(b.x).toBeLessThan(zero);expect(Math.abs(b.x+b.width-zero)).toBeLessThanOrEqual(1);}
-  else {expect(Math.abs(b.x-zero)).toBeLessThanOrEqual(1);expect(b.x+b.width).toBeGreaterThan(zero);}
+  expect(b.x).toBeLessThan(z.x);expect(Math.abs(b.x+b.width-z.x)).toBeLessThanOrEqual(2);
+}
+/** Cột theo ngày: dương đứng trên vạch 0, âm chạy xuống dưới. */
+async function signedColumn(chart:Locator,column:Locator,direction:'negative'|'positive'){
+  const z=(await chart.locator('.report-guide[data-zero]').boundingBox())!,b=(await column.locator('i').boundingBox())!;
+  expect(b.height).toBeGreaterThan(0);
+  expect(Math.abs((direction==='negative'?b.y:b.y+b.height)-z.y)).toBeLessThanOrEqual(2);
 }
 
 test('172.3 AC-RSALES-011: chart keeps 04/12 negative on correct side of zero; hover exact VND and same table total',async({page})=>{
@@ -48,29 +55,29 @@ test('172.3 AC-RSALES-011: chart keeps 04/12 negative on correct side of zero; h
     series:[{day:'2025-12-03',amountVnd:'13189300'},{day:'2025-12-04',amountVnd:'-2235000'}],top10:[]}));
   await page.goto('/reports?report=SALES_TIME');
   await expect(page.getByRole('heading',{level:1,name:'Báo cáo bán hàng'})).toBeVisible();
-  await page.getByLabel('Từ ngày',{exact:true}).fill('2025-12-03');
-  await page.getByLabel('Đến ngày',{exact:true}).fill('2025-12-04');
-  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
-  const table=page.getByRole('region',{name:'Bảng báo cáo'});
-  await expect(table.getByRole('cell',{name:'13.189.300 ₫',exact:true})).toBeVisible();
-  await expect(table.getByRole('cell',{name:'-2.235.000 ₫',exact:true})).toBeVisible();
-  const total=page.getByText('2 dòng · Doanh thu thuần (VND):');
+  const {sheet,result,panel,total,view}=reportScreen(page);
+  await pickDateRange(page,'Thời gian','2025-12-03','2025-12-04');
+  await expect(sheet.getByRole('row',{name:/^HD000010/})).toContainText('13.189.300 ₫');
+  await expect(sheet.getByRole('row',{name:/^TH000011/})).toContainText('-2.235.000 ₫');
+  await expect(total).toContainText('2 dòng');
   await expect(total).toContainText('10.954.300 ₫');
-  await page.getByRole('button',{name:'Biểu đồ',exact:true}).click();
-  const chart=page.getByRole('region',{name:'Biểu đồ theo ngày'});
+  await view('Biểu đồ');
+  const chart=result.getByRole('region',{name:'Biểu đồ theo ngày'});
   const negative=chart.getByRole('button',{name:'04/12/2025: -2.235.000 ₫',exact:true});
   const positive=chart.getByRole('button',{name:'03/12/2025: 13.189.300 ₫',exact:true});
   for(const width of [1440,768,390]){
     await page.setViewportSize({width,height:900});
-    await signedBar(negative,'negative');await signedBar(positive,'positive');
+    if(await panel.isVisible()&&width<1200)await page.getByRole('button',{name:/^Bộ lọc/}).click();
+    await signedColumn(chart,negative,'negative');await signedColumn(chart,positive,'positive');
     await negative.hover();
     await expect(chart.locator('[aria-live="polite"]')).toHaveText('04/12/2025: -2.235.000 ₫');
     await positive.hover();
     await expect(chart.locator('[aria-live="polite"]')).toHaveText('03/12/2025: 13.189.300 ₫');
-    await expect(total).toContainText('10.954.300 ₫');
   }
-  await page.getByRole('button',{name:'Bảng',exact:true}).click();
-  await expect(table.getByRole('cell',{name:'Doanh thu thuần (VND) -2.235.000 ₫',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:/^Bộ lọc/}).click();
+  await view('Báo cáo');
+  await expect(sheet.getByRole('row',{name:/^TH000011/})).toContainText('-2.235.000 ₫');
+  await expect(total).toContainText('10.954.300 ₫');
 });
 
 test('172.3 AC-RGOODS-017: one negative Goods row and both Top summaries retain negative value and unit',async({page})=>{
@@ -81,21 +88,23 @@ test('172.3 AC-RGOODS-017: one negative Goods row and both Top summaries retain 
     series:[],top10:[{id:id(20),label:'172-NEG · 172-NEG',amountVnd:'-2235000',unit:'Chai'}]}));
   await page.goto('/reports?report=GOODS_SALES');
   await expect(page.getByRole('heading',{level:1,name:'Báo cáo hàng hóa'})).toBeVisible();
-  const table=page.getByRole('region',{name:'Bảng báo cáo'});
-  await expect(table.getByRole('row').filter({has:page.getByRole('rowheader',{name:'172-NEG'})})).toContainText('-2.235.000 ₫');
-  await expect(table.getByRole('cell',{name:'Chai',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Top 10',exact:true}).click();
-  const chart=page.getByRole('region',{name:'Biểu đồ Top 10'});
+  const {sheet,result,panel,view}=reportScreen(page);
+  await expect(sheet.getByRole('row',{name:/^172-NEG/})).toContainText('-2.235.000 ₫');
+  await expect(sheet.getByRole('cell',{name:'Chai',exact:true})).toBeVisible();
+  await view('Biểu đồ');
+  const chart=result.getByRole('region',{name:'Biểu đồ Top 10'}),quantity=result.getByRole('region',{name:'Top 10 số lượng'});
   const negative=chart.getByRole('button',{name:'172-NEG · 172-NEG (Chai): -2.235.000 ₫',exact:true});
   for(const width of [1440,768,390]){
     await page.setViewportSize({width,height:900});
-    await signedBar(negative,'negative');
+    if(await panel.isVisible()&&width<1200)await page.getByRole('button',{name:/^Bộ lọc/}).click();
+    await signedBar(negative);
     await negative.hover();
     await expect(chart.locator('[aria-live="polite"]')).toHaveText('172-NEG · 172-NEG (Chai): -2.235.000 ₫');
-    await expect(page.getByRole('region',{name:'Top 10 số lượng'})).toContainText('172-NEG · 172-NEG: -1 Chai');
+    await expect(quantity.getByRole('button',{name:'172-NEG · 172-NEG: -1 Chai',exact:true})).toBeVisible();
   }
-  await page.getByRole('button',{name:'Bảng',exact:true}).click();
-  await expect(table.getByRole('cell',{name:'Doanh thu thuần (VND) -2.235.000 ₫',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:/^Bộ lọc/}).click();
+  await view('Báo cáo');
+  await expect(sheet.getByRole('row',{name:/^172-NEG/})).toContainText('-2.235.000 ₫');
 });
 
 test('172.3 AC-RSALES-031: return chart is currency only, no quantity sum of chai and hop',async({page})=>{
@@ -104,13 +113,13 @@ test('172.3 AC-RSALES-031: return chart is currency only, no quantity sum of cha
     rows:[{id:id(30),code:'TH000030',label:'Trả hàng bán',at,amountVnd:'260000',values:['0','100000','160000','Admin mẫu']}],
     series:[{day:'2025-12-04',amountVnd:'260000'}],top10:[{id:id(30),label:'TH000030 · Trả hàng bán',amountVnd:'260000'}]}));
   await page.goto('/reports?report=SALES_RETURNS');
-  const table=page.getByRole('region',{name:'Bảng báo cáo'});
-  await expect(table.getByRole('columnheader',{name:'Giá trị hàng trả (VND)',exact:true})).toBeVisible();
-  await expect(table.getByRole('columnheader',{name:/số lượng|SL trả/i})).toHaveCount(0);
-  await expect(table.getByRole('cell',{name:'260.000 ₫',exact:true})).toBeVisible();
-  await expect(table.getByRole('cell',{name:'100.000 ₫',exact:true})).toBeVisible();
-  await expect(table.getByRole('cell',{name:'160.000 ₫',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Biểu đồ',exact:true}).click();
+  const {sheet,view}=reportScreen(page);
+  await expect(sheet.getByRole('columnheader',{name:'Giá trị hàng trả',exact:true})).toBeVisible();
+  await expect(sheet.getByRole('columnheader',{name:/số lượng|SL trả/i})).toHaveCount(0);
+  const returned=sheet.getByRole('row',{name:/^TH000030/});
+  for(const amount of ['260.000 ₫','100.000 ₫','160.000 ₫'])await expect(returned.getByRole('cell',{name:amount,exact:true})).toBeVisible();
+  await pickDateRange(page,'Thời gian','2025-12-04','2025-12-04');
+  await view('Biểu đồ');
   const chart=page.getByRole('region',{name:'Biểu đồ theo ngày'});
   const row=chart.getByRole('button',{name:'04/12/2025: 260.000 ₫',exact:true});
   await row.hover();
@@ -133,19 +142,14 @@ test('172.3 AC-RSALES-024: summary shows N/A for zero/negative revenue and -50k 
       stats:[{label:'Giá vốn ròng (VND)',value:values[1]},{label:'Lợi nhuận gộp (VND)',value:values[2]},{label:'Tỷ suất gộp (%)',value:values[3]}]}};
   });
   await page.goto('/reports?report=SALES_GROSS_PROFIT');
-  const details=page.locator('.report-meta details');
-  const build=page.getByRole('button',{name:'Lập / Làm mới báo cáo'});
-  for(const [from,to,stats] of [
-    ['2025-11-03','2025-11-04',['0 ₫','0 ₫','N/A']],
-    ['2025-11-04','2025-11-04',['-60.000 ₫','-40.000 ₫','N/A']],
-    ['2025-11-05','2025-11-05',['150.000 ₫','-50.000 ₫','-50,00']]
+  const {sheet}=reportScreen(page);
+  for(const [from,to,label,stats] of [
+    ['2025-11-03','2025-11-04','zero',['0 ₫','0 ₫','N/A']],
+    ['2025-11-04','2025-11-04','negative',['-60.000 ₫','-40.000 ₫','N/A']],
+    ['2025-11-05','2025-11-05','loss',['150.000 ₫','-50.000 ₫','-50,00']]
   ] as const){
-    await page.getByLabel('Từ ngày',{exact:true}).fill(from);
-    await page.getByLabel('Đến ngày',{exact:true}).fill(to);
-    await build.click();
-    await expect(details).toBeVisible();
-    await expect(details.locator('dd')).toHaveText([...stats]);
-    if((await details.getAttribute('open'))===null)await details.locator('summary').click();
-    await expect(details.locator('dd').last()).toBeVisible();
+    await pickDateRange(page,'Thời gian',from,to);
+    for(const [i,name] of ['Giá vốn ròng','Lợi nhuận gộp','Tỷ suất gộp (%)'].entries())
+      await expect(sheet.locator('tr.work-total td[data-label="'+name+'"]'),label+' '+name).toHaveText(stats[i]!);
   }
 });

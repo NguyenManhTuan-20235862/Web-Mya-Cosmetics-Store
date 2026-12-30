@@ -26,23 +26,25 @@ test('Admin opens real customer workspace, can collect FIFO, and sees the result
   });
   await page.goto('/customers');
   await page.getByRole('button',{name:'KH001',exact:true}).click();
+  await page.getByRole('tab',{name:'Nợ cần thu từ khách',exact:true}).click();
   const debt=page.getByRole('region',{name:'Công nợ và lịch sử mua trả'});
   await expect(debt).toContainText('Chưa xác nhận số dư đầu kỳ');
-  await expect(debt.getByRole('table',{name:'COD theo vận đơn'})).toContainText('VD001');
+  await expect(debt.getByRole('region',{name:'COD theo vận đơn'})).toContainText('VD001');
   const size=page.viewportSize()!;await page.setViewportSize({width:390,height:844});
   for(const name of ['COD theo vận đơn','Lịch sử công nợ'])
-    expect(await debt.getByRole('table',{name}).locator('..').evaluate(el=>el.scrollWidth<=el.clientWidth),name).toBe(true);
+    expect(await debt.getByRole('region',{name}).evaluate(el=>el.scrollWidth<=el.clientWidth),name).toBe(true);
   await page.setViewportSize(size);
-  await debt.getByRole('button',{name:'Thu nợ',exact:true}).click();
-  await debt.getByLabel('Số tiền thu').fill('10000');
-  await expect(debt.getByLabel('Số tiền thu')).toHaveValue('10.000');
-  await debt.getByLabel('Lý do').fill('Thu thử');
-  await debt.getByLabel('Quỹ').selectOption(account);
-  page.once('dialog',dialog=>dialog.accept());
-  await debt.getByRole('button',{name:'Xác nhận',exact:true}).click();
+  await debt.getByRole('button',{name:'Thanh toán',exact:true}).click();
+  const form=page.getByRole('dialog',{name:'Thanh toán'});
+  await form.getByRole('textbox',{name:/^Số tiền/}).fill('10000');
+  await expect(form.getByRole('textbox',{name:/^Số tiền/})).toHaveValue('10.000');
+  await form.getByLabel('Ghi chú').fill('Thu thử');
+  await form.getByLabel('Phương thức thanh toán').selectOption(account);
+  await form.getByRole('button',{name:'Tạo phiếu thu',exact:true}).click();
+  await expect(form).toHaveCount(0);
   await expect(debt.getByRole('status')).toContainText('Đã thu nợ PT001');
   await expect(debt.getByRole('row',{name:/PT001/})).toBeVisible();
-  await expect(debt.getByRole('button',{name:'Thu nợ',exact:true})).toBeDisabled();
+  await expect(debt.getByRole('button',{name:'Thanh toán',exact:true})).toBeDisabled();
 });
 
 test('CUS-AC029 filters history by source group and date at 390, 768 and 1440 without changing running balances or summary',async({page})=>{
@@ -75,18 +77,19 @@ test('CUS-AC029 filters history by source group and date at 390, 768 and 1440 wi
   await page.setViewportSize({width:390,height:900});
   await page.goto('/customers');
   await page.getByRole('button',{name:'KH001',exact:true}).click();
+  await page.getByRole('tab',{name:'Nợ cần thu từ khách',exact:true}).click();
   const debt=page.getByRole('region',{name:'Công nợ và lịch sử mua trả'});
-  const kind=debt.getByRole('combobox',{name:'Loại',exact:true});
-  const history=debt.getByRole('table').filter({hasText:'Số dư sau'});
+  const kind=debt.getByRole('combobox',{name:'Loại giao dịch',exact:true});
+  const history=debt.getByRole('table').filter({hasText:'Dư nợ khách hàng'});
   await expect(kind).toHaveValue('');
-  await expect(kind.locator('option')).toHaveText(['Tất cả','Bán hàng','Thanh toán','Trả hàng','Điều chỉnh']);
+  await expect(kind.locator('option')).toHaveText(['Tất cả giao dịch','Bán hàng','Thanh toán','Trả hàng','Điều chỉnh']);
   const assertRows=async(group:string)=>{
     const expected=events.filter(event=>!group||event.group===group);
     await expect(history.locator('tbody tr')).toHaveCount(expected.length);
-    await expect(history.locator('tbody th')).toHaveText(expected.map(row=>row.code));
+    await expect(history.locator('tbody th')).toHaveText(expected.map(row=>row.kind==='ADJUSTMENT'?'—':row.code));
     await expect(history.locator('tbody tr td:last-child')).toHaveText(expected.map(row=>BigInt(row.balanceVnd).toLocaleString('vi-VN')+' ₫'));
-    await expect(debt.getByText('Số dư sổ ghi nhận',{exact:true}).locator('..')).toContainText('14.000');
-    await expect(debt.getByText('Nợ POS có thể thu',{exact:true}).locator('..')).toContainText('13.000');
+    await expect(debt.getByText('Nợ hiện tại',{exact:true}).locator('..')).toContainText('14.000');
+    await expect(debt.getByText('Thu được tại quầy',{exact:true}).locator('..')).toContainText('13.000');
     await expect(debt.getByText('Nợ hãng đã xác nhận',{exact:true}).locator('..')).toContainText('6.000');
   };
   await assertRows('');
@@ -110,7 +113,7 @@ test('CUS-AC029 filters history by source group and date at 390, 768 and 1440 wi
   await expect.poll(()=>lastQuery.value?.get('from')).toBe('2026-12-20');
   expect(lastQuery.value?.get('kind')).toBe('PAYMENT');
   await expect(debt.getByText('Không có giao dịch trong kỳ.',{exact:true})).toBeVisible();
-  await expect(debt.getByText('Số dư sổ ghi nhận',{exact:true}).locator('..')).toContainText('14.000');
+  await expect(debt.getByText('Nợ hiện tại',{exact:true}).locator('..')).toContainText('14.000');
   await debt.getByLabel('Từ ngày',{exact:true}).fill('');
   await assertRows('PAYMENT');
 });

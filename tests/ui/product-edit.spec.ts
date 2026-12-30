@@ -28,7 +28,7 @@ test('prefills legacy blanks, sends only changed fields, and refreshes after sav
   await page.setViewportSize({ width: 390, height: 844 });
   await openProduct(page, legacy, 'EDITOR', () => saved);
   const details = page.getByRole('region', { name: `Chi tiết ${legacy.sku}` });
-  await details.getByRole('button', { name: 'Sửa', exact: true }).click();
+  await details.getByRole('button', { name: 'Chỉnh sửa', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
   await expect(dialog.getByLabel('Mã SKU')).toHaveValue('SON-001');
   await expect(dialog.getByLabel('Tên hàng')).toHaveValue('Son dưỡng có màu');
@@ -55,7 +55,7 @@ test('preserves edits after a duplicate response and allows retry', async ({ pag
   let saved = product;
   await openProduct(page, product, 'ADMIN', () => saved);
   const details = page.getByRole('region', { name: `Chi tiết ${product.sku}` });
-  await details.getByRole('button', { name: 'Sửa', exact: true }).click();
+  await details.getByRole('button', { name: 'Chỉnh sửa', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
   await expect(dialog.getByLabel('Giá bán (₫)')).toHaveValue('0');
   await dialog.getByLabel('Giá bán (₫)').fill('00');
@@ -87,7 +87,7 @@ test('edits stock thresholds with defaults, validation, and retained errors', as
   const current = { ...product, minStock: 5, maxStock: 999999999 };
   await openProduct(page, current);
   const details = page.getByRole('region', { name: `Chi tiết ${current.sku}` });
-  await details.getByRole('button', { name: 'Sửa', exact: true }).click();
+  await details.getByRole('button', { name: 'Chỉnh sửa', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
   await expect(dialog.getByLabel('Định mức tồn ít nhất')).toHaveValue('5');
   await expect(dialog.getByLabel('Định mức tồn nhiều nhất')).toHaveValue('999.999.999');
@@ -120,7 +120,7 @@ test('keeps the open dialog baseline when the catalog refreshes', async ({ page 
   let current = product;
   await openProduct(page, product, 'ADMIN', () => current);
   const dialog = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
-  await page.getByRole('region', { name: `Chi tiết ${product.sku}` }).getByRole('button', { name: 'Sửa' }).click();
+  await page.getByRole('region', { name: `Chi tiết ${product.sku}` }).getByRole('button', { name: 'Chỉnh sửa' }).click();
   current = { ...product, name: 'Tên mới từ máy chủ' };
   await page.evaluate(() => {
     for (const state of ['hidden', 'visible']) {
@@ -144,12 +144,12 @@ test('keeps the open dialog baseline when the catalog refreshes', async ({ page 
 
 test('does not expose editing to a read-only role', async ({ page }) => {
   await openProduct(page, product, 'READER');
-  await expect(page.getByRole('region', { name: `Chi tiết ${product.sku}` }).getByRole('button', { name: 'Sửa' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: `Chi tiết ${product.sku}` }).getByRole('button', { name: 'Chỉnh sửa' })).toHaveCount(0);
 });
 
 test('keeps the edit action out of inactive SKU details', async ({ page }) => {
   await openProduct(page, { ...product, active: false });
-  await expect(page.getByRole('region', { name: `Chi tiết ${product.sku}` }).getByRole('button', { name: 'Sửa' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: `Chi tiết ${product.sku}` }).getByRole('button', { name: 'Chỉnh sửa' })).toHaveCount(0);
 });
 
 test('edits only one loaded variant value and retains the draft on a duplicate response', async ({ page }) => {
@@ -168,7 +168,7 @@ test('edits only one loaded variant value and retains the draft on a duplicate r
     }
   });
   await openProduct(page, original, 'EDITOR', () => saved);
-  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
+  await page.getByRole('button', { name: 'Chỉnh sửa', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
   const value = dialog.getByLabel('Giá trị: Màu');
   await expect(value).toHaveValue('Đỏ');

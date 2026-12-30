@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useSyncExternalStore } from 'react';
+import { returnFocus } from './return-focus.js';
 
 type Question = { title: string; message?: string; action: string; danger?: boolean };
 type Pending = Question & { answer: (accepted: boolean) => void };
@@ -39,7 +40,7 @@ export function ConfirmHost() {
   return <Dialog.Root open={!!question} onOpenChange={open => { if (!open) question?.answer(false); }}>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
-      {question && <Dialog.Content role="alertdialog" className="dialog-content confirm-dialog" {...(!question.message && { 'aria-describedby': undefined })}>
+      {question && <Dialog.Content {...returnFocus} role="alertdialog" className="dialog-content confirm-dialog" {...(!question.message && { 'aria-describedby': undefined })}>
         <Dialog.Title>{question.title}</Dialog.Title>
         {question.message && <Dialog.Description className="dialog-description">{question.message}</Dialog.Description>}
         <div className="dialog-foot">

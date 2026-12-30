@@ -84,9 +84,9 @@ it('only explicit module allowlist opens workspaces; production browser uses the
    const context=await browser.newContext();await context.addCookies([{name:'mya_session',value:tokens.ADMIN,url:base}]);const page=await context.newPage();
    await page.goto(base+'/');
    await expect.poll(async()=>await page.getByRole('banner').count()).toBe(1);
-   expect(await page.getByRole('link',{name:'Hàng hóa',exact:true}).count()).toBe(enabled?1:0);
+   expect(await page.getByRole('banner').getByRole('button',{name:'Hàng hóa',exact:true}).count()).toBe(enabled?1:0);
    expect(await page.getByRole('link',{name:'Sổ quỹ',exact:true}).count()).toBe(enabled?1:0);
-   expect(await page.getByRole('link',{name:'Báo cáo',exact:true}).count()).toBe(enabled?1:0);
+   expect(await page.getByRole('banner').getByRole('button',{name:'Báo cáo',exact:true}).count()).toBe(enabled?1:0);
    expect(await page.getByText('Bản dùng thử, dữ liệu mẫu',{exact:true}).count()).toBe(enabled?1:0);
    for(const path of paths){
     await page.goto(base+path);

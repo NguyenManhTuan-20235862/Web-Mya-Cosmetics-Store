@@ -5,6 +5,7 @@ import { api, type components } from '@mya/api-client';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { DiscardNotice, useDraftDismiss } from '../attributes/catalog-form.js';
 import { dateVn } from '../../shared/date-time.js';
+import { returnFocus } from '../../app/return-focus.js';
 
 type Address = components['schemas']['CustomerAddress'];
 const date = dateVn;
@@ -73,7 +74,7 @@ function AddressEditor({ id, version, edit, finish }: {
     finally { setBusy(false); }
   }
   return <Dialog.Root open onOpenChange={open => { if (!open) dismiss(); }}>
-    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content supplier-editor customer-editor" aria-describedby={undefined}
+    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content {...returnFocus} className="dialog-content supplier-editor customer-editor" aria-describedby={undefined}
       onInteractOutside={event => event.preventDefault()}>
       <Dialog.Title>{edit.purpose === 'PROFILE' ? 'Địa chỉ hồ sơ' : (edit.address ? 'Sửa địa chỉ nhận' : 'Thêm địa chỉ nhận mới')}</Dialog.Title>
       <form id={formId} className="customer-form" onSubmit={event => void save(event)} onChange={() => setDirty(true)}>

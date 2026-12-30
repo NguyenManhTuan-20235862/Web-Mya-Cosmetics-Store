@@ -7,6 +7,7 @@ import {DiscardNotice,useDraftDismiss} from '../attributes/catalog-form.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {formatVnd,useCashbookRequest} from './cashbook-request.js';
 import { dateTimeVn } from '../../shared/date-time.js';
+import { returnFocus } from '../../app/return-focus.js';
 
 type Voucher=components['schemas']['CashVoucher'];
 export const sourceNames:Record<string,string>={CUSTOMER_DEBT_RECEIPT:'Thu nợ khách hàng',SUPPLIER_PAYMENT:'Trả nợ nhà cung cấp',SUPPLIER_REFUND:'Nhận tiền NCC hoàn',POS_INVOICE:'Hóa đơn POS',POS_RETURN:'Trả hàng POS',QUICK_RETURN:'Trả nhanh',PURCHASE_RECEIPT:'Phiếu nhập',MANUAL:'Lập tay',TRANSFER:'Chuyển quỹ',REVERSAL:'Đảo phiếu',DEPOSIT:'Cọc Phiếu đặt',DEPOSIT_REFUND:'Hoàn cọc Phiếu đặt',DELIVERY_SALES_REFUND:'Hoàn hàng giao',DELIVERY_INVOICE_PAYMENT:'Thu hóa đơn giao hàng',DELIVERY_INVOICE_REFUND:'Hoàn tiền hủy hóa đơn giao hàng',DELIVERY_COD:'Thu COD vận đơn',DELIVERY_COD_FEE:'Phí hãng đã trừ'};
@@ -71,7 +72,7 @@ function VoidDialog({voucher:v,other,close}:{voucher:Voucher;other:Voucher|undef
     if(!reply.data)throw new Error(reply.error?.detail??'Không hủy được phiếu.');
   },onSuccess:async()=>{request.finish();await Promise.all(['cashbook','supplier-debt','supplier-finance','print-snapshot'].map(key=>cache.invalidateQueries({queryKey:[key]})));close();}});
   return <Dialog.Root open onOpenChange={open=>{if(!open&&!mutation.isPending)close();}}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/>
-    <Dialog.Content className="dialog-content"><Dialog.Title>Hủy phiếu</Dialog.Title>
+    <Dialog.Content {...returnFocus} className="dialog-content"><Dialog.Title>Hủy phiếu</Dialog.Title>
       <Dialog.Description>{transfer?'Hủy '+nameOf(v)+' '+v.code+' sẽ đồng thời hủy '+(other?nameOf(other)+' '+other.code:'phiếu đối ứng ở quỹ kia')+'.':'Hủy '+nameOf(v)+' '+v.code+' trị giá '+formatVnd(v.amountVnd)+'.'} Hệ thống ghi phiếu ngược lại và giữ nguyên phiếu gốc. Bạn chắc chắn muốn hủy?</Dialog.Description>
       <form className="work-form" onSubmit={e=>{e.preventDefault();if(reason.trim()&&!mutation.isPending)mutation.mutate();}}>
         <label className="field">Lý do hủy<input required maxLength={500} disabled={mutation.isPending} value={reason} onChange={e=>setReason(e.target.value)}/></label>
@@ -101,7 +102,7 @@ function EditDialog({voucher:v,close}:{voucher:Voucher;close:()=>void}) {
   onSettled:()=>cache.invalidateQueries({queryKey:['cashbook']})});
   const busy=save.isPending||dismiss.confirming,changed=noteChanged||accountedChanged;
   return <Dialog.Root open onOpenChange={open=>{if(!open&&!save.isPending)dismiss.request(changed,close);}}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/>
-    <Dialog.Content className="dialog-content dialog-wide" aria-describedby={hint}><Dialog.Title>Sửa {nameOf(v)}</Dialog.Title>
+    <Dialog.Content {...returnFocus} className="dialog-content dialog-wide" aria-describedby={hint}><Dialog.Title>Sửa {nameOf(v)}</Dialog.Title>
       <form className="work-form" onSubmit={e=>{e.preventDefault();if(changed&&!busy)save.mutate();}}>
         <fieldset disabled={busy}><div className="work-fields cash-fields">
           <label className="field">Mã phiếu<input disabled value={v.code}/></label>

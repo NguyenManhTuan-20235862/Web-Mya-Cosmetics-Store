@@ -42,7 +42,9 @@ test('HH25 updates shared fields together and keeps the siblings’ private pric
   const toggle = page.getByRole('button', { name, exact: true });
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: name + ' — Đỏ', exact: true }).click();
-  await page.getByRole('region', { name: 'Chi tiết ' + firstSku }).getByRole('button', { name: 'Sửa thông tin chung' }).click();
+  const detail = page.getByRole('region', { name: 'Chi tiết ' + firstSku });
+  await detail.getByRole('button', { name: 'Thao tác khác', exact: true }).click();
+  await detail.getByRole('button', { name: 'Sửa thông tin chung' }).click();
   const form = page.getByRole('dialog', { name: 'Sửa thông tin chung' });
   const newName = name + ' mới';
   await form.getByLabel('Tên cơ sở').fill(newName);

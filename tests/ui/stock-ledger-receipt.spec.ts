@@ -64,7 +64,7 @@ test('inline stock ledger opens a read-only receipt and tracks PDF pending to re
   await page.getByRole('button', { name: 'Son dưỡng có màu', exact: true }).click();
   const details = page.getByRole('region', { name: 'Chi tiết SON-001' });
   await details.getByRole('tab', { name: 'Thẻ kho' }).click();
-  await expect(details.getByText('Tối đa 100 giao dịch mới nhất cho SKU này.')).toBeVisible();
+  await expect(details.getByText('Tối đa 100 giao dịch mới nhất.')).toBeVisible();
   await expect(details.getByRole('columnheader', { name: 'Chứng từ' })).toBeVisible();
   await expect(details.getByRole('columnheader', { name: 'Loại giao dịch' })).toBeVisible();
   await expect(details.getByRole('columnheader', { name: 'Đối tác' })).toBeVisible();
