@@ -56,3 +56,15 @@ test('Store proxy and web image apply the same restrictive policy; same-origin P
   expect(policies[0]).toContain("object-src 'none'");
   for(const file of files)expect(readFileSync(file,'utf8')).toContain('X-Frame-Options SAMEORIGIN');
 });
+
+test('Tailscale Funnel overlay stays on loopback and only its two listeners trust a forwarded visitor address', () => {
+  const overlay=readFileSync('infra/trial/compose.funnel.yaml','utf8'), caddy=readFileSync('infra/trial/Caddyfile','utf8');
+  const site=readFileSync('infra/trial/funnel.caddy','utf8');
+  expect(overlay.match(/^\s+- "[^"]*:\d+"$/gmu)?.map(line=>line.trim())).toEqual(['- "127.0.0.1:53161:8080"','- "127.0.0.1:53162:8081"']);
+  expect(overlay).toContain('ports: !override');
+  expect([...caddy.matchAll(/servers (\S+) \{\s+trusted_proxies static ([^\r\n]+)/gu)].map(m=>[m[1],m[2]]))
+    .toEqual([[':8080','172.31.60.1 172.31.60.128'],[':8081','172.31.60.1 172.31.60.128']]);
+  expect(caddy.match(/trusted_proxies/gu)).toHaveLength(2);
+  expect(site.match(/^http:\/\/\S+/gmu)).toEqual(['http://{$TRIAL_STORE_DOMAIN}:8080','http://{$TRIAL_STORE_DOMAIN}:8081']);
+  expect(site).not.toContain('reverse_proxy');
+});

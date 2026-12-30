@@ -85,6 +85,44 @@ Dùng khi đã có dữ liệu mẫu và chỉ muốn lên phiên bản mới. K
 
 `provision` với tham số `upgrade` chạy lại được nhiều lần. Lệnh này chỉ thêm luồng đăng nhập có mã, mã khôi phục, nhật ký đăng nhập, ba client dịch vụ và quyền tự quản lý hồ sơ Keycloak cho ba tài khoản mẫu; không đổi mật khẩu hay quyền trong Store. Hai lớp, xác thực khi xuất file và khóa sổ vẫn **tắt** cho tới khi Admin bật trong **Thiết lập → Khóa sổ và bảo mật**.
 
+## Cho khách vào từ xa, miễn phí, bằng Tailscale Funnel
+
+Bản thử vẫn chạy trên máy này; Tailscale cho nó một địa chỉ HTTPS cố định `https://<tên-máy>.<mạng>.ts.net`. Khách chỉ mở link, không cài gì. Không cần VPS, tên miền hay mở cổng modem. Máy phải bật và không ngủ trong lúc khách thử. Mở ra ngoài cần chủ shop duyệt; chỉ dùng dữ liệu mẫu.
+
+Web ở cổng 443, trang đăng nhập ở cổng 8443 của cùng một địa chỉ. Hai cổng Docker tương ứng (53161, 53162) chỉ mở trên `127.0.0.1`.
+
+1. Chủ shop tạo tài khoản Tailscale, cài lên máy và đăng nhập. Trong trang quản trị bật MagicDNS và HTTPS. Tên máy sẽ nằm trong nhật ký chứng chỉ công khai, nên đặt tên trung tính, không dùng tên shop hay tên người.
+2. Xem địa chỉ của máy: `tailscale status --json`, mục `Self.DNSName`, bỏ dấu chấm cuối.
+3. Đặt trong tệp env (thay bằng địa chỉ thật):
+   ```
+   TRIAL_STORE_ORIGIN=https://may-thu.vi-du.ts.net
+   TRIAL_IDENTITY_ORIGIN=https://may-thu.vi-du.ts.net:8443
+   TRIAL_STORE_DOMAIN=may-thu.vi-du.ts.net
+   TRIAL_IDENTITY_DOMAIN=may-thu.vi-du.ts.net
+   TRIAL_HTTPS_PORT=443
+   TRIAL_TLS=internal
+   ```
+   Tạo mới toàn bộ mật khẩu và khóa theo [Trước khi đưa cho khách](before-customer.md).
+4. Địa chỉ được lưu lúc dựng lần đầu, nên bản thử đang chạy ở địa chỉ khác phải **đặt lại (mất dữ liệu đang thử)** rồi dựng lại theo bước 1 ở đầu trang. Mọi lệnh Compose dùng thêm tệp thứ hai:
+   ```powershell
+   $dc=@('compose','--project-name','mya-store-trial','--env-file',$f,'-f','infra/trial/compose.yaml','-f','infra/trial/compose.funnel.yaml')
+   ```
+5. Mở ra ngoài. Lần đầu Tailscale có thể đưa link để chủ shop bật Funnel:
+   ```powershell
+   tailscale funnel --bg --https=443 http://127.0.0.1:53161
+   tailscale funnel --bg --https=8443 http://127.0.0.1:53162
+   tailscale funnel status
+   ```
+6. Trước khi gửi link: dùng điện thoại **tắt Wi-Fi, dùng 4G**, đăng nhập đủ ba tài khoản và thấy băng "Bản dùng thử, dữ liệu mẫu". Mở `<địa chỉ>:8443/admin` phải ra 404.
+
+Đóng lại khi thử xong; dữ liệu còn nguyên:
+```powershell
+tailscale funnel --https=443 off
+tailscale funnel --https=8443 off
+```
+
+Đã kiểm ngày 30/12/2026 trên bộ Docker tạm, dùng một chương trình đóng vai Tailscale: ba tài khoản đăng nhập được, có cả khung màn hình điện thoại; ghi khách, lập báo cáo, xuất PDF; trang quản trị Keycloak bị chặn; nhật ký ghi đúng địa chỉ người dùng. Chạy qua Tailscale thật và từ mạng ngoài: **Chưa kiểm chứng**.
+
 ## Đổi sang tên miền thật
 
 Chỉ sửa tệp env, không sửa Compose hay Caddyfile. Mở ra ngoài cần chủ shop duyệt; vẫn chỉ dùng dữ liệu mẫu.

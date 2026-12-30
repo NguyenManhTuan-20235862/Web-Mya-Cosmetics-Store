@@ -1,0 +1,9 @@
+# Tailscale Funnel ends public HTTPS on this machine, then forwards plain HTTP to these two
+# listeners. They are published on 127.0.0.1 only. Tailscale replaces any X-Forwarded-For the
+# visitor sent with the real address; the Caddyfile trusts it on these two ports only.
+http://{$TRIAL_STORE_DOMAIN}:8080 {
+  import store
+}
+http://{$TRIAL_STORE_DOMAIN}:8081 {
+  import identity
+}
