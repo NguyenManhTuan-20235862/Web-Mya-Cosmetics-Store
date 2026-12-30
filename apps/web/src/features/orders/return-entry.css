@@ -1,25 +1,4 @@
-/* Ba form của Trả hàng bán, dựng trên khung Lập phiếu (receipt-entry.css). */
-.work-page > .work-body[hidden] { display: none; }
-.return-source { flex: none; display: flex; flex-wrap: wrap; align-items: end; gap: var(--mya-space-3); padding: var(--mya-space-3); border-block-end: 1px solid var(--mya-color-border); }
-.return-source > .field { flex: 0 1 14rem; }
-.return-source > p { flex: 1 1 100%; }
-.return-group + .return-group { border-block-start: 1px solid var(--mya-color-border); }
-.return-group-head { display: grid; gap: var(--mya-space-2); padding: var(--mya-space-3); }
-.return-group-head h2 { font-size: 0.875rem; line-height: 1.4286; font-weight: 600; }
-.return-group-head :is(.field, .receipt-entry-results) { max-inline-size: 36rem; }
-.return-group .work-table > tbody > tr:last-child > * { border-block-end: 0; }
-.receipt-entry-results > .return-choice { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--mya-space-3); }
-.return-choice > span { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.return-choice > small { grid-column: 1 / -1; }
-.return-entry .work-totals { justify-self: stretch; inline-size: 100%; }
-.return-entry td input[type="checkbox"] { display: block; inline-size: 1rem; block-size: 1rem; accent-color: var(--mya-color-primary); }
-.return-entry .receipt-entry-foot .work-choice { align-items: start; }
-.return-entry .receipt-entry-foot .work-choice > input { margin-block-start: 0.125rem; }
+/* Phần dùng chung của trả hàng bán: thông báo trên trang và số còn phải hoàn. */
 .work-page > .work-notice { flex: none; border: 0; border-radius: var(--mya-radius-control); padding-block: var(--mya-space-2); }
 .return-due { font-weight: 700; font-variant-numeric: tabular-nums; }
-@media (width < 48rem) {
-  .return-entry .receipt-entry-foot .receipt-caption { display: block; }
-  .return-source > :is(.field, .button) { flex: 1 1 100%; }
-  .return-entry .receipt-entry-lines .work-table td input[type="checkbox"] { inline-size: 1.25rem; block-size: 1.25rem; margin: var(--mya-space-1) 0 0; }
-  .return-source > .button { min-block-size: var(--mya-size-action-prominent); }
-}
+.return-money { display: grid; gap: var(--mya-space-4); padding-block: 0 var(--mya-space-4); }

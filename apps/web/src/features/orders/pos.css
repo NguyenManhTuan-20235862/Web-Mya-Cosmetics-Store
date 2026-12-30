@@ -317,3 +317,34 @@
 .pos .pos-row > input.pos-when { inline-size: 13.5rem; flex: none; text-align: start; }
 .pos-submit-row > .button { gap: var(--mya-space-1); white-space: nowrap; }
 .pos .pos-finish textarea { padding: var(--mya-space-2) var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); color: var(--mya-color-text); font: inherit; font-weight: 400; }
+
+/* Trả hàng: hàng khách trả ở trên, thanh tìm hàng đổi ở giữa, hàng đổi ở dưới. */
+.pos-line[data-off] { background: transparent; }
+.pos-line[data-off] :is(.pos-line-sku, .pos-line-name strong, .pos-line-price, .pos-line-sum) { color: var(--mya-color-text-muted); font-weight: 400; }
+.pos-sellable { margin-block-start: 2px; color: var(--mya-color-text-muted); font-size: 0.75rem; }
+.pos-swap { flex: none; padding-inline: var(--mya-space-2); border-radius: var(--mya-radius-control); background: var(--mya-color-primary); }
+.pos-swap .list-search { max-inline-size: 28rem; }
+.pos .pos-swap-empty { padding: var(--mya-space-4); text-align: center; }
+.pos-swap .pos-results { inset-inline: 0; }
+.pos-refund-price { inline-size: 100%; min-block-size: 2rem; padding-inline: var(--mya-space-2); border: 0; border-block-end: 1px solid var(--mya-color-control-border); background: transparent; font: inherit; text-align: end; font-variant-numeric: tabular-nums; }
+.pos-return-buy { margin-block-start: var(--mya-space-2); padding-block-start: var(--mya-space-2); border-block-start: 1px solid var(--mya-color-border); font-size: 0.875rem; font-weight: 600; }
+.pos-return-result { display: grid; justify-items: center; gap: var(--mya-space-2); }
+.pos-return-result > svg { inline-size: 2rem; block-size: 2rem; color: var(--mya-color-posted-text); }
+.pos-return-result > h2 { font-size: 1rem; font-weight: 600; }
+.pos-return-refund { inline-size: min(100%, 36rem); padding: var(--mya-space-4); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); text-align: start; }
+@media (width >= 85rem) {
+  .pos-line[data-return] { grid-template-columns: 1.5rem 2rem 6.5rem minmax(0, 1fr) auto 7.5rem 7rem; }
+}
+.pos-submit > .button { gap: var(--mya-space-1); }
+.pos-picker td > .work-hint { display: block; }
+/* Trang cuộn chung thì hai danh sách cao theo nội dung, không để thanh tìm hàng đổi che dòng cuối. */
+@media (width < 64rem) {
+  .pos-list:has(+ .pos-swap), .pos-swap + .pos-list { flex: none; }
+  .pos-picker-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (48rem <= width < 64rem) {
+  .pos-picker-find { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+  .pos-picker-find > strong { grid-column: 1 / -1; }
+}
+.pos-picker-list .work-table { min-inline-size: 0; }
+.pos-picker-list .work-table > tbody > tr > .work-text { min-inline-size: 6rem; }

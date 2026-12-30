@@ -20,6 +20,7 @@ import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {labels as shipmentLabels} from '../delivery/shipment-states.js';
 import {AreaFilter,useProvinces} from '../customers/AreaFilter.js';
 import {documentStatuses,documentTones,paymentMethods,type SourceKind} from './sales-labels.js';
+import {returnLink} from './return-link.js';
 import './invoice-directory.css';
 
 export const invoiceWorkspacePath='/orders/invoices';
@@ -251,7 +252,7 @@ function InvoiceEnd({doc,money,...can}:{doc:InvoiceDetail;money:(value:string|nu
         request={format=>api.POST('/api/v1/invoices/export',{parseAs:'blob',body:{format,scope:'selected',ids:[doc.id],filters:{}}})}/>}
       <div className="work-doc-foot-end">
         {editable&&<button type="submit" form={form} className="button" title="Lưu ghi chú" disabled={!note.changed||note.save.isPending}><ListToolbarIcon name="save"/> {note.save.isPending?'Đang lưu…':'Lưu'}</button>}
-        {can.canReturn&&!delivery&&doc.status!=='CANCELLED'&&<Link className="button secondary" to={'/orders/sales-returns?invoice='+encodeURIComponent(doc.code)}><ListToolbarIcon name="undo"/> Trả hàng</Link>}
+        {can.canReturn&&!delivery&&doc.status!=='CANCELLED'&&<Link className="button secondary" to={returnLink(can.canSell,{id:doc.id,kind:'POS'})}><ListToolbarIcon name="undo"/> Trả hàng</Link>}
         {!delivery&&can.canPrint&&<><Link className="button secondary" to={invoiceWorkspacePath+'/'+doc.id+'/print/k80'}><ListToolbarIcon name="print"/> In K80</Link>
           <Link className="button secondary" to={invoiceWorkspacePath+'/'+doc.id+'/print/a4'}><ListToolbarIcon name="print"/> In A4</Link></>}
       </div>
