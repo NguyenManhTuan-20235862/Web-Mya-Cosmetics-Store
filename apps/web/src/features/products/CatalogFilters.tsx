@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { FilterPopover } from '../../app/FilterPopover.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { matchesReportOption } from '../../shared/report-option-search.js';
 import type { CatalogSelection, FilterOption } from './product-catalog.js';
 import './catalog-filters.css';
 
@@ -47,7 +48,10 @@ function AttributeFilters({ choices, selected, onApply }: { choices: FilterOptio
   </fieldset>;
 }
 
-type Choice = Pick<FilterOption, 'id' | 'name'> & Partial<Pick<FilterOption, 'parentId' | 'count'>>;
+type Choice = Pick<FilterOption, 'id' | 'name'> & Partial<Pick<FilterOption, 'parentId' | 'count'>> & {
+  /** Có trường này thì tìm cả mã, số điện thoại và không phân biệt dấu. */
+  searchText?: string | null | undefined;
+};
 
 function orderTree(choices: Choice[]) {
   const children = new Map<string, Choice[]>();
@@ -76,7 +80,7 @@ export function FilterGroup({ label, choices, selected, onApply, action, hideLab
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const text = (o: Choice) => o.name;
   const rows = orderTree(choices);
-  const matches = rows.filter(({ option }) => text(option).toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi')));
+  const matches = rows.filter(({ option }) => option.searchText != null ? matchesReportOption({ id: option.id, label: option.name, searchText: option.searchText }, query) : text(option).toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi')));
   const chosen = new Set(draft);
   // Thu một nhóm là giấu mọi nhóm con. Khi đang tìm thì hiện hết kết quả.
   const parents = new Set(choices.flatMap(option => option.parentId ?? []));

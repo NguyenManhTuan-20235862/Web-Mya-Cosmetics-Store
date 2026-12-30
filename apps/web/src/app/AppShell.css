@@ -89,6 +89,8 @@
 .app-navigation-submenu[data-columns]:not([hidden]) { display: flex; padding: var(--mya-space-3); }
 .app-navigation-submenu[data-columns] > div { min-inline-size: 11rem; }
 .app-navigation-submenu[data-columns] > div + div { margin-inline-start: var(--mya-space-3); padding-inline-start: var(--mya-space-3); border-inline-start: 1px solid var(--mya-color-border); }
+/* Nhiều trang mà không chia nhóm: xếp hai cột, đọc từ trên xuống. */
+.app-navigation-submenu[data-wide] > div { display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, auto); grid-auto-columns: 10.5rem; }
 .app-navigation-section { display: block; padding: var(--mya-space-1) var(--mya-space-3) var(--mya-space-2); color: var(--mya-color-text-muted); font-size: 0.8125rem; font-weight: 600; }
 .app-navigation-submenu a { padding-inline: var(--mya-space-3); }
 .app-header .app-navigation-submenu a[aria-current="page"] { background: var(--mya-color-selected); }
@@ -172,6 +174,7 @@
   .app-header .app-navigation a[aria-current="page"] { background: var(--mya-color-selected); }
   .app-navigation-submenu::before { display: none; }
   .app-navigation-submenu[data-columns]:not([hidden]) { display: grid; padding: var(--mya-space-1); }
+  .app-navigation-submenu[data-wide] > div { grid-auto-flow: row; grid-template-rows: none; grid-auto-columns: auto; }
   .app-navigation-submenu[data-columns] > div + div { margin: 0; padding: 0; border: 0; }
   .app-settings-panel { inline-size: auto; max-block-size: none; }
   .app-header .app-settings-panel > .app-settings-all { position: static; }

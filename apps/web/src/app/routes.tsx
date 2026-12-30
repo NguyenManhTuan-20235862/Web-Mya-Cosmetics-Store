@@ -26,7 +26,8 @@ import { catalogSettingsPages } from '../features/attributes/catalog-settings-pa
 import { goodsAttributesPath } from '../features/attributes/attribute-catalog.js';
 import { CurrencySettings } from '../features/currency-settings/CurrencySettings.js';
 import { currencySettingsPath } from '../features/currency-settings/currency-settings-path.js';
-import { ReportViewer } from '../features/reports/ReportViewer.js';
+import { ReportRedirect, ReportViewer } from '../features/reports/ReportViewer.js';
+import { reportSections } from '../features/reports/report-periods.js';
 import { Dashboard } from '../features/dashboard/Dashboard.js';
 import { OrderSettings, orderSettingsPath } from '../features/orders/OrderSettings.js';
 import { PriceListSettings, priceSettingsPath } from '../features/products/PriceListSettings.js';
@@ -55,7 +56,7 @@ type WorkspaceAccess = ReturnType<typeof getWorkspaceAccess>;
 export type NavigationLink = {
   path: string;
   label: string;
-  group?: 'Hàng hóa' | 'Mua hàng' | 'Đơn hàng';
+  group?: 'Hàng hóa' | 'Mua hàng' | 'Đơn hàng' | 'Báo cáo';
   /** Tên cột trong menu con, khi menu con chia cột. */
   section?: string;
 };
@@ -250,7 +251,19 @@ const bookingsRoute = {
     canViewCustomers={access.canViewCustomers} canReadContact={access.canReadCustomerContact} canCreateCustomer={access.canCreateCustomer} canSnapshotPrint={access.canAccessCashbook} canSettings={access.isAdmin} canExport={access.has('booking.export')} canSell={access.canSellCounter} staff={!access.isAdmin} canCollect={access.has('invoice.payment.collect')} />,
 } satisfies WorkspaceRoute;
 
-const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, auditHistoryRoute, usersSettingsRoute, securitySettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, printSettingsRoute, stocktakesRoute, bookingsRoute, invoicesRoute, posRoute, shipmentsRoute, deliveryOverviewRoute, deliveryDetailsRoute, salesReturnsRoute, deliveryCodRoute, deliverySettingsRoute, invoicePrintRoute, customersRoute, employeesRoute, customerSettingsRoute, ...(import.meta.env.DEV ? [{path:'/reports/workspace',label:'Báo cáo thử',access:'canAccessCashbook',showInNavigation:()=>false,render:(_access:WorkspaceAccess,id:string)=><ReportViewer key={id} accountId={id} />}] as const : []), {path:'/reports',label:'Báo cáo',access:'canViewDailyReports',render:(access:WorkspaceAccess,id:string)=><ReportViewer key={[id,access.has('report.daily.view.others'),access.has('report.daily.money'),access.has('report.daily.cash'),access.has('report.daily.export'),access.has('report.daily.print'),access.isAdmin,access.canViewCustomers,access.canViewInvoices].join(':')} accountId={id} daily admin={access.isAdmin} canCustomers={access.canViewCustomers} canInvoices={access.canViewInvoices} canMoney={access.has('report.daily.money')} canExport={access.has('report.daily.export')} canPrint={access.has('report.daily.print')} canCash={access.has('report.daily.money')&&access.has('report.daily.cash')} />}, { path: cashbookPath, label: "Sổ quỹ", access: "canAccessCashbook", render: () => <CashbookDirectory /> }, { path: cashbookSettingsPath, label: "Thiết lập Sổ quỹ", access: "canAccessCashbook", showInNavigation: () => false, render: () => <CashbookSettings /> }];
+const reportRoutes: WorkspaceRoute[] = [
+  ...reportSections.map(section => ({
+    path: section.path, label: section.label, group: 'Báo cáo' as const,
+    access: section.id === 'daily' ? 'canViewDailyReports' as const : 'canViewAllReports' as const,
+    render: (access: WorkspaceAccess, id: string) => <ReportViewer key={[section.id, id, access.has('report.daily.view.others'), access.has('report.daily.money'), access.has('report.daily.cash'), access.has('report.daily.export'), access.has('report.daily.print'), access.isAdmin, access.canViewCustomers, access.canViewInvoices].join(':')}
+      accountId={id} section={section} admin={access.isAdmin} canCustomers={access.canViewCustomers} canInvoices={access.canViewInvoices} canMoney={access.has('report.daily.money')}
+      canExport={access.has('report.daily.export')} canPrint={access.has('report.daily.print')} canCash={access.has('report.daily.money') && access.has('report.daily.cash')} />,
+  })),
+  // Đường dẫn cũ dạng /reports?report=… vẫn mở đúng báo cáo.
+  { path: '/reports', label: 'Báo cáo', access: 'canViewDailyReports', showInNavigation: () => false, render: access => <ReportRedirect admin={access.isAdmin} /> },
+];
+
+const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, auditHistoryRoute, usersSettingsRoute, securitySettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, printSettingsRoute, stocktakesRoute, bookingsRoute, invoicesRoute, posRoute, shipmentsRoute, deliveryOverviewRoute, deliveryDetailsRoute, salesReturnsRoute, deliveryCodRoute, deliverySettingsRoute, invoicePrintRoute, customersRoute, employeesRoute, customerSettingsRoute, ...(import.meta.env.DEV ? [{path:'/reports/workspace',label:'Báo cáo thử',access:'canAccessCashbook',showInNavigation:()=>false,render:(_access:WorkspaceAccess,id:string)=><ReportViewer key={id} accountId={id} />}] as const : []), ...reportRoutes, { path: cashbookPath, label: "Sổ quỹ", access: "canAccessCashbook", render: () => <CashbookDirectory /> }, { path: cashbookSettingsPath, label: "Thiết lập Sổ quỹ", access: "canAccessCashbook", showInNavigation: () => false, render: () => <CashbookSettings /> }];
 
 export function getWorkspaceRoutes(access: WorkspaceAccess) {
   return routes.filter(route => !route.access || access[route.access]);

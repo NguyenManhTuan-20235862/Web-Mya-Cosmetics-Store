@@ -89,10 +89,10 @@ export function AppShell({ children, links, account, saleTo, settingsMenu }: App
                 const children = links.filter(child => child.group === group);
                 if (link !== children[0]) return null;
                 // Người chỉ xem được một trang thì vào thẳng trang đó.
-                if (group === 'Hàng hóa' && children.length === 1) return <NavLink key={group} to={link.path} onClick={closeMenu}>{group}</NavLink>;
+                if ((group === 'Hàng hóa' || group === 'Báo cáo') && children.length === 1) return <NavLink key={group} to={link.path} onClick={closeMenu}>{group}</NavLink>;
                 const open = openGroup === group;
                 const sections = [...new Set(children.map(child => child.section))];
-                const id = menuId + { 'Hàng hóa': '-goods', 'Mua hàng': '-purchase', 'Đơn hàng': '-orders' }[group];
+                const id = menuId + { 'Hàng hóa': '-goods', 'Mua hàng': '-purchase', 'Đơn hàng': '-orders', 'Báo cáo': '-reports' }[group];
                 const active = children.some(child => pathname === child.path || pathname.startsWith(child.path + '/'));
                 return <div key={group} className="app-navigation-group"
                   onPointerEnter={event => { if (event.pointerType === 'mouse' && !isCompact()) setOpenGroup(group); }}
@@ -117,7 +117,7 @@ export function AppShell({ children, links, account, saleTo, settingsMenu }: App
                     }}>
                     {group} <ListToolbarIcon name="chevron" />
                   </button>
-                  <div id={id} className="app-navigation-submenu" data-columns={sections.length > 1 || undefined} hidden={!open}>
+                  <div id={id} className="app-navigation-submenu" data-columns={sections.length > 1 || undefined} data-wide={sections.length === 1 && children.length > 6 || undefined} hidden={!open}>
                     {sections.map(section => <div key={section ?? group} role={section ? 'group' : undefined} aria-label={section}>
                     {section && sections.length > 1 && <span className="app-navigation-section" aria-hidden="true">{section}</span>}
                     {children.filter(child => child.section === section).map(child => <NavLink key={child.path} to={child.path} onClick={event => {

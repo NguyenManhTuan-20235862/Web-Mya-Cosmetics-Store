@@ -18,27 +18,30 @@ const fullDay = (day: string) => day.split('-').reverse().join('/');
 const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 /** Bộ lọc thời gian: hàng trên chọn khoảng có sẵn, hàng dưới chọn hai mốc trên lịch. */
-export function FilterDate({ label, groups, preset, from, to, isValid, onPreset, onRange }: {
+export function FilterDate({ label, groups, preset, from, to, isValid, onPreset, onRange, allTime = true, invalidText = 'Khoảng ngày không hợp lệ.' }: {
   label: string; groups: readonly DatePresetGroup[];
   /** Khoảng đang áp dụng; `''` là toàn thời gian, `custom` là hai mốc tự chọn. */
   preset: string; from: string; to: string;
   isValid: (from: string, to: string) => boolean;
+  /** Tắt khi nơi dùng bắt buộc có khoảng ngày; nút tròn hàng trên khi đó chọn khoảng đầu tiên. */
+  allTime?: boolean; invalidText?: string;
   onPreset: (key: string) => void; onRange: (from: string, to: string) => void;
 }) {
   const id = useId();
   const [draft, setDraft] = useState<Range>({ from, to });
   const custom = preset === 'custom';
   const chosen = groups.flatMap(group => group.items).find(([key]) => key === preset);
+  const first = allTime ? ['', 'Toàn thời gian'] as const : groups[0]!.items[0]!;
   return <fieldset className="filter-date">
     <legend id={id}>{label}</legend>
     <div className="filter-date-row">
-      <input type="radio" name={id} aria-label={label + ': khoảng có sẵn'} checked={!custom} onChange={() => onPreset('')} />
-      <FilterPopover label={label} placement="beside" value={custom ? 'Toàn thời gian' : chosen?.[1] ?? 'Toàn thời gian'}
+      <input type="radio" name={id} aria-label={label + ': khoảng có sẵn'} checked={!custom} onChange={() => onPreset(first[0])} />
+      <FilterPopover label={label} placement="beside" value={custom ? first[1] : chosen?.[1] ?? first[1]}
         icon={<ListToolbarIcon name="chevronRight" />}>
         {close => <div className="filter-presets">
           {groups.map((group, index) => <div key={group.title} role="group" aria-label={group.title}>
             <strong>{group.title}</strong>
-            {[...group.items, ...(index === groups.length - 1 ? [['', 'Toàn thời gian'] as const] : [])].map(([key, text]) =>
+            {[...group.items, ...(allTime && index === groups.length - 1 ? [['', 'Toàn thời gian'] as const] : [])].map(([key, text]) =>
               <button key={key} type="button" className="filter-pill" aria-pressed={preset === key} onClick={() => { close(); onPreset(key); }}>{text}</button>)}
           </div>)}
         </div>}
@@ -50,15 +53,15 @@ export function FilterDate({ label, groups, preset, from, to, isValid, onPreset,
       <FilterPopover label={label + ' tùy chỉnh'} placement="beside" value={custom && (from || to) ? rangeText(from, to) : 'Tùy chỉnh'}
         icon={<ListToolbarIcon name="calendar" />}
         onOpen={() => setDraft(from || to ? { from, to } : { from: today(), to: today() })}>
-        {close => <RangePicker value={draft} onChange={setDraft} valid={isValid(draft.from, draft.to)} onCancel={close}
+        {close => <RangePicker value={draft} onChange={setDraft} valid={isValid(draft.from, draft.to)} invalidText={invalidText} onCancel={close}
           onApply={() => { close(); onRange(draft.from, draft.to); }} />}
       </FilterPopover>
     </div>
   </fieldset>;
 }
 
-export function RangePicker({ value, onChange, valid, onCancel, onApply }: {
-  value: Range; onChange: (value: Range) => void; valid: boolean; onCancel: () => void; onApply: () => void;
+export function RangePicker({ value, onChange, valid, invalidText = 'Khoảng ngày không hợp lệ.', onCancel, onApply }: {
+  value: Range; invalidText?: string; onChange: (value: Range) => void; valid: boolean; onCancel: () => void; onApply: () => void;
 }) {
   const [left, setLeft] = useState(monthOf(value.from || value.to));
   const [right, setRight] = useState(monthOf(value.to || value.from));
@@ -79,7 +82,7 @@ export function RangePicker({ value, onChange, valid, onCancel, onApply }: {
       <Month month={right} value={value} min={value.from} canPrevious={right > left} onMonth={setRight}
         onPick={day => change({ ...value, to: day })} />
     </div>
-    {!valid && <p className="status-error" role="alert">Khoảng ngày không hợp lệ.</p>}
+    {!valid && <p className="status-error" role="alert">{invalidText}</p>}
     <div className="filter-range-foot">
       <button type="button" className="text-link" onClick={() => change({ from: today(), to: today() })}>Hôm nay</button>
       <button type="button" className="button secondary" onClick={onCancel}>Bỏ qua</button>

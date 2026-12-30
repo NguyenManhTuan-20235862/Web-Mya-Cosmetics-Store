@@ -1,16 +1,23 @@
-
 import {useEffect,useRef,useState} from 'react';
 import {api} from '@mya/api-client';
 
-export function ReportDownloads({id,orientation,canExport=true,canPrint=true}:{id:string;orientation:'portrait'|'landscape';canExport?:boolean;canPrint?:boolean}) {
+export type ReportFormat='xlsx'|'csv'|'pdf'|'print';
+type Orientation='portrait'|'landscape';
+
+/** Tệp và bản in luôn lấy từ đúng bản báo cáo đang xem. */
+export function useReportDownload(id:string|undefined,orientation:Orientation) {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [printUrl,setPrintUrl]=useState<string>();
   const active=useRef<AbortController|null>(null);
-  useEffect(()=>()=>{active.current?.abort();},[]);
+  useEffect(()=>{
+    // Đổi báo cáo hoặc hướng giấy thì tệp đang tạo không còn đúng nữa.
+    setBusy(false);setError('');setPrintUrl(undefined);
+    return ()=>{active.current?.abort();active.current=null;};
+  },[id,orientation]);
   useEffect(()=>()=>{if(printUrl)URL.revokeObjectURL(printUrl);},[printUrl]);
-  async function download(format:'xlsx'|'csv'|'pdf'|'print'){
-    if(active.current)return;
+  async function download(format:ReportFormat){
+    if(active.current||!id)return;
     const ctrl=new AbortController();
     active.current=ctrl;setBusy(true);setError('');setPrintUrl(undefined);
     try{
@@ -27,12 +34,5 @@ export function ReportDownloads({id,orientation,canExport=true,canPrint=true}:{i
     }catch(e){if(!ctrl.signal.aborted)setError(e instanceof Error?e.message:'Không xuất được báo cáo.');}
     finally{if(!ctrl.signal.aborted){active.current=null;setBusy(false);}}
   }
-  return <div className="report-tools" aria-label="Xuất hoặc in toàn bộ báo cáo">
-    {([['xlsx','Xuất Excel'],['csv','Xuất CSV'],['pdf','Tải PDF'],['print','Chuẩn bị bản in']] as const).filter(([format])=>format==='print'?canPrint:canExport).map(([format,label])=>
-      <button key={format} type="button" className="button secondary" disabled={busy}
-        onClick={()=>void download(format)}>{label}</button>)}
-    {busy&&<span role="status">Đang tạo file…</span>}
-    {error&&<span role="alert">{error}</span>}
-    {printUrl&&<a className="report-link" href={printUrl} target="_blank" rel="noopener noreferrer">Mở PDF để in</a>}
-  </div>;
+  return {busy,error,printUrl,download};
 }
