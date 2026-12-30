@@ -1,0 +1,8 @@
+.more-menu { display: inline-flex; }
+.more-menu > .button { inline-size: var(--mya-size-control); padding-inline: 0; }
+.more-menu-panel { min-inline-size: 13rem; padding: var(--mya-space-1); }
+.more-menu-panel .button.secondary {
+  justify-content: flex-start; inline-size: 100%; min-block-size: 2.5rem; border-color: transparent; background: none;
+  color: var(--mya-color-text); font-size: 0.875rem; font-weight: 400; text-decoration: none;
+}
+.more-menu-panel .button.secondary:hover { background: var(--mya-color-selected); text-decoration: none; }

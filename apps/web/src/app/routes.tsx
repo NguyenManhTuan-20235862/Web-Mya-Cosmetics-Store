@@ -54,7 +54,9 @@ type WorkspaceAccess = ReturnType<typeof getWorkspaceAccess>;
 export type NavigationLink = {
   path: string;
   label: string;
-  group?: 'Mua hàng' | 'Đơn hàng';
+  group?: 'Hàng hóa' | 'Mua hàng' | 'Đơn hàng';
+  /** Tên cột trong menu con, khi menu con chia cột. */
+  section?: string;
 };
 
 type WorkspaceRoute = NavigationLink & {
@@ -72,7 +74,7 @@ export const dashboardRoute = {
 
 export const productsRoute = {
   path: '/products',
-  label: 'Hàng hóa',
+  label: 'Danh sách hàng hóa', group: 'Hàng hóa', section: 'Hàng hóa',
   access: 'canViewProducts',
   render: (access, accountId) => (
     <Products key={accountId} accountId={accountId}
@@ -214,13 +216,13 @@ const purchaseSettingsRoute = {
 } satisfies WorkspaceRoute;
 
 const priceSettingsRoute = {
-  path: priceSettingsPath, label:'Thiết lập giá', access:'canManageProductSettings', showInNavigation:() => false,
+  path: priceSettingsPath, label:'Thiết lập giá', group:'Hàng hóa', section:'Hàng hóa', access:'canManageProductSettings',
   render:() => <PriceListSettings />,
 } satisfies WorkspaceRoute;
 
 const stocktakesRoute = {
   path: stocktakesPath,
-  label: 'Kiểm kho',
+  label: 'Kiểm kho', group: 'Hàng hóa', section: 'Kho hàng',
   access: 'canViewStocktake',
   render: (access, id) => <Stocktakes key={id} accountId={id} canCreate={access.canCreateStocktake}
     canViewProduct={access.canViewProducts} canPrint={access.isAdmin} canExport={access.isAdmin} canSnapshotPrint={access.canAccessCashbook}

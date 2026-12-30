@@ -3,12 +3,14 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ListPagination, listPageSizes } from '../../app/ListPagination.js';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { WorkRetry } from '../../app/WorkSearch.js';
 import { ProductCatalogExport } from './ProductCatalogExport.js';
 import { ProductColumnsDialog } from './ProductColumnsDialog.js';
 import { ProductCreateDialog } from './ProductCreateDialog.js';
 import { ProductFilters, isStockFilter, isStockRange } from './ProductFilters.js';
 import { ProductTable } from './ProductTable.js';
+import { CategoryCreateButton } from './ProductInfoFields.js';
 import { CatalogFilters, catalogFilterKeys } from './CatalogFilters.js';
 import type { CatalogSelection, ProductCatalogQuery } from './product-catalog.js';
 import { ProductToolbar } from './ProductToolbar.js';
@@ -185,6 +187,9 @@ export function Products({
   const [forecastAvailable, setForecastAvailable] = useState(false);
   const loadedForecast = catalogPage.data && catalogPage.data.forecastAvailable === true;
   if (loadedForecast !== undefined && loadedForecast !== forecastAvailable) setForecastAvailable(loadedForecast);
+  // Giữ danh mục lọc của lần tải trước để cột lọc không nhảy khi đổi điều kiện.
+  const [filterOptions, setFilterOptions] = useState(catalogPage.data?.filterOptions);
+  if (catalogPage.data?.filterOptions && catalogPage.data.filterOptions !== filterOptions) setFilterOptions(catalogPage.data.filterOptions);
   const hiddenForecastFilter = loadedForecast === false && ['forecastPreset', 'forecastFrom', 'forecastTo'].some(key => params.has(key));
   useEffect(() => {
     if (!hiddenForecastFilter) return;
@@ -279,10 +284,13 @@ export function Products({
           businessStatus={businessStatusForDisplay} onBusinessStatus={canSeeInactive && listPage
             ? value => changeFilters({ businessStatus: value === 'active' && unitStatus !== 'unassigned' ? '' : value }) : undefined}
           directSale={directSale} onDirectSale={listPage ? value => changeFilters({ directSale: value }) : undefined}
-          onFacet={changeFilter}>
-          {listPage && !preview && forecastAvailable && <ForecastFilter key={`${forecastPreset}:${forecastFrom}:${forecastTo}`} preset={forecastPreset} from={forecastFrom} to={forecastTo} onChange={(pre,from,to)=>changeFilters({forecastPreset:pre==='all'?'':pre,forecastFrom:from,forecastTo:to})} />}
-          {allowFilters && catalogPage.data?.filterOptions && <CatalogFilters canSeeSuppliers={canSeeSuppliers} options={catalogPage.data.filterOptions}
-            selection={selectedFilters} onApply={(key, values) => changeFilters({ [key]: values })} />}
+          onFacet={changeFilter}
+          category={allowFilters && filterOptions && <CatalogFilters keys={['categoryId']} options={filterOptions} selection={selectedFilters}
+            action={canManageUnits && <CategoryCreateButton />} onApply={(key, values) => changeFilters({ [key]: values })} />}
+          forecast={listPage && !preview && forecastAvailable && <ForecastFilter preset={forecastPreset} from={forecastFrom} to={forecastTo} onChange={(pre,from,to)=>changeFilters({forecastPreset:pre==='all'?'':pre,forecastFrom:from,forecastTo:to})} />}>
+          {allowFilters && filterOptions && <CatalogFilters options={filterOptions} selection={selectedFilters}
+            keys={catalogFilterKeys.filter(key => key !== 'categoryId' && (key !== 'supplierId' || canSeeSuppliers))}
+            onApply={(key, values) => changeFilters({ [key]: values })} />}
         </ProductFilters>
   );
   const productTable = (
@@ -364,6 +372,9 @@ export function Products({
 
       <div className="work-body">
         {filterPanel}
+        <button type="button" className="filter-handle" aria-label={filtersOpen ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'} title={filtersOpen ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
+          aria-expanded={filtersOpen} aria-controls={filterId} data-active={!filtersOpen && filterCount > 0 || undefined}
+          onClick={() => setFiltersOpen(open => !open)}><ListToolbarIcon name={filtersOpen ? 'chevronLeft' : 'chevronRight'} /></button>
         <section className="work-frame" aria-label="Danh sách hàng hóa">
           {copyCount > 0 && <p key={copyCount} className="work-notice" data-tone="success" role="status">Đã sao chép hàng hóa.</p>}
           {businessMessage && <p role="status" className="work-notice" data-tone="success">{businessMessage}</p>}

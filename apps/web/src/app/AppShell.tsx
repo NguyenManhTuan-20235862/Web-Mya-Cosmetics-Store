@@ -19,7 +19,7 @@ export function AppShell({ children, links, account, saleTo }: AppShellProps) {
   const menuId = useId();
   const [openGroup, setOpenGroup] = useState<NavigationLink['group']>();
   const { pathname } = useLocation();
-  const settings = links.find(link => link.path.startsWith(settingsRoot + '/'));
+  const settings = links.find(link => !link.group && link.path.startsWith(settingsRoot + '/'));
   const toggle = useRef<HTMLButtonElement>(null);
   function closeMenu() {
     setExpanded(false);
@@ -54,10 +54,17 @@ export function AppShell({ children, links, account, saleTo }: AppShellProps) {
                 const group = link.group;
                 const children = links.filter(child => child.group === group);
                 if (link !== children[0]) return null;
+                // Người chỉ xem được một trang thì vào thẳng trang đó.
+                if (group === 'Hàng hóa' && children.length === 1) return <NavLink key={group} to={link.path} onClick={closeMenu}>{group}</NavLink>;
                 const open = openGroup === group;
-                const id = menuId + (group === 'Mua hàng' ? '-purchase' : '-orders');
+                const sections = [...new Set(children.map(child => child.section))];
+                const id = menuId + { 'Hàng hóa': '-goods', 'Mua hàng': '-purchase', 'Đơn hàng': '-orders' }[group];
                 const active = children.some(child => pathname === child.path || pathname.startsWith(child.path + '/'));
                 return <div key={group} className="app-navigation-group"
+                  onPointerEnter={event => { if (event.pointerType === 'mouse' && !isCompact()) setOpenGroup(group); }}
+                  onPointerLeave={event => {
+                    if (event.pointerType === 'mouse' && !isCompact() && !event.currentTarget.querySelector('.app-navigation-submenu')?.contains(document.activeElement)) setOpenGroup(current => current === group ? undefined : current);
+                  }}
                   onBlur={event => {
                     // In the stacked menu, closing here would move the control being pressed.
                     if (!isCompact() && !event.currentTarget.contains(event.relatedTarget)) setOpenGroup(current => current === group ? undefined : current);
@@ -69,15 +76,21 @@ export function AppShell({ children, links, account, saleTo }: AppShellProps) {
                     }
                   }}>
                   <button type="button" aria-expanded={open} aria-controls={id}
-                    data-active={active || undefined} onClick={() => setOpenGroup(current => current === group ? undefined : group)}>
+                    data-active={active || undefined} onClick={event => {
+                      // Trỏ chuột đã mở menu, bấm thêm không đóng lại.
+                      const byMouse = event.nativeEvent instanceof PointerEvent && event.nativeEvent.pointerType === 'mouse' && !isCompact();
+                      setOpenGroup(current => current === group && !byMouse ? undefined : group);
+                    }}>
                     {group} <ListToolbarIcon name="chevron" />
                   </button>
-                  <div id={id} className="app-navigation-submenu" hidden={!open}>
-                    {children.map(child => <NavLink key={child.path} to={child.path} onClick={event => {
+                  <div id={id} className="app-navigation-submenu" data-columns={sections.length > 1 || undefined} hidden={!open}>
+                    {sections.map(section => <div key={section ?? group} role={section ? 'group' : undefined} aria-label={section}>
+                    {section && sections.length > 1 && <span className="app-navigation-section" aria-hidden="true">{section}</span>}
+                    {children.filter(child => child.section === section).map(child => <NavLink key={child.path} to={child.path} onClick={event => {
                       const button = event.currentTarget.closest('.app-navigation-group')?.querySelector('button');
                       closeMenu();
                       (isCompact() ? toggle.current : button)?.focus();
-                    }}>{child.label}</NavLink>)}
+                    }}>{child.label}</NavLink>)}</div>)}
                   </div>
                 </div>;
               })}
@@ -88,7 +101,7 @@ export function AppShell({ children, links, account, saleTo }: AppShellProps) {
           </Link>}
           {(settings || account) && <div className="app-header-tail" id={menuId + '-tail'} data-expanded={expanded}>
             {settings && <Link to={settings.path} className="app-header-settings" title={settings.label} onClick={closeMenu}
-              aria-current={pathname === settingsRoot || pathname.startsWith(settingsRoot + '/') ? 'page' : undefined}>
+              aria-current={(pathname === settingsRoot || pathname.startsWith(settingsRoot + '/')) && !links.some(link => link.group && link.path === pathname) ? 'page' : undefined}>
               <ListToolbarIcon name="settings" /><span>{settings.label}</span>
             </Link>}
             {account}

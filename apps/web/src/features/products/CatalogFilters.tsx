@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { FilterPopover } from '../../app/FilterPopover.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import type { CatalogSelection, FilterOption } from './product-catalog.js';
 import './catalog-filters.css';
@@ -10,20 +11,40 @@ const labels = {
 export const catalogFilterKeys = Object.keys(labels) as FilterOption['key'][];
 
 type Props = {
-  canSeeSuppliers: boolean;
+  keys: readonly FilterOption['key'][];
+  /** Lối tắt cạnh tên nhóm lọc, như Tạo mới nhóm hàng. */
+  action?: ReactNode;
   options: FilterOption[];
   selection: CatalogSelection;
   onApply: (key: FilterOption['key'], ids: string[]) => void;
 };
 
-export function CatalogFilters({ options, selection, onApply, canSeeSuppliers }: Props) {
-  return catalogFilterKeys.map(key => {
-    if (key === 'supplierId' && !canSeeSuppliers) return null;
+export function CatalogFilters({ keys, options, selection, onApply, action }: Props) {
+  return keys.map(key => {
     const choices = options.filter(o => o.key === key);
     const selected = selection[key] ?? [];
-    return <FilterGroup key={key} label={labels[key]} choices={choices}
-      selected={selected} onApply={ids => onApply(key, ids)} />;
+    return key === 'attributeValue'
+      ? choices.length > 0 && <AttributeFilters key={key} choices={choices} selected={selected} onApply={ids => onApply(key, ids)} />
+      : <FilterGroup key={key} label={labels[key]} choices={choices} selected={selected} action={action} onApply={ids => onApply(key, ids)} />;
   });
+}
+
+/** Mỗi thuộc tính một ô; ba ô đầu luôn hiện, các ô còn lại mở bằng Mở rộng. */
+function AttributeFilters({ choices, selected, onApply }: { choices: FilterOption[]; selected: string[]; onApply: (ids: string[]) => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const names = [...new Set(choices.map(option => option.attributeName ?? labels.attributeValue))];
+  const groups = names.map(name => {
+    const values = choices.filter(option => (option.attributeName ?? labels.attributeValue) === name);
+    const ids = new Set(values.map(option => option.id));
+    return { name, values, mine: selected.filter(id => ids.has(id)), others: selected.filter(id => !ids.has(id)) };
+  });
+  return <fieldset className="catalog-attributes"><legend>{labels.attributeValue}</legend>
+    {groups.filter((group, index) => expanded || index < 3 || group.mine.length > 0).map(({ name, values, mine, others }) =>
+      <FilterGroup key={name} label={name} placeholder={name} hideLabel choices={values} selected={mine} limit={100 - others.length}
+        onApply={ids => onApply([...others, ...ids])} />)}
+    {groups.length > 3 && <button type="button" className="catalog-more" aria-expanded={expanded} onClick={() => setExpanded(open => !open)}>
+      {expanded ? 'Thu gọn' : 'Mở rộng'} <ListToolbarIcon name={expanded ? 'chevronUp' : 'chevron'} /></button>}
+  </fieldset>;
 }
 
 function orderTree(choices: FilterOption[]) {
@@ -44,14 +65,14 @@ function orderTree(choices: FilterOption[]) {
   return rows;
 }
 
-function FilterGroup({ label, choices, selected, onApply }: {
-  label: string; choices: FilterOption[]; selected: string[]; onApply: (ids: string[]) => void;
+function FilterGroup({ label, choices, selected, onApply, action, hideLabel = false, placeholder = 'Chọn ' + label.toLocaleLowerCase('vi'), limit = 100 }: {
+  label: string; action?: ReactNode; hideLabel?: boolean; placeholder?: string; limit?: number; choices: FilterOption[]; selected: string[]; onApply: (ids: string[]) => void;
 }) {
-  const section = useRef<HTMLDetailsElement>(null);
+  const labelId = useId();
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState(selected);
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const text = (o: FilterOption) => o.attributeName ? o.attributeName + ' · ' + o.name : o.name;
+  const text = (o: FilterOption) => o.name;
   const rows = orderTree(choices);
   const matches = rows.filter(({ option }) => text(option).toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi')));
   const chosen = new Set(draft);
@@ -90,11 +111,14 @@ function FilterGroup({ label, choices, selected, onApply }: {
     }
     setDraft([...next]);
   }
-  return <details className="catalog-filter" ref={section} onToggle={event => {
-    if (event.currentTarget.open) { setQuery(''); setDraft(selected); setClosed(new Set()); }
-  }}>
-    <summary>{label}{selected.length > 0 && ' (' + selected.length + ')'}</summary>
-    <input type="search" aria-label={'Tìm ' + label} placeholder="Tìm kiếm" value={query} onChange={e => setQuery(e.target.value)} />
+  const names = selected.map(id => choices.find(option => option.id === id)?.name).filter(Boolean).join(', ');
+  return <div className="catalog-filter">
+    {!hideLabel && <div className="catalog-heading"><span id={labelId}>{label}</span>{action}</div>}
+    <FilterPopover label={label} labelledBy={hideLabel ? undefined : labelId} placeholder={placeholder}
+      value={selected.length ? (hideLabel ? label + ': ' : '') + (names || 'Đã chọn ' + selected.length) : undefined}
+      icon={selected.length > 1 && <span className="work-count">{selected.length}</span>}
+      onOpen={() => { setQuery(''); setDraft(selected); setClosed(new Set()); }}>{close => <div className="catalog-panel">
+    <input type="search" data-autofocus aria-label={'Tìm ' + label} placeholder="Tìm kiếm" value={query} onChange={e => setQuery(e.target.value)} />
     <label><input type="checkbox" checked={all} disabled={!matches.some(({ option }) => !inherited.has(option.id))}
       onChange={e => toggle(matches.map(({ option }) => option.id), e.target.checked)} />Chọn tất cả</label>
     <div className="catalog-choices" role="group" aria-label={label}>
@@ -113,16 +137,14 @@ function FilterGroup({ label, choices, selected, onApply }: {
         </div>;
       })}
     </div>
-    {draft.length > 100 && <p role="alert">Chọn tối đa 100 mục trong một bộ lọc.</p>}
+    {draft.length > limit && <p role="alert">Chọn tối đa {limit} mục trong bộ lọc này.</p>}
     <div className="catalog-actions">
       <button type="button" className="button secondary" onClick={() => setDraft([])}>Bỏ chọn</button>
-      <button type="button" className="button primary" disabled={draft.length > 100} onClick={() => {
-        if (section.current) {
-          section.current.open = false;
-          section.current.querySelector('summary')?.focus();
-        }
+      <button type="button" className="button primary" disabled={draft.length > limit} onClick={() => {
+        close();
         onApply(draft);
       }}>Áp dụng</button>
     </div>
-  </details>;
+    </div>}</FilterPopover>
+  </div>;
 }

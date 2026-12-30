@@ -149,3 +149,11 @@ export function ProductUnitSummary({ productId, canSeePrice }: { productId: stri
     </table></div>
   </section>;
 }
+
+export function DirectSaleBadge({ productId }: { productId: string }) {
+  const query = useQuery({ queryKey: ['products', 'unit-setup', productId],
+    queryFn: ({ signal }) => readUnits(productId, signal), retry: false });
+  const rows = query.data?.filter(row => row.active) ?? [];
+  if (!rows.length) return null;
+  return <span className="work-badge">{rows.some(row => row.directSale) ? 'Bán trực tiếp' : 'Không bán trực tiếp'}</span>;
+}
