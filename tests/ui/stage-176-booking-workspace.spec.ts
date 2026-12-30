@@ -11,6 +11,8 @@ const booking=(bookingId:string,code:string,lines=[line(20,3),line(21,2)],extra:
 
 async function setup(page:Page,staff=false) {
   await page.route('**/api/v1/**',r=>r.fulfill({status:404,json:{detail:'Fixture không có dữ liệu khác'}}));
+  await page.route('**/api/v1/settings/delivery',r=>r.fulfill({json:{defaultDelivery:false,version:1}}));
+  await page.route('**/api/v1/pos/options',r=>r.fulfill({json:{warehouses:[{id:warehouseId,name:'Kho mẫu'}],priceLists:[],banks:[]}}));
   await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'maker',displayName:'Mẫu',role:staff?'STAFF':'ADMIN',enabledModules:['goods','stocktake','sales','reports'],
     cashbookWorkspace:true,permissions:staff?['product.view','product.saleprice.view','booking.view','booking.create','booking.edit']:[]}}));
 }
@@ -19,7 +21,7 @@ const bookingPath=/\/api\/v1\/bookings(?:\?.*)?$/;
 
 for(const width of [390,768,1440])test('176 booking: separate line identities, row prices/discount/notes, list and expected delivery date '+width,async({page})=>{
   await page.setViewportSize({width,height:900});
-  await setup(page);
+  await setup(page,true);
   let posted:unknown,saved=false;
   await page.route('**/api/v1/product-catalog?*',r=>r.fulfill({json:{items:[{skus:[{id:productId,sku,name:'Son đặt mẫu',onHand:5,baseUnit:{id:unitId,name:'Thỏi'}}]}],totalSkus:1}}));
   await page.route('**/api/v1/bookings/price-lists',r=>r.fulfill({json:{priceLists:[{id:priceListId,name:'Giá đặt mẫu'}]}}));
@@ -31,7 +33,7 @@ for(const width of [390,768,1440])test('176 booking: separate line identities, r
     return r.fulfill({json:list(saved?[booking(a,'DH-176',[line(20,3),line(21,2)],{status:'DRAFT',canEdit:true,version:1,canMerge:false,canFinish:false})]:[])});
   });
   await page.goto('/orders/bookings');
-  await page.getByRole('button',{name:'Lập phiếu đặt',exact:true}).click();
+  await page.getByRole('button',{name:'Đặt hàng',exact:true}).click();
   await page.getByLabel('Tìm theo SKU hoặc tên').fill(sku);
   await page.getByRole('button',{name:'Tìm hàng'}).click();
   const add=page.getByRole('button',{name:new RegExp('Thêm '+sku)});
@@ -82,7 +84,7 @@ test('176 booking: merge with primary and versions, then edit booking date and f
     return r.fulfill({json:{id:merged,code:'DH-GỘP',status:'FINISHED',version:3}});
   });
   await page.goto('/orders/bookings');
-  const mergeBtn=page.getByRole('button',{name:'Gộp phiếu đặt',exact:true});
+  const mergeBtn=page.getByRole('button',{name:'Gộp đơn',exact:true});
   await expect(mergeBtn).toBeDisabled();
   await page.getByLabel('Chọn DH-A').check();
   await expect(mergeBtn).toBeDisabled();
@@ -114,7 +116,7 @@ test('176 booking: merge with primary and versions, then edit booking date and f
   await expect(card.getByRole('button',{name:'Sửa ngày đặt'})).toBeVisible();
   await expect.poll(()=>dateBody).toMatchObject({expectedVersion:1,bookedDate:'2026-11-30',confirmed:true,requestId:expect.any(String)});
   await expect(card.locator('dl').first().getByText(/30\/11\/(?:20)?26/u)).toBeVisible();
-  await card.getByRole('button',{name:'Kết thúc không giao'}).click();
+  await card.getByRole('button',{name:'Kết thúc',exact:true}).click();
   const finish=card.getByRole('button',{name:'Lưu kết thúc'});
   await card.getByLabel('Xác nhận thao tác').check();
   await expect(finish).toBeDisabled();
@@ -123,7 +125,7 @@ test('176 booking: merge with primary and versions, then edit booking date and f
   await card.getByLabel('Xác nhận thao tác').check();
   await finish.click();
   await expect(card.getByText('Khách không lấy nữa',{exact:true})).toBeVisible();
-  await expect(page.locator('.work-badge').filter({hasText:'Đã kết thúc'})).not.toHaveAttribute('data-tone');
+  await expect(card.locator('.work-badge').filter({hasText:'Đã kết thúc'})).not.toHaveAttribute('data-tone');
   expect(finishBody).toMatchObject({expectedVersion:2,reason:'Khách không lấy nữa',confirmed:true,requestId:expect.any(String)});
 });
 
@@ -144,24 +146,26 @@ test('176 booking: underfill by immutable line ids, surplus deposit waits for re
     refundBodies.push(r.request().postDataJSON());refunded=true;
     return r.fulfill({json:{id:id(13),code:'PC176',amountVnd:'100000'}});
   });
-  await page.goto('/orders/bookings');
-  const card=page.getByRole('article',{name:'Chi tiết phiếu đặt DH-THIẾU'});
-  await card.getByRole('button',{name:'Lập hóa đơn',exact:true}).click();
-  const form=card.getByRole('form',{name:'Hóa đơn DH-THIẾU'});
-  await form.getByLabel('Giao thiếu và kết thúc phần còn lại').check();
-  const row1=form.getByLabel('Số lượng giao '+sku+' dòng 1'),row2=form.getByLabel('Số lượng giao '+sku+' dòng 2');
-  const submit=form.getByRole('button',{name:'Xác nhận hóa đơn'});
-  await row1.fill('4');
-  await expect(submit).toBeDisabled();
+  await page.goto('/orders/pos?booking='+a);
+  const lines=page.getByRole('group',{name:'Hàng trong phiếu DH-THIẾU'}),form=page.getByRole('complementary',{name:'Xử lý phiếu đặt'});
+  const row1=lines.getByRole('listitem',{name:'Dòng 1 · '+sku}).getByLabel('Số lượng lấy'),row2=lines.getByRole('listitem',{name:'Dòng 2 · '+sku}).getByLabel('Số lượng lấy');
+  const submit=form.getByRole('button',{name:'Tạo hóa đơn'});
+  await expect(submit).toBeEnabled();
+  await row1.fill('4'); // hơn số đã đặt thì không nhận
+  await expect(row1).toHaveValue('3');
   await row1.fill('2');await row2.fill('1');
-  await expect(form.getByText('Chờ Admin hoàn 100.000 ₫; không tạo phiếu thu mới.')).toBeVisible();
+  await expect(form.getByText('Còn cọc chưa hoàn: 100.000 ₫')).toBeVisible();
   await expect(submit).toBeDisabled();
-  await form.getByLabel('Lý do kết thúc phần chưa giao').fill('Khách lấy ba sản phẩm');
+  await form.getByLabel('Lý do').fill('Khách lấy ba sản phẩm');
   await expect(submit).toBeEnabled();
   await submit.click();
-  await expect(page.getByText('Đã ghi hóa đơn HD176')).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Đã lập HD176 từ DH-THIẾU'})).toBeVisible();
   expect(saleBodies).toMatchObject([{expectedVersion:2,warehouseId,receivedCashVnd:'0',requestId:expect.any(String),finishReason:'Khách lấy ba sản phẩm',lineQuantities:[{bookingLineId:id(20),quantity:2},{bookingLineId:id(21),quantity:1}]}]);
-  await card.getByText('Tiền cọc · 100.000 ₫ còn lại',{exact:true}).click();
+  await page.goto('/orders/bookings');
+  await page.getByRole('button',{name:'DH-THIẾU',exact:true}).click();
+  const card=page.getByRole('article',{name:'Chi tiết phiếu đặt DH-THIẾU'});
+  await card.getByRole('button',{name:'Đặt cọc',exact:true}).click();
+  await expect(card.getByText('Tiền cọc còn lại: 100.000 ₫')).toBeVisible();
   await card.getByLabel('Phiếu thu cọc').selectOption(receiptId);
   await card.getByLabel('Số tiền cọc (₫)').fill('100000');
   await card.getByLabel('Lý do hoặc diễn giải').fill('Hoàn cọc giao thiếu');
@@ -175,6 +179,7 @@ test('176 booking: Staff cannot edit booked date',async({page})=>{
   await setup(page,true);
   await page.route(bookingPath,r=>r.fulfill({json:list([booking(a,'DH-STAFF',[line(20,3)],{canMerge:false,canFinish:false})])}));
   await page.goto('/orders/bookings');
+  await page.getByRole('button',{name:'DH-STAFF',exact:true}).click();
   await expect(page.getByRole('article',{name:'Chi tiết phiếu đặt DH-STAFF'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Sửa ngày đặt'})).toHaveCount(0);
 });
@@ -185,13 +190,10 @@ test('176 booking: delivery inherits expected date and sends actual immutable li
   await page.route('**/api/v1/bookings/'+a+'/deposits',r=>r.fulfill({json:{version:2,canPost:true,availableVnd:'400000',receipts:[{id:receiptId,code:'PT176',accountId:fund,accountName:'Quỹ mẫu',amountVnd:'400000',availableVnd:'400000'}],funds:[{id:fund,name:'Quỹ mẫu'}]}}));
   let submitted:unknown;
   await page.route('**/api/v1/delivery-invoices',r=>{submitted=r.request().postDataJSON();return r.fulfill({json:{id:id(12),code:'VD176',invoiceId:id(13),invoiceCode:'HD176'}});});
-  await page.goto('/orders/bookings');
-  const card=page.getByRole('article',{name:'Chi tiết phiếu đặt DH-GIAO'});
-  await card.getByText('Lập hóa đơn giao hàng từ phiếu đặt',{exact:true}).click();
-  const panel=card.locator('details').filter({hasText:'Lập hóa đơn giao hàng từ phiếu đặt'});
-  await panel.getByLabel('Giao thiếu và kết thúc phần còn lại').check();
-  await panel.getByLabel('Số lượng giao '+sku+' dòng 1').fill('2');
-  await panel.getByLabel('Số lượng giao '+sku+' dòng 2').fill('1');
+  await page.goto('/orders/pos?booking='+a);
+  const lines=page.getByRole('group',{name:'Hàng trong phiếu DH-GIAO'}),panel=page.getByRole('complementary',{name:'Xử lý phiếu đặt'});
+  await lines.getByRole('listitem',{name:'Dòng 1 · '+sku}).getByLabel('Số lượng lấy').fill('2');
+  await lines.getByRole('listitem',{name:'Dòng 2 · '+sku}).getByLabel('Số lượng lấy').fill('1');
   await expect(panel.getByText('Còn cọc chưa hoàn: 100.000 ₫')).toBeVisible();
   const form=panel.getByRole('region',{name:'Hóa đơn giao hàng'});
   await expect(form.getByLabel('Dự kiến giao')).toHaveValue('2026-12-15T09:30');
@@ -201,7 +203,7 @@ test('176 booking: delivery inherits expected date and sends actual immutable li
   const send=form.getByRole('button',{name:'Lập hóa đơn giao hàng',exact:true});
   await form.getByLabel('Xác nhận lập hóa đơn và vận đơn Chờ xử lý').check();
   await expect(send).toBeDisabled(); // reason required
-  await panel.getByLabel('Lý do kết thúc phần chưa giao').fill('Khách nhận ba sản phẩm');
+  await panel.getByLabel('Lý do').fill('Khách nhận ba sản phẩm');
   await form.getByLabel('Xác nhận lập hóa đơn và vận đơn Chờ xử lý').check();
   await send.click();
   await expect.poll(()=>submitted).toMatchObject({bookingId:a,expectedBookingVersion:2,warehouseId,customerId,expectedAt:'2026-12-15T09:30:00+07:00',expectedTotalVnd:'300000',finishReason:'Khách nhận ba sản phẩm',lines:[{bookingLineId:id(20),quantity:2},{bookingLineId:id(21),quantity:1}]});

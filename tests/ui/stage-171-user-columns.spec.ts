@@ -24,16 +24,19 @@ for(const width of [390,768,1440])test(`171.6 BE-30: choose and persist account 
   await expect(table.getByRole('link',{name:row.displayName})).toBeVisible();
   await page.getByRole('button',{name:'Cấu hình cột'}).click();
   const dialog=page.getByRole('dialog',{name:'Cấu hình cột tài khoản'});
-  for(const label of ['Tên hiển thị','Tên đăng nhập','Điện thoại','Vai trò','Trạng thái'])await dialog.getByRole('checkbox',{name:label,exact:true}).uncheck();
-  await expect(dialog.getByRole('button',{name:'Lưu cột'})).toBeDisabled();
+  for(const label of ['Tên hiển thị','Tên đăng nhập','Điện thoại','Vai trò'])await dialog.getByRole('checkbox',{name:label,exact:true}).uncheck();
+  // Cột cuối cùng bị khóa nên không thể bỏ hết.
+  const last=dialog.getByRole('checkbox',{name:'Trạng thái',exact:true});
+  await expect(last).toBeDisabled();
   for(const label of ['Email','Sinh nhật','Địa chỉ','Khu vực','Phường/Xã','Ghi chú'])await dialog.getByRole('checkbox',{name:label,exact:true}).check();
+  await last.uncheck();
   await dialog.getByRole('button',{name:'Lưu cột'}).click();
   await expect(dialog).toHaveCount(0);
   await expect(table.getByRole('link',{name:'Chi tiết tài khoản '+row.displayName})).toHaveText(row.email);
   await expect(table.getByText('25/08/1998')).toBeVisible();
   await expect(table.getByText('Địa chỉ mẫu')).toBeVisible();
   await expect(table.getByText('Ghi chú mẫu')).toBeVisible();
-  await expect(table.getByText('Chưa ghi nhận',{exact:true})).toHaveCount(2);
+  await expect(table.getByText('—',{exact:true})).toHaveCount(2);
   await expect(table.getByText('Tôi',{exact:true})).toBeVisible();
   await page.reload();
   await expect(table.getByRole('link',{name:'Chi tiết tài khoản '+row.displayName})).toHaveText(row.email);

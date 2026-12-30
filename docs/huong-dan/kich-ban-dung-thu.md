@@ -17,27 +17,27 @@
 
 ## 01. Bán tại quầy (Staff)
 
-1. Vào **Đơn hàng → Bán hàng POS**, tìm TRIAL-001, chọn đúng đơn vị Hộp, số lượng 1. Nếu thêm SKU/đơn vị khác trong giỏ, hàng mới nằm đầu giỏ; thêm lại đúng mã/đơn vị thì tăng lượng dòng đó. Có thể kiểm thử sắp xếp trên giỏ trước khi giữ đúng 1 Hộp cho ca bán.
-2. Kiểm tổng (mẫu 100.000đ), nhập **Tiền mặt khách đưa** bằng số cần thu, tích xác nhận tiền đã nhận, bấm **Ghi nhận hóa đơn**.
+1. Bấm **Bán hàng** trên thanh menu, tìm TRIAL-001, chọn đúng đơn vị Hộp, số lượng 1. Nếu thêm SKU/đơn vị khác trong giỏ, hàng mới nằm đầu giỏ; thêm lại đúng mã/đơn vị thì tăng lượng dòng đó. Có thể kiểm thử sắp xếp trên giỏ trước khi giữ đúng 1 Hộp cho ca bán.
+2. Kiểm tổng (mẫu 100.000đ), nhập **Tiền mặt khách đưa** bằng số cần thu, tích xác nhận tiền đã nhận, bấm **Thanh toán**.
 3. Ghi mã HD, kiểm tồn giảm 1 Hộp và quỹ tăng đúng tiền hàng. Mở Hóa đơn để xem bản in nếu có quyền.
 
 ## 02. Thêm khách nhanh (Staff)
 
 1. Trong giỏ POS mới đang có hàng, tìm một tên mẫu chưa có.
-2. Bấm **Thêm khách**, nhập tên và số điện thoại mẫu chưa dùng, ví dụ 0000000066; **Lưu hồ sơ**.
+2. Bấm **Thêm khách**, nhập tên và số điện thoại mẫu chưa dùng, ví dụ 0000000066; **Lưu**.
 3. Kiểm khách đã được chọn, hàng/giá/tab vẫn còn. Thử thêm khách nữa với cùng số; chọn hồ sơ đã có khi được báo trùng. Chỉ có một khách mới; không ghi hóa đơn ở việc này.
 
 ## 03. Đặt hàng (Staff)
 
-1. Vào **Đơn hàng → Phiếu đặt → Lập phiếu đặt**.
+1. Vào **Đơn hàng → Đặt hàng**, bấm nút **Đặt hàng**.
 2. Chọn Khách mẫu A (TRIAL-KH1), tìm TRIAL-001, thêm 1 Hộp, nhập ghi chú.
-3. **Lưu phiếu tạm**; mở phiếu, bấm **Mở phiếu đặt**. Ghi mã DH; tồn/quỹ không đổi. Không tự nhận cọc nếu không có quyền.
+3. Bấm **Đặt hàng**. Ghi mã DH; tồn/quỹ không đổi. Không tự nhận cọc nếu không có quyền.
 
 ## 04. Giao hàng (Staff giao nhận)
 
 1. Vào POS → **Bán giao hàng**, chọn TRIAL-001, 1 Hộp và Khách mẫu A.
 2. Nhập người nhận, điện thoại, địa chỉ hoàn toàn mẫu; phí giao 20.000đ. Không tích **Đã nhận tiền trước khi giao** để thử COD (chưa thu tiền).
-3. Xác nhận **Lập hóa đơn giao hàng**; ghi mã HD/VD. Mở VD trong **Đơn hàng → Vận đơn**, chọn Hành động, xác nhận rồi lưu từng trạng thái: Đang lấy hàng → Đã lấy hàng → Đang giao hàng → Giao thành công.
+3. Xác nhận **Lập hóa đơn giao hàng**; ghi mã HD/VD. Mở VD trong **Đơn hàng → Vận đơn**, bấm **Cập nhật trạng thái**, chọn, tích xác nhận rồi **Lưu trạng thái** lần lượt: Đang lấy hàng → Đã lấy hàng → Đang giao hàng → Giao thành công.
 4. Kiểm tồn chỉ giảm 1 Hộp lúc Đã lấy hàng; quỹ chưa đổi. Staff quầy không có menu Vận đơn nếu chưa cấp quyền. Xem **Quản lý giao hàng**, thử kỳ nhanh Hôm nay, Hôm qua, 7 ngày (mặc định), Tháng này, Tháng trước và Tùy chọn nếu được cấp quyền (nếu không, nhờ Admin xem). Bấm cảnh báo tồn đọng để mở danh sách liên quan; cảnh báo có thể gồm đơn ngoài kỳ.
 
 ## 05. Xác nhận COD (Admin)
@@ -60,25 +60,25 @@
 
 ## 08. Thu nợ (Admin)
 
-1. Mở Khách hàng → Khách mẫu A (TRIAL-KH1) → **Công nợ và lịch sử mua trả**; đọc số nợ POS trước khi thu (mẫu 70.000đ).
-2. Chọn **Thu nợ**, nhập 20.000đ, lý do mẫu và Quỹ mẫu.
-3. Bấm Xác nhận rồi đồng ý hộp “Xác nhận ghi công nợ?”. Kiểm nợ POS giảm đúng 20.000đ (còn 50.000đ), quỹ tăng tương ứng, tồn không đổi.
+1. Mở Khách hàng → Khách mẫu A (TRIAL-KH1) → tab **Nợ cần thu từ khách**; đọc số nợ POS trước khi thu (mẫu 70.000đ).
+2. Chọn **Thanh toán**, nhập 20.000đ, chọn Quỹ mẫu và nhập ghi chú mẫu.
+3. Bấm **Tạo phiếu thu** rồi đồng ý hộp “Xác nhận ghi công nợ?”. Kiểm nợ POS giảm đúng 20.000đ (còn 50.000đ), quỹ tăng tương ứng, tồn không đổi.
 
 ## 09. Nhập hàng (Admin)
 
-1. Vào **Mua hàng → Nhập hàng → Lập phiếu nhập**, chọn Nhà cung cấp mẫu A và kho dùng thử, tìm TRIAL-001.
+1. Vào **Mua hàng → Nhập hàng**, bấm nút **Nhập hàng**, chọn Nhà cung cấp mẫu A và kho dùng thử, tìm TRIAL-001.
 2. Nhập 2 Hộp, đơn giá nhập 50.000đ/Hộp, không giảm giá. **Hoàn thành**, nhập Tiền trả ngay 0 và **Xác nhận nhập kho**.
 3. Ghi mã phiếu nhập để dùng lại ở việc 14; tồn tăng 2 Hộp, nợ NCC tăng 100.000đ, quỹ không đổi.
 
 ## 10. Kiểm kho (Admin)
 
-1. Vào **Kiểm kho → Lập phiếu kiểm kho**, tìm và chọn TRIAL-001. Ghi tồn hiện tại, nhập thực tế bằng tồn cộng 1 Hộp (giả lập phát hiện thừa), ghi chú mẫu.
+1. Vào **Hàng hóa → Kiểm kho**, bấm nút **Kiểm kho**, tìm và chọn TRIAL-001. Ghi tồn hiện tại, nhập thực tế bằng tồn cộng 1 Hộp (giả lập phát hiện thừa), ghi chú mẫu.
 2. Kiểm chênh lệch và giá trị dự kiến. **Lưu tạm** chưa đổi tồn; mở phiếu, bấm **Cân bằng kho → Xác nhận cân bằng**.
-3. Ghi mã KK, kiểm trạng thái Đã cân bằng và thẻ kho tăng đúng 1 Hộp, quỹ không đổi. Không sửa phiếu đã cân bằng.
+3. Ghi mã KK, kiểm trạng thái **Đã cân bằng kho** và thẻ kho tăng đúng 1 Hộp, quỹ không đổi. Không sửa phiếu đã cân bằng.
 
 ## 11. Chốt quỹ (Admin)
 
-1. Mở **Sổ quỹ**, chọn ngày thử và quỹ, hoặc **Xóa bộ lọc** để xem tất cả quỹ/toàn kỳ. Kiểm bộ lọc Đã ghi sổ/Đã hủy/Tất cả.
+1. Mở **Sổ quỹ**, chọn ngày thử và quỹ, hoặc chọn **Tổng quỹ** để xem tất cả quỹ. Kiểm bộ lọc **Đã thanh toán**, **Đã hủy**.
 2. Đối chiếu phiếu thu/chi của các việc trước. Chi là số âm; **Đầu kỳ + Thu + Chi = Cuối kỳ**. Lọc trạng thái chỉ đổi danh sách và tổng theo bộ lọc, không đổi bốn ô tổng theo quỹ/kỳ.
 3. Nếu muốn kiểm thêm **Lưu và in**: chỉ sau khi đã hoàn tất các việc và lưu số đối chiếu, lập một phiếu thu/chi mẫu riêng, chọn **Lưu và in**. Nếu bản PDF đang tạo/cửa sổ bị chặn hoặc hủy hộp thoại in, mở lại mã phiếu đã ghi để in, không lập phiếu mới. Ghi kết quả và tiền phát sinh riêng, không cộng vào mốc đối chiếu 15 việc.
 
@@ -90,55 +90,55 @@
 
 ## 13. Đổi bảng giá trong giỏ (Admin)
 
-1. Từ Hàng hóa, mở **Thiết lập giá**. Trong **Tạo bảng giá phụ**, nhập tên mẫu “Giá dùng thử A”, tích Áp dụng, bấm Tạo bảng giá. Mở **Xem mặt hàng**, lọc TRIAL-001, đúng Hộp, chọn **Thêm theo giá chung**; sửa Giá riêng từ 100.000đ thành 120.000đ và lưu giá.
-2. Tạo thêm bảng phụ “Giá dùng thử B” (để trống mặt hàng), đóng phần Xem mặt hàng nếu đang mở. Tích So sánh của cả hai bảng: danh sách hiển thị Giá chung, Giá A 120.000đ và ô trống Giá B cho TRIAL-001/Hộp. Bỏ chọn một bảng sẽ ẩn cột tương ứng, không đổi giá. Không sửa giá khác.
-3. Mở POS, thêm 1 Hộp TRIAL-001 tại bảng chung, đổi **Bảng giá** sang Giá dùng thử A. Hộp **So sánh bảng giá** hiện giá/tổng cũ và mới: chọn **Hủy**, kiểm giỏ còn đúng hàng, lượng và giá cũ, chưa ghi sổ.
-4. Chọn lại bảng A rồi **Xác nhận đổi bảng giá**. Kiểm giỏ giữ lượng, giá/tổng đổi đúng 120.000đ. Nếu chọn bảng thiếu giá đúng SKU/đơn vị, hệ thống chặn đổi; không tự lấy giá chung. Trở lại bảng A đúng giá, nhập tiền mặt vừa đủ, tích xác nhận và **Ghi nhận hóa đơn**. Ghi mã HD; tồn giảm 1 Hộp, quỹ tăng 120.000đ.
+1. Vào **Hàng hóa → Thiết lập giá**, bấm nút **Bảng giá**. Nhập tên mẫu “Giá dùng thử A”, chọn **Áp dụng**, **Lưu**. Bấm **Chọn từng mặt hàng**, tìm TRIAL-001, đúng Hộp, thêm theo giá chung; sửa giá của bảng A từ 100.000đ thành 120.000đ và lưu giá.
+2. Tạo thêm bảng phụ “Giá dùng thử B” (để trống mặt hàng). Ở khung **Bảng giá** bên trái, chọn cả hai bảng rồi **Áp dụng**: danh sách hiển thị Giá chung, Giá A 120.000đ và ô trống Giá B cho TRIAL-001/Hộp. Bỏ chọn một bảng sẽ ẩn cột tương ứng, không đổi giá. Không sửa giá khác.
+3. Mở POS, thêm 1 Hộp TRIAL-001 tại bảng chung, đổi **Bảng giá** sang Giá dùng thử A. Hộp **So sánh bảng giá** hiện giá/tổng cũ và mới: chọn **Bỏ qua**, kiểm giỏ còn đúng hàng, lượng và giá cũ, chưa ghi sổ.
+4. Chọn lại bảng A rồi **Xác nhận đổi bảng giá**. Kiểm giỏ giữ lượng, giá/tổng đổi đúng 120.000đ. Nếu chọn bảng thiếu giá đúng SKU/đơn vị, hệ thống chặn đổi; không tự lấy giá chung. Trở lại bảng A đúng giá, nhập tiền mặt vừa đủ, tích xác nhận và **Thanh toán**. Ghi mã HD; tồn giảm 1 Hộp, quỹ tăng 120.000đ.
 
 ## 14. Trả hàng nhập (Admin)
 
-1. Mở phiếu nhập hoàn thành ở việc 09; bấm **Trả hàng từ phiếu này**.
+1. Mở phiếu nhập hoàn thành ở việc 09; bấm **Trả hàng nhập**.
 2. Chọn TRIAL-001, nhập lượng trả 1 Hộp. Đọc giá nhập trước giảm, giá trả đã giảm và **Tổng thành tiền dự kiến**: 50.000đ. Chờ bản tính tải xong; chưa lưu thì tồn/nợ/quỹ không đổi.
 3. **Lưu tạm → Hoàn thành**, đọc bản tính rồi **Xác nhận trả hàng**. Ghi mã phiếu và kiểm trạng thái Đã trả hàng, tồn giảm 1 Hộp, nợ NCC giảm 50.000đ do phiếu gốc chưa trả tiền; quỹ không đổi.
 
 ## 15. Kiểm kho theo nhóm (Admin)
 
-1. Mở lập phiếu kiểm kho mới, chọn **Nhóm hàng tìm SKU** là Chăm sóc da mẫu (bao gồm nhóm con), tìm TRIAL-001. Kiểm kết quả lọc; dùng Xem thêm nếu chưa thấy hàng.
+1. Mở lập phiếu kiểm kho mới, bấm nút chọn nhóm hàng, chọn Chăm sóc da mẫu (bao gồm nhóm con), tìm TRIAL-001. Kiểm kết quả lọc; dùng Xem thêm nếu chưa thấy hàng.
 2. Ghi tồn hiện tại, nhập thực tế bằng đúng số tồn; xem **Kiểm gần đây** và giá trị chênh lệch dự kiến 0. Lưu tạm.
-3. **Cân bằng kho → Xác nhận cân bằng**. Ghi mã KK, kiểm Đã cân bằng; tồn, nợ và quỹ đều không đổi vì không có chênh lệch.
+3. **Cân bằng kho → Xác nhận cân bằng**. Ghi mã KK, kiểm **Đã cân bằng kho**; tồn, nợ và quỹ đều không đổi vì không có chênh lệch.
 
 ## 16. Hai giá cho cùng một mã (Admin)
 
-1. Mở **Bán hàng**, thêm TRIAL-002 (Hộp), số lượng 1. Bấm nút **Ghi chú, giảm giá** ở dòng hàng, chọn **Thêm dòng riêng**.
-2. Ở dòng thứ hai, sửa **Đơn giá bán** thành 90.000đ. Tổng phải là **190.000đ**. Nếu giá thấp hơn giá vốn thì có cảnh báo nhưng vẫn bán được.
-3. Khách đưa 190.000đ, xác nhận, **Ghi nhận hóa đơn**. Ghi mã HD để dùng ở việc 17. Tồn TRIAL-002 giảm 2, quỹ tăng 190.000đ.
+1. Mở **Bán hàng**, thêm TRIAL-002 (Hộp), số lượng 1. Bấm nút **Thêm dòng riêng** ở cuối dòng hàng.
+2. Ở dòng thứ hai, bấm vào giá, sửa **Đơn giá** thành 90.000đ. Tổng phải là **190.000đ**. Nếu giá thấp hơn giá vốn thì có cảnh báo nhưng vẫn bán được.
+3. Khách đưa 190.000đ, xác nhận, **Thanh toán**. Ghi mã HD để dùng ở việc 17. Tồn TRIAL-002 giảm 2, quỹ tăng 190.000đ.
 4. Nhân viên (Staff) không có ô sửa đơn giá.
 
 ## 17. Đổi hàng (Admin)
 
-1. Vào **Đơn hàng → Trả hàng bán → Đổi hàng (F7)**. Nhập mã HD ở việc 16, bấm **Tìm hóa đơn đổi** và chọn hóa đơn.
-2. TRIAL-002 có hai dòng. Nhập số lượng trả 1 ở một dòng. Tìm và thêm TRIAL-004, số lượng 1, rồi **Tính chênh lệch**.
-3. Xem **Giá trị hàng trả**: phải là 90.000đ. Nếu là 100.000đ thì bạn đang ở dòng kia, xóa số lượng và nhập vào dòng còn lại rồi tính lại.
-4. Khách trả thêm **10.000đ**. Nhập lý do, tích xác nhận, **Ghi nhận đổi hàng**. Hệ thống tạo một phiếu trả và một hóa đơn mới. Tồn TRIAL-002 tăng 1, TRIAL-004 giảm 1, quỹ tăng 10.000đ.
+1. Vào **Đơn hàng → Trả hàng**, bấm nút **Trả hàng**. Nhập mã HD ở việc 16, bấm **Tìm kiếm** rồi **Chọn**.
+2. TRIAL-002 có hai dòng. Nhập số lượng trả 1 ở một dòng. Ở ô **Tìm hàng đổi (F7)**, thêm TRIAL-004, số lượng 1; chênh lệch tự tính.
+3. Xem **Giá trị hàng trả**: phải là 90.000đ. Nếu là 100.000đ thì bạn đang ở dòng kia, xóa số lượng và nhập vào dòng còn lại.
+4. Khách trả thêm **10.000đ**. Nhập lý do, tích xác nhận, bấm **Trả hàng (F9)**. Hệ thống tạo một phiếu trả và một hóa đơn mới. Tồn TRIAL-002 tăng 1, TRIAL-004 giảm 1, quỹ tăng 10.000đ.
 
 ## 18. Trả nhanh, khách mất hóa đơn (Admin)
 
-1. Vào **Trả hàng bán → Trả nhanh**, tìm TRIAL-002, số lượng 1, **Giá hoàn** 50.000đ.
-2. Chọn Quỹ mẫu, nhập lý do (bắt buộc), tích xác nhận, **Ghi nhận trả nhanh**.
+1. Vào **Đơn hàng → Trả hàng**, bấm nút **Trả hàng → Trả nhanh**, tìm TRIAL-002, số lượng 1, **Giá hoàn** 50.000đ.
+2. Chọn Quỹ mẫu, nhập lý do (bắt buộc), tích xác nhận, bấm **Trả hàng (F9)**.
 3. Tồn TRIAL-002 tăng 1, quỹ giảm 50.000đ. Công nợ của khách không đổi. Staff không có nút này.
 
 ## 19. Gộp phiếu đặt và giao thiếu (Admin)
 
-1. Lập phiếu đặt thứ nhất cho Khách mẫu C (TRIAL-KH3): 3 Hộp TRIAL-005, lưu rồi **Mở phiếu đặt**. Ở phần **Tiền cọc**, nhận 250.000đ vào Quỹ mẫu, tiền khách đưa 250.000đ, có lý do.
-2. Lập phiếu đặt thứ hai cũng cho Khách mẫu C: 1 Hộp TRIAL-005, mở phiếu.
-3. Về danh sách, tích hai phiếu, **Gộp phiếu đặt**, chọn phiếu thứ nhất làm phiếu chính, xác nhận. Có một phiếu mới 4 Hộp, cọc vẫn 250.000đ; quỹ không đổi.
-4. Mở phiếu mới, **Lập hóa đơn**, tích **Giao thiếu và kết thúc phần còn lại**. Dòng đặt 3 thì giao 2, dòng đặt 1 thì giao 0; nhập lý do; chọn kho. Hóa đơn phải là **200.000đ**, trừ hết vào cọc, không thu thêm.
-5. Phiếu hiện **Còn cọc chưa hoàn 50.000đ**. Mở lại phần Tiền cọc, chọn phiếu thu cọc, thử hoàn 60.000đ thì bị báo vượt; sửa lại 50.000đ, **Ghi hoàn cọc**.
+1. Lập phiếu đặt thứ nhất cho Khách mẫu C (TRIAL-KH3): 3 Hộp TRIAL-005, bấm **Đặt hàng**. Mở phiếu, tab **Đặt cọc**, nhận 250.000đ vào Quỹ mẫu, tiền khách đưa 250.000đ, có lý do.
+2. Lập phiếu đặt thứ hai cũng cho Khách mẫu C: 1 Hộp TRIAL-005, bấm **Đặt hàng**.
+3. Về danh sách, tích hai phiếu, bấm **Gộp đơn**, chọn phiếu thứ nhất làm phiếu chính, xác nhận. Có một phiếu mới 4 Hộp, cọc vẫn 250.000đ; quỹ không đổi.
+4. Mở phiếu mới, **Xử lý đơn hàng → Bán tại quầy**, tích **Giao thiếu và kết thúc phần còn lại**. Dòng đặt 3 thì giao 2, dòng đặt 1 thì giao 0; nhập lý do; chọn kho. Hóa đơn phải là **200.000đ**, trừ hết vào cọc, không thu thêm.
+5. Phiếu hiện **Còn cọc chưa hoàn 50.000đ**. Mở lại tab **Đặt cọc**, chọn phiếu thu cọc, thử hoàn 60.000đ thì bị báo vượt; sửa lại 50.000đ, **Ghi hoàn cọc**.
 6. Sau cả việc 19: tồn TRIAL-005 giảm 2, quỹ tăng 200.000đ.
 
 ## 20. Nhập khách hàng từ Excel (Admin)
 
-1. Vào **Khách hàng → Nhập Excel → Tải mẫu Excel**. Điền hai khách mẫu, cố ý bỏ trống tên ở dòng thứ hai.
+1. Vào **Khách hàng → Import file → Tải mẫu Excel**. Điền hai khách mẫu, cố ý bỏ trống tên ở dòng thứ hai.
 2. Chọn tệp, **Kiểm tra tệp**: phải báo đúng dòng và cột bị lỗi, không nhập khách nào.
 3. Sửa tên rồi kiểm tra lại, xem danh sách trước, **Xác nhận nhập**. Có đúng hai khách mới. Nhập lại chính tệp đó thì bị báo trùng.
 4. Nhà cung cấp làm tương tự ở **Mua hàng → Nhà cung cấp**. Công nợ trong tệp không được nhập.
@@ -146,18 +146,18 @@
 ## 21. Ảnh khách và doanh số theo kỳ (Admin)
 
 1. Mở hồ sơ Khách mẫu A, thêm một ảnh bất kỳ dưới 2 MB (không dùng ảnh người thật), tải lại trang vẫn còn ảnh, rồi **Gỡ ảnh**.
-2. Ở **Doanh số theo kỳ**, chọn khoảng ngày thử (tối đa 31 ngày), **Xem doanh số**: có Tổng bán, Tổng trả và Doanh số thuần.
+2. Ở tab **Lịch sử bán/trả hàng**, phần **Doanh số theo kỳ**, chọn khoảng ngày thử (tối đa 31 ngày), **Xem doanh số**: có Tổng bán, Tổng trả và Doanh số thuần.
 
 ## 22. Người nộp tiền và hạch toán (Admin)
 
-1. Sổ quỹ → **Ghi thu, chi hoặc chuyển quỹ** → Phiếu thu, chọn một loại thu khác, Quỹ mẫu, 10.000đ.
-2. Bấm **Chọn hoặc thêm người nộp/nhận khác → Thêm mới**, nhập tên mẫu, **Lưu và chọn**. Lúc này quỹ chưa đổi.
-3. Nhập diễn giải, xác nhận, **Ghi phiếu**: quỹ tăng 10.000đ.
-4. Mở phiếu vừa ghi, đổi **Hạch toán KQKD** sang Không và lưu. Số tiền quỹ không đổi.
+1. Sổ quỹ → **Phiếu thu**, chọn một loại thu khác, Quỹ mẫu, 10.000đ.
+2. Bấm **Chọn từ danh bạ → Thêm mới**, nhập tên mẫu, **Lưu và chọn**. Lúc này quỹ chưa đổi.
+3. Nhập ghi chú, xác nhận, **Lưu**: quỹ tăng 10.000đ.
+4. Mở phiếu vừa ghi, bấm **Chỉnh sửa**, bỏ tích **Hạch toán kết quả kinh doanh** và lưu. Số tiền quỹ không đổi.
 
 ## 23. Bốn nhóm báo cáo mới (Admin)
 
-1. Vào **Báo cáo**, mở lần lượt **Đặt hàng**, **Khách hàng**, **Nhà cung cấp**, **Nhân viên**. Ở mỗi nhóm, thử đổi **Nội dung**, chuyển giữa Bảng và Top 10.
+1. Vào **Báo cáo**, mở lần lượt **Đặt hàng**, **Khách hàng**, **Nhà cung cấp**, **Nhân viên**. Ở mỗi nhóm, thử đổi **Mối quan tâm**, chuyển giữa **Biểu đồ** và **Báo cáo**.
 2. So một số bất kỳ với chứng từ bạn vừa lập. Xuất thử một tệp và mở bằng Excel.
 3. Ghi lại: báo cáo nào bạn dùng hằng ngày, thiếu cột nào, thừa cột nào.
 

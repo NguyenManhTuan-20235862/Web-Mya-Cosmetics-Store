@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import { listProductAttributes, productAttributesKey } from '../attributes/attribute-catalog.js';
 import { UnitSelect } from '../units/UnitSelect.js';
@@ -17,7 +18,9 @@ type Axis = { attributeId: string; sourceValue: string; newValue: string };
 const emptyAxis = { attributeId: '', sourceValue: '', newValue: '' };
 const number = new Intl.NumberFormat('vi-VN');
 
-export function AddRelatedSkuDialog({ product, isGrouped, canSeeSalePrice, loadUnits, save, onSaved }: {
+export function AddRelatedSkuDialog({ primary = false, product, isGrouped, canSeeSalePrice, loadUnits, save, onSaved }: {
+  /** Nút chính, dùng ở chân nhóm hàng. */
+  primary?: boolean;
   product: CatalogProduct;
   isGrouped: boolean;
   canSeeSalePrice: boolean;
@@ -143,12 +146,12 @@ export function AddRelatedSkuDialog({ product, isGrouped, canSeeSalePrice, loadU
     else requestClose();
   }}>
     <Dialog.Trigger asChild>
-      <button type="button" className="button secondary" onClick={show}>{isGrouped ? 'Thêm hàng cùng loại' : 'Chuyển thành hàng nhiều biến thể'}</button>
+      <button type="button" className={primary ? 'button' : 'button secondary'} onClick={show}><ListToolbarIcon name="plus" /> {isGrouped ? 'Thêm hàng hóa cùng loại' : 'Chuyển thành hàng nhiều biến thể'}</button>
     </Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
       <Dialog.Content className="dialog-content dialog-wide" onFocusCapture={rememberFocus}>
-        <Dialog.Title>{isGrouped ? 'Thêm hàng cùng loại' : 'Chuyển thành hàng nhiều biến thể'}</Dialog.Title>
+        <Dialog.Title>{isGrouped ? 'Thêm hàng hóa cùng loại' : 'Chuyển thành hàng nhiều biến thể'}</Dialog.Title>
         <Dialog.Description className="sr-only">Nhập thông tin SKU mới và các giá trị thuộc tính.</Dialog.Description>
         {lastSavedSku && <p role="status">Đã lưu SKU {lastSavedSku}.</p>}
         <form onSubmit={event => {
@@ -212,7 +215,7 @@ export function AddRelatedSkuDialog({ product, isGrouped, canSeeSalePrice, loadU
             <ProductPhotoEditor key={photoDraft} onChange={setImages} onBusy={setPhotosBusy} />
             <div className="dialog-foot">
               {add.error && <p role="alert" className="status-error">{add.error.message}</p>}
-              <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+              <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
               <button type="submit" className="button" disabled={saveDisabled}>{add.isPending ? 'Đang lưu…' : 'Lưu SKU mới'}</button>
               {isGrouped && <button type="submit" className="button secondary" value="continue" disabled={saveDisabled}>Lưu &amp; Thêm cùng loại</button>}
             </div>

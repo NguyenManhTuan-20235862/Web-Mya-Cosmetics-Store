@@ -61,7 +61,9 @@ async function proof(ctx:BrowserContext,account:typeof owner,purpose:string,otpS
 }
 async function exportMenu(page:Page){
  await page.goto(origin+'/reports');const output=page.getByRole('region',{name:'Kết quả báo cáo'});
- await output.getByRole('button',{name:'Xuất tệp, in'}).click();return {output,csv:output.getByRole('button',{name:'Xuất CSV'})};
+ // Menu Xuất file đóng sau mỗi lần chọn, nên mở lại trước khi bấm.
+ const csv={click:async()=>{await output.getByRole('button',{name:'Xuất file',exact:true}).click();await output.getByRole('button',{name:'Xuất CSV'}).click();}};
+ return {output,csv};
 }
 async function recovery(page:Page,code:string){
  await page.locator('#otp').waitFor();await page.locator('#try-another-way').click();
@@ -186,7 +188,7 @@ it.skipIf(!kc)('179.6 native Store export button: Admin reauth and failed save, 
  console.log('179.6 five real scoped Keycloak events and exact lock deadline');
  const ordinaryPrint=await staffContext.request.get(origin+'/api/v1/print-documents/source/POS_INVOICE/'+invoice);expect(ordinaryPrint.status()).toBe(200);expect((await ordinaryPrint.json()).length).toBeGreaterThan(0);
  const print=await write(staffContext,uiStaffPath,{format:'print'});expect(print.status()).toBe(200);expect((await print.body()).subarray(0,4).toString()).toBe('%PDF');
- await output.getByRole('button',{name:'Chuẩn bị bản in'}).click();await output.getByRole('link',{name:'Mở PDF để in'}).waitFor();
+ await output.getByRole('button',{name:'In báo cáo',exact:true}).click();await output.getByRole('link',{name:'Mở PDF để in'}).waitFor();
  vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(expiry-1);
  try{const freshPath=await snapshot(staffContext);expect((await write(staffContext,freshPath,{format:'csv'})).status()).toBe(429);vi.setSystemTime(expiry);expect((await write(staffContext,freshPath,{format:'csv'})).status()).toBe(428);}finally{vi.useRealTimers();}
  expect(await financialFingerprint()).toEqual(dataBefore);

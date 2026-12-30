@@ -30,12 +30,12 @@ test('Admin balances and cancels saved drafts with the confirmation UI', async (
   await page.getByRole('button', { name: 'Xác nhận cân bằng', exact: true }).click();
   const details = page.getByRole('region', { name: 'Chi tiết phiếu kiểm kho', exact: true });
   await expect(details.getByRole('heading', { name: first.code, exact: true })).toBeVisible();
-  await expect(details.getByText('Đã cân bằng', { exact: true })).toBeVisible();
+  await expect(details.getByText('Đã cân bằng kho', { exact: true })).toBeVisible();
   const ledger = await page.request.get('/api/v1/products/' + productId + '/stock-ledger');
   expect(await ledger.json()).toMatchObject([{ kind: 'STOCKTAKE', delta: 8, stocktake: { id: first.id, code: first.code } }]);
   const second = await draft(1, 1);
   await page.goto('/inventory/stocktakes?draft=' + second.id);
-  await page.getByRole('button', { name: 'Hủy phiếu tạm', exact: true }).click();
+  await details.getByRole('button', { name: 'Hủy', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Xác nhận hủy', exact: true })).toBeDisabled();
   await page.getByRole('textbox', { name: 'Lý do hủy', exact: true }).fill('Đếm lại');
   await page.getByRole('button', { name: 'Xác nhận hủy', exact: true }).click();

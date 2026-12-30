@@ -17,7 +17,7 @@
 .cod-totals { justify-self: stretch; inline-size: 100%; }
 .cod-totals [data-main] { align-items: baseline; padding-block-start: var(--mya-space-2); border-block-start: 1px solid var(--mya-color-border); }
 .cod-totals [data-main] dt { color: inherit; font-weight: 600; }
-.cod-totals [data-main] dd { color: var(--mya-color-primary); font-size: 1.25rem; font-weight: 700; }
+.cod-totals [data-main] dd { color: var(--mya-color-primary); font-size: 1.25rem; font-weight: 600; }
 .cod-side > .button { min-block-size: var(--mya-size-action-prominent); }
 .cod-done { padding: var(--mya-space-2) var(--mya-space-3); border-radius: var(--mya-radius-control); background: var(--mya-color-posted-surface); color: var(--mya-color-posted-text); }
 

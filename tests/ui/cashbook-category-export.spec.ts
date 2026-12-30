@@ -8,14 +8,14 @@ test('cashbook selection survives paging, exports only chosen vouchers and clear
  await page.route('**/api/v1/cashbook/vouchers/export',r=>{request=r.request().postDataJSON();return r.fulfill({contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',body:'fixture'});});
  await page.clock.setFixedTime(new Date('2026-12-25T03:00:00Z'));
  await page.goto('/cashbook');
- await page.getByText('Ghi thu, chi hoặc chuyển quỹ',{exact:true}).click();
- const form = page.getByRole('dialog', { name: 'Ghi thu, chi hoặc chuyển quỹ' });
- const category=form.getByRole('combobox',{name:'Loại thu chi'});
+ await page.getByRole('button',{name:'Phiếu thu',exact:true}).click();
+ const form = page.getByRole('dialog', { name: /^Tạo phiếu thu/ });
+ const category=form.getByRole('combobox',{name:'Loại thu',exact:true});
  await expect(category).toHaveValue('');
  expect(await category.evaluate((el:HTMLSelectElement)=>el.validity.valueMissing)).toBe(true);
  await category.selectOption('OTHER_RECEIPT');
  expect(await category.evaluate((el:HTMLSelectElement)=>el.validity.valueMissing)).toBe(false);
- await expect(form.getByText('Còn thiếu: quỹ, người nộp/nhận, số tiền, diễn giải, ô xác nhận.')).toBeVisible();
+ await expect(form.getByText('Còn thiếu: người nộp, số tiền, ghi chú, ô xác nhận.')).toBeVisible();
  await form.getByRole('button',{name:'Bỏ qua'}).click();await form.getByRole('button',{name:'Bỏ thay đổi'}).click();await expect(form).toHaveCount(0);
  await page.getByRole('checkbox',{name:'Chọn PT1',exact:true}).check();
  await page.getByRole('button',{name:'Trang sau'}).click();
@@ -23,7 +23,8 @@ test('cashbook selection survives paging, exports only chosen vouchers and clear
  await page.getByRole('button',{name:'Xuất file'}).click();
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Tải xuống'}).click();expect((await download).suggestedFilename()).toBe('SoQuy.xlsx');
  expect(request).toEqual({scope:'selected',format:'xlsx',ids:['voucher-1','voucher-21'],filters:{accountId:'fund',from:'2026-12-01',to:'2026-12-31',status:'POSTED'}});
- await page.getByRole('complementary').getByText('Loại thu chi',{exact:true}).click();await page.getByRole('checkbox',{name:'Thu nhập khác'}).check();
+ await page.getByRole('complementary').getByRole('button',{name:/^Loại thu chi /}).click();
+ const kinds=page.getByRole('dialog',{name:'Loại thu chi'});await kinds.getByRole('checkbox',{name:'Thu nhập khác'}).check();await kinds.getByRole('button',{name:'Áp dụng'}).click();
  await expect(page.getByRole('button',{name:'Bỏ chọn (2)'})).toHaveCount(0);
  await expect(page.getByRole('checkbox',{name:'Chọn PT1',exact:true})).not.toBeChecked();
 });

@@ -1,5 +1,6 @@
 import {useRef,useState} from 'react';
 import {ConfirmDialog} from './ConfirmDialog.js';
+import {SettingsCard,SettingsRow} from '../attributes/SettingsRows.js';
 import {reauthenticate} from './reauth.js';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 type Setting={enabled:boolean;version:number};
@@ -26,16 +27,16 @@ export function ExportSecuritySettings(){
   finally{setBusy(false);}
  }
  const on=!!query.data?.enabled;
- return <section className="security-block" aria-labelledby="export-security-title">
-  <div className="security-head"><h2 id="export-security-title">Nhập lại mật khẩu khi xuất file</h2>
-   {query.data&&<span className="work-badge" data-tone={on?'info':undefined}>{on?'Đang bật':'Đang tắt'}</span>}</div>
-  <p className="settings-note">Mỗi lần xuất dữ liệu phải nhập lại mật khẩu; nhập sai 5 lần thì tạm khóa xuất file 15 phút. In và tải mẫu nhập trống không bị ảnh hưởng.</p>
-  {query.isPending&&<p role="status">Đang tải thiết lập…</p>}
-  {query.isError&&<div className="security-alert"><p role="alert">{query.error.message}</p><button type="button" className="button secondary" onClick={()=>void query.refetch()}>Thử lại</button></div>}
-  {error&&<p role="alert" className="status-error">{error}</p>}
-  {query.data&&<button ref={toggleButton} type="button" className="button secondary" disabled={busy} onClick={()=>setAsking(true)}>{on?'Tắt nhập lại mật khẩu':'Bật nhập lại mật khẩu'}</button>}
-  {notice&&<p role="status">{notice}</p>}
+ return <SettingsCard id="xuat-file" titleId="export-security-title" title="Nhập lại mật khẩu khi xuất file"
+  end={query.data&&<span className="work-badge" data-tone={on?'info':undefined}>{on?'Đang bật':'Đang tắt'}</span>}>
+  <SettingsRow name="Hỏi mật khẩu mỗi lần xuất dữ liệu" note="Nhập sai 5 lần thì tạm khóa xuất file 15 phút. In và tải mẫu nhập trống không bị ảnh hưởng.">
+   {query.isPending&&<span role="status">Đang tải thiết lập…</span>}
+   {query.data&&<button ref={toggleButton} type="button" className="button secondary" disabled={busy} onClick={()=>setAsking(true)}>{on?'Tắt nhập lại mật khẩu':'Bật nhập lại mật khẩu'}</button>}
+  </SettingsRow>
+  {query.isError&&<div className="settings-card-body"><div className="security-alert"><p role="alert">{query.error.message}</p><button type="button" className="button secondary" onClick={()=>void query.refetch()}>Thử lại</button></div></div>}
+  {error&&<p role="alert" className="status-error settings-card-body">{error}</p>}
+  {notice&&<p role="status" className="settings-card-body">{notice}</p>}
   <ConfirmDialog open={asking} title={on?'Tắt nhập lại mật khẩu khi xuất file?':'Bật nhập lại mật khẩu khi xuất file?'} confirm={on?'Tắt':'Bật'} danger={on}
    returnTo={toggleButton} onConfirm={()=>void toggle(!on)} onClose={()=>setAsking(false)}>{on?'Ai có quyền xuất file sẽ xuất được ngay, không cần nhập mật khẩu.':'Mọi người, kể cả Admin, phải nhập mật khẩu mỗi lần xuất dữ liệu.'} Bạn cần nhập lại mật khẩu để tiếp tục.</ConfirmDialog>
- </section>;
+ </SettingsCard>;
 }

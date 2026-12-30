@@ -57,13 +57,13 @@ test('uses a dedicated list, searches, opens real inline data and marks a receip
 test('presses F3 and saves an incomplete draft without replacing an empty price with zero', async ({ page }) => {
   const { writes } = await setup(page);
   await page.goto(path);
-  await page.getByRole('link', { name: 'Lập phiếu nhập', exact: true }).click();
+  await page.getByRole('link', { name: 'Nhập hàng', exact: true }).click();
   const find = page.getByRole('searchbox', { name: 'Tìm SKU, tên hoặc mã vạch' });
   await expect(find).toBeVisible();
   await page.getByRole('link', { name: 'Quay lại' }).press('F3');
   await expect(find).toBeFocused();
   await find.fill('000101');
-  await page.getByRole('button', { name: /MH101.*Sữa rửa mặt/ }).click();
+  await page.getByRole('button', { name: /Sữa rửa mặt.*MH101/ }).click();
   await expect(page.getByLabel('Đơn giá 1 (₫)')).toHaveValue('');
   await page.getByRole('button', { name: 'Lưu tạm', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Chi tiết phiếu nhập' })).toBeVisible();
@@ -118,16 +118,16 @@ test('hoàn thành ngay từ màn lập phiếu: lưu tạm trước, mang số 
   await page.route('**/api/v1/purchase-receipts/*/post', route => { posts.push(route.request().postDataJSON()); return route.fulfill({ json: { id: row.id, code: row.code, status: 'COMPLETED', version: 2 } }); });
   await page.goto(path + '/new');
   await page.getByRole('searchbox', { name: 'Tìm SKU, tên hoặc mã vạch' }).fill('MH101');
-  await page.getByRole('button', { name: /MH101.*Sữa rửa mặt/ }).click();
+  await page.getByRole('button', { name: /Sữa rửa mặt.*MH101/ }).click();
   await page.getByLabel('Số lượng 1').fill('3');
   const complete = page.getByRole('button', { name: 'Hoàn thành', exact: true });
   await complete.click();
   await expect(page.getByRole('alert')).toBeVisible();
   expect(writes).toHaveLength(0);
   await page.getByLabel('Đơn giá 1 (₫)').fill('100000');
-  await page.getByRole('button', { name: 'Chọn nhà cung cấp' }).click();
+  await page.getByRole('searchbox', { name: 'Tìm nhà cung cấp' }).fill('NCC');
   await page.getByRole('button', { name: /NCC thử/ }).click();
-  await page.getByLabel(/Tiền trả NCC/).fill('100000');
+  await page.getByLabel(/Tiền trả nhà cung cấp/).fill('100000');
   await complete.click();
   const dialog = page.getByRole('dialog', { name: 'Hoàn thành phiếu PN000424' });
   await expect(dialog.getByLabel('Tiền trả ngay (₫)')).toHaveValue('100.000');
@@ -145,7 +145,7 @@ test('ô tiền phiếu nhập có dấu chấm, giữ phần lẻ của đơn g
   const { writes } = await setup(page);
   await page.goto(path + '/new');
   await page.getByRole('searchbox', { name: 'Tìm SKU, tên hoặc mã vạch' }).fill('MH101');
-  await page.getByRole('button', { name: /MH101.*Sữa rửa mặt/ }).click();
+  await page.getByRole('button', { name: /Sữa rửa mặt.*MH101/ }).click();
   await page.getByLabel('Số lượng 1').fill('2');
   const price = page.getByLabel('Đơn giá 1 (₫)');
   await price.pressSequentially('1250000,75');
@@ -154,8 +154,8 @@ test('ô tiền phiếu nhập có dấu chấm, giữ phần lẻ của đơn g
   const discount = page.getByLabel('Giảm dòng 1', { exact: true });
   await discount.fill('50000');
   await expect(discount).toHaveValue('50.000');
-  await page.getByLabel(/Tiền trả NCC/).fill('1000000');
-  await expect(page.getByLabel(/Tiền trả NCC/)).toHaveValue('1.000.000');
+  await page.getByLabel(/Tiền trả nhà cung cấp/).fill('1000000');
+  await expect(page.getByLabel(/Tiền trả nhà cung cấp/)).toHaveValue('1.000.000');
   await expect(page.getByText('2.450.002 ₫').first()).toBeVisible();
   await page.getByLabel('Loại giảm toàn phiếu').selectOption('PERCENT');
   await page.getByLabel('Giảm toàn phiếu', { exact: true }).fill('12.5');
@@ -172,7 +172,7 @@ for (const width of [390, 768, 1440]) {
     await page.goto(path + '/new');
     const find = page.getByRole('searchbox', { name: 'Tìm SKU, tên hoặc mã vạch' });
     await find.fill('MH101');
-    await page.getByRole('button', { name: /MH101.*Sữa rửa mặt/ }).click();
+    await page.getByRole('button', { name: /Sữa rửa mặt.*MH101/ }).click();
     await page.getByLabel('Số lượng 1').fill('3');
     await page.getByLabel('Đơn giá 1 (₫)').fill('100000');
     await page.getByLabel('Loại giảm dòng 1').selectOption('PERCENT');
@@ -183,7 +183,7 @@ for (const width of [390, 768, 1440]) {
     expect(await page.locator('html').evaluate(node => node.scrollWidth)).toBe(width);
     await page.getByRole('button', { name: 'Bỏ dòng 1' }).click();
     await expect(find).toBeFocused();
-    await expect(page.getByText('Chưa có hàng', { exact: true })).toBeVisible();
+    await expect(page.getByText('Thêm sản phẩm từ file Excel', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Lưu tạm', exact: true })).toBeDisabled();
   });
 }
@@ -225,12 +225,12 @@ test('AC-IMP-05/15 enables six real columns and preserves 4/370/84.750.000 total
     const detail=page.getByRole('region',{name:'Chi tiết phiếu nhập'});
     const totals=detail.locator('dl[aria-label="Tổng toàn phiếu"]');
     const full=()=>expect(totals).toContainText('84.750.000');
-    await expect(totals).toContainText('Số mặt hàng4');await expect(totals).toContainText('Tổng số lượng370');await full();
+    await expect(totals).toContainText('Số lượng mặt hàng4');await expect(totals).toContainText('Tổng tiền hàng (370)');await full();
     const table=detail.getByRole('region',{name:'Dòng hàng trong phiếu'});
     await expect(table.locator('tbody tr')).toHaveCount(4);
-    await detail.getByRole('searchbox',{name:'Tìm hàng trong phiếu'}).fill('MH1680');
+    await detail.getByRole('searchbox',{name:'Tìm mã hàng trong phiếu'}).fill('MH1680');
     await expect(table.locator('tbody tr')).toHaveCount(1);
-    await expect(totals).toContainText('Số mặt hàng4');await expect(totals).toContainText('Tổng số lượng370');await full();
+    await expect(totals).toContainText('Số lượng mặt hàng4');await expect(totals).toContainText('Tổng tiền hàng (370)');await full();
   }
   role='STAFF';cols=[...defaults,...fields.map(([k])=>k)];await page.goto(path);
   await expect(page.getByRole('button',{name:'PN000424',exact:true})).toBeVisible();
@@ -238,9 +238,9 @@ test('AC-IMP-05/15 enables six real columns and preserves 4/370/84.750.000 total
   await page.getByRole('button',{name:'Cấu hình cột'}).click();
   const config=page.getByRole('dialog',{name:'Cấu hình cột phiếu nhập'});
   for(const label of ['Cần trả NCC','Tổng tiền hàng','Giảm giá','Tiền đã trả NCC'])await expect(config.getByRole('checkbox',{name:label,exact:true})).toHaveCount(0);
-  await config.getByRole('button',{name:'Hủy'}).click();
+  await config.getByRole('button',{name:'Bỏ qua'}).click();
   await page.getByRole('button',{name:'PN000424',exact:true}).click();
   const totals=page.getByRole('region',{name:'Chi tiết phiếu nhập'}).locator('dl[aria-label="Tổng toàn phiếu"]');
-  await expect(totals).toContainText('Số mặt hàng4');await expect(totals).toContainText('Tổng số lượng370');
+  await expect(totals).toContainText('Số lượng mặt hàng4');await expect(totals).toContainText('Tổng số lượng370');
   await expect(totals).not.toContainText('84.750.000');
 });

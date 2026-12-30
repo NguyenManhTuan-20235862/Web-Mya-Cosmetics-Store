@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {expect,test} from '@playwright/test';
+import {reportScreen} from './report-panel.js';
 
 test('179.3/4 customer signed Top 10 and supplier empty, N/A, zero, error and closed gates',async({page})=>{
  await page.setViewportSize({width:1440,height:900});
@@ -22,38 +23,28 @@ test('179.3/4 customer signed Top 10 and supplier empty, N/A, zero, error and cl
   retained.set(id,data);return r.fulfill({status:201,json:data});
  });
  await page.route('**/api/v1/reports/snapshots/*',r=>r.fulfill({json:retained.get(new URL(r.request().url()).pathname.split('/').at(-1)!)}));
- const panel=page.getByRole('complementary',{name:'Kỳ báo cáo'}),result=page.getByRole('region',{name:'Kết quả báo cáo'});
- const group=page.getByRole('group',{name:'Loại báo cáo'});
- const refresh=()=>panel.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
- const waitSnapshot=async(action:()=>Promise<unknown>,status=201)=>{
-  const [r]=await Promise.all([page.waitForResponse(x=>x.url().endsWith('/api/v1/reports/snapshots')&&x.request().method()==='POST'),action()]);
-  expect(r.status()).toBe(status);
- };
- await waitSnapshot(()=>page.goto('/reports?report=CUSTOMER_SALES'));
- await expect(result.getByRole('button',{name:'Bảng',exact:true})).toHaveAttribute('aria-pressed','true');
+ const {panel,result,sheet,send,section,refresh,view,customer}=reportScreen(page);
+ await send(()=>page.goto('/reports?report=CUSTOMER_SALES'));
  // The shared current viewer has six columns with this projection; legacy five-column criterion remains open.
- await expect(result.getByRole('columnheader')).toHaveText(['Mã khách','Khách hàng','Gần nhất','Doanh thu thuần (VND)','Doanh thu (VND)','Giá trị trả (VND)']);
- await expect(result.locator('.report-meta')).toContainText('Cửa hàng thử 179');
- await result.getByRole('button',{name:'Top 10',exact:true}).click();
+ await expect(sheet.getByRole('columnheader')).toHaveText(['Mã khách','Gần nhất','Khách hàng','Doanh thu thuần','Doanh thu','Giá trị trả']);
+ await expect(sheet).toContainText('Cửa hàng thử 179');
+ await view('Biểu đồ');
  const chart=result.getByRole('region',{name:'Biểu đồ Top 10'});
  await expect(chart.getByRole('button')).toHaveCount(2);
  await chart.getByRole('button',{name:/Khách không: 0/}).hover();
  await expect(chart.locator('[aria-live=polite]')).toContainText('0 ₫');
  await chart.getByRole('button',{name:/Khách âm: -200\.000/}).hover();
  await expect(chart.locator('[aria-live=polite]')).toContainText('-200.000 ₫');
- await expect(result.getByRole('button',{name:'Xuất tệp, in'})).toHaveCount(0);
- await panel.getByRole('combobox',{name:'Khách hàng',exact:true}).selectOption(c1);
- await waitSnapshot(refresh);
- // Refresh may restore table; switch to top again to verify the filtered snapshot.
- if(await result.getByRole('button',{name:'Top 10',exact:true}).getAttribute('aria-pressed')!=='true')await result.getByRole('button',{name:'Top 10',exact:true}).click();
+ await expect(result.getByRole('button',{name:'Xuất file'})).toHaveCount(0);
+ await send(()=>customer('Khách âm'));
  await expect(chart.getByRole('button')).toHaveCount(1);
  await expect(chart.getByRole('button',{name:/Khách âm/})).toBeVisible();
- await waitSnapshot(()=>group.getByRole('button',{name:'Nhà cung cấp',exact:true}).click());
- await expect(result.getByText('Không có dữ liệu trong kỳ.')).toBeVisible();
- for(const name of ['Nhóm hàng','Nhóm nhà cung cấp','Chi nhánh'])await expect(panel.getByLabel(name,{exact:true})).toHaveCount(0);
- supplierState='values';await waitSnapshot(refresh);
- await expect(result.getByRole('row',{name:/NCC1 NCC thiếu/})).toContainText('N/A');
- await expect(result.getByRole('row',{name:/NCC2 NCC không/})).toContainText('0 ₫');
- supplierState='error';await waitSnapshot(refresh,500);
- await expect(result.getByRole('alert')).toContainText('Nguồn thử bị lỗi');
+ await send(()=>section('Nhà cung cấp'));
+ await expect(sheet.getByText('Không có dữ liệu trong kỳ.')).toBeVisible();
+ for(const name of ['Nhóm hàng','Nhóm nhà cung cấp','Chi nhánh'])await expect(panel.getByText(name,{exact:true})).toHaveCount(0);
+ supplierState='values';await send(refresh);
+ await expect(sheet.getByRole('row',{name:/^NCC1 .*NCC thiếu/})).toContainText('N/A');
+ await expect(sheet.getByRole('row',{name:/^NCC2 .*NCC không/})).toContainText('0 ₫');
+ supplierState='error';await send(refresh,500);
+ await expect(sheet.getByRole('alert')).toContainText('Nguồn thử bị lỗi');
 });

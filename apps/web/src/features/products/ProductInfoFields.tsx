@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
@@ -55,7 +55,7 @@ function categoryOptions(items: Item[]) {
   return options;
 }
 
-export function QuickAdd({ kind, categories, onCreated }: { kind: Kind; categories: ReturnType<typeof categoryOptions>; onCreated?: (id: string) => void }) {
+export function QuickAdd({ kind, categories, onCreated, trigger }: { trigger?: ReactElement; kind: Kind; categories: ReturnType<typeof categoryOptions>; onCreated?: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [parentId, setParentId] = useState('');
@@ -90,7 +90,7 @@ export function QuickAdd({ kind, categories, onCreated }: { kind: Kind; categori
     if (next) { dismiss.reset(); add.reset(); setName(''); setParentId(''); setOpen(true); }
     else dismiss.request(dirty, () => setOpen(false));
   }}>
-    <Dialog.Trigger asChild><button className="button secondary" type="button">Tạo {label}</button></Dialog.Trigger>
+    <Dialog.Trigger asChild>{trigger ?? <button className="button secondary" type="button">Tạo {label}</button>}</Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
       <Dialog.Content className="dialog-content">
@@ -107,13 +107,13 @@ export function QuickAdd({ kind, categories, onCreated }: { kind: Kind; categori
             <label className="field">Tên {label}<input required maxLength={100} value={name} aria-invalid={duplicate || undefined}
               onChange={event => setName(event.target.value)} /></label>
             {kind === 'categories' && <label className="field">Nhóm cha<select value={parentId} onChange={event => setParentId(event.target.value)}>
-              <option value="">Nhóm gốc</option>
+              <option value="">Chọn nhóm hàng</option>
               {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></label>}
             {duplicate && <p className="status-error" role="alert">Tên đã tồn tại</p>}
             {add.error && <p className="status-error" role="alert">{add.error.message}</p>}
             <div className="dialog-foot">
-              <Dialog.Close asChild><button className="button secondary" type="button">Hủy</button></Dialog.Close>
+              <Dialog.Close asChild><button className="button secondary" type="button">Bỏ qua</button></Dialog.Close>
               <button className="button" type="submit" disabled={!validCatalogName(normalized) || !!duplicate}>{add.isPending ? 'Đang lưu…' : 'Lưu'}</button>
             </div>
           </fieldset>
@@ -122,6 +122,12 @@ export function QuickAdd({ kind, categories, onCreated }: { kind: Kind; categori
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>;
+}
+
+/** Nút Tạo mới ở bộ lọc Nhóm hàng. */
+export function CategoryCreateButton() {
+  const query = useSettings('categories');
+  return <QuickAdd kind="categories" categories={categoryOptions(query.data ?? [])} trigger={<button type="button">Tạo mới</button>} />;
 }
 
 export function CategoryField({ value, onChange }: { value: string; onChange: (id: string) => void }) {
@@ -163,12 +169,12 @@ export function ProductInfoFields({ draft, onChange, requiresCategory = false }:
       <label className="field">{label}<select value={draft[field]} required={required}
         disabled={query.isPending || query.isError} onChange={event => onChange({ ...draft, [field]: event.target.value })}>
         <option value="" disabled={kind === 'categories' && Boolean(draft.categoryId)}>
-          {query.isPending ? 'Đang tải…' : kind === 'categories' ? 'Chọn nhóm hàng' : 'Không chọn'}
+          {query.isPending ? 'Đang tải…' : kind === 'categories' ? 'Chọn nhóm hàng' : 'Chọn thương hiệu'}
         </option>
         {unknown && <option value={draft[field]}>Mục đã lưu</option>}
         {rows.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
       </select></label>
-      <QuickAdd kind={kind} categories={categories} onCreated={id => onChange({ ...draft, [field]: id })} />
+      <QuickAdd kind={kind} categories={categories} trigger={<button type="button" className="text-link" aria-label={'Tạo ' + label.toLocaleLowerCase('vi')}>Tạo mới</button>} onCreated={id => onChange({ ...draft, [field]: id })} />
       {query.isError && <button type="button" className="button secondary" onClick={() => void query.refetch()}>Tải lại {label.toLocaleLowerCase('vi')}</button>}
       {query.isSuccess && rows.length === 0 && <span className="dialog-description">Chưa có {label.toLocaleLowerCase('vi')}.</span>}
     </div>;

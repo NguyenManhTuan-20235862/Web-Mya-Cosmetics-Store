@@ -29,7 +29,7 @@
 .button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .page-heading { margin-bottom: var(--mya-space-5); }
-.page-heading h1, .gate-card h1 { font-size: 1.375rem; line-height: 1.3636; font-weight: 700; }
+.page-heading h1, .gate-card h1 { font-size: 1.375rem; line-height: 1.3636; font-weight: 600; }
 .page-heading p, .gate-card p { margin-block: var(--mya-space-1) var(--mya-space-3); color: var(--mya-color-text-muted); }
 
 .card {
@@ -229,7 +229,7 @@
   height: 0.875rem;
   border: var(--mya-border-width) solid currentColor;
   border-top-width: 3px;
-  border-radius: 2px;
+  border-radius: var(--mya-radius-mark);
   color: var(--mya-color-text-muted);
 }
 
@@ -389,7 +389,7 @@ body:has(> .session-lock) > :not(.session-lock) { display: none !important; }
 .route-error { max-inline-size: 30rem; }
 .route-error h1 { margin-top: 0; }
 
-.dialog-overlay { position: fixed; inset: 0; z-index: 10; background: rgb(15 23 42 / 36%); }
+.dialog-overlay { position: fixed; inset: 0; z-index: 10; background: var(--mya-color-overlay); }
 .dialog-content {
   position: fixed;
   inset-block-start: 50%;

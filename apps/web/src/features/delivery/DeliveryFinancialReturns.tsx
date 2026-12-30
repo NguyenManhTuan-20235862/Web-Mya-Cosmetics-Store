@@ -1,4 +1,4 @@
-import {ExchangeRefundEditor} from '../orders/ExchangeReturnEditor.js';
+import {ExchangeRefundEditor} from '../orders/ExchangeRefund.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
@@ -44,7 +44,7 @@ export function DeliveryFinancialReturns({id,copied,admin=true,canPrint=true}:{i
   {post.error&&<p role="alert">{post.error.message}</p>}{post.data&&<p role="status">Đã ghi phiếu {post.data.code}.</p>}
  </section>;
 }
-function DeliveryRefund({id}:{id:string}) {
+export function DeliveryRefund({id}:{id:string}) {
  const cache=useQueryClient(),[receiptId,setReceiptId]=useState(''),[accountId,setAccountId]=useState(''),[amountVnd,setAmount]=useState(''),[reason,setReason]=useState(''),[confirmed,confirm]=useState(false);
  const options=useQuery({queryKey:['delivery-refund-options',id],retry:false,queryFn:async({signal})=>{
    const r=await api.GET('/api/v1/delivery-sales-returns/{id}/refund-options',{signal,params:{path:{id}}});if(!r.data)throw new Error(r.error?.detail??'Không tải được nguồn hoàn.');return r.data;

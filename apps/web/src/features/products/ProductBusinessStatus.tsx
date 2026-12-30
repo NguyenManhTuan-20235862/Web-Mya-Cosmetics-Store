@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { focusMoreMenu } from '../../app/MoreMenu.js';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
@@ -9,6 +10,7 @@ export function ProductBusinessStatus({ scope, id, label, active, onSaved, focus
   onSaved: (quantity: number, active: boolean) => void; focusResults?: (() => void) | undefined;
 }) {
   const [open,setOpen]=useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   const trigger=useRef<HTMLButtonElement>(null);
   const cache=useQueryClient();
   const title = active ? 'Kinh doanh trở lại' : 'Ngừng kinh doanh';
@@ -50,10 +52,10 @@ export function ProductBusinessStatus({ scope, id, label, active, onSaved, focus
     if(value){save.reset();void query.refetch();}
     setOpen(value);
   }}>
-    <Dialog.Trigger asChild><button className={'button secondary'+(scope==='group'&&!active?' work-danger':'')} type="button">{buttonLabel}</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button ref={opener} className={'button secondary'+(scope==='group'&&!active?' work-danger':'')} type="button">{buttonLabel}</button></Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
-      <Dialog.Content className="dialog-content">
+      <Dialog.Content className="dialog-content" onCloseAutoFocus={event=>focusMoreMenu(opener.current,event)}>
         <Dialog.Title>{buttonLabel}?</Dialog.Title>
         <Dialog.Description>{label}. Chỉ đổi trạng thái kinh doanh; không sửa tồn kho, giá vốn hoặc chứng từ.</Dialog.Description>
         <div className="dialog-form" aria-busy={query.isFetching||save.isPending}>
@@ -71,7 +73,7 @@ export function ProductBusinessStatus({ scope, id, label, active, onSaved, focus
               onClick={async()=>{const result=await query.refetch();if(result.isSuccess)save.reset();}}>Tải lại danh sách</button>
               : <button type="button" className="button" disabled={!query.data?.skus.length||query.isFetching||save.isPending}
                   onClick={()=>save.mutate(query.data!.version)}>{save.isPending?'Đang lưu…':'Xác nhận'}</button>}
-            <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Hủy</button></Dialog.Close>
+            <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Bỏ qua</button></Dialog.Close>
           </div>
         </div>
       </Dialog.Content>

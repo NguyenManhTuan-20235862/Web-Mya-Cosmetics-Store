@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { WorkColumns } from '../../app/WorkColumns.js';
 import { api, type paths } from '@mya/api-client';
 
-export const stocktakeColumnLabels = { code: 'Mã phiếu', createdAt: 'Ngày tạo', status: 'Trạng thái',
+export const stocktakeColumnLabels = { code: 'Mã kiểm kho', createdAt: 'Thời gian', status: 'Trạng thái',
   creator: 'Người tạo', finalizedByName: 'Người chốt/hủy', finalizedAt: 'Thời gian chốt/hủy',
   lineCount: 'Số SKU', countedCount: 'Đã kiểm', differenceCount: 'SKU lệch', totalActual: 'SL thực tế',
-  netDelta: 'Chênh lệch ròng', totalIncrease: 'SL lệch tăng', totalDecrease: 'SL lệch giảm', valueVnd: 'Giá trị lệch',
+  netDelta: 'Tổng chênh lệch', totalIncrease: 'SL lệch tăng', totalDecrease: 'SL lệch giảm', valueVnd: 'Giá trị lệch',
   increaseValueVnd: 'Giá trị lệch tăng', decreaseValueVnd: 'Giá trị lệch giảm', note: 'Ghi chú' } as const;
 export type StocktakeColumn = keyof typeof stocktakeColumnLabels;
 export const stocktakeValueColumns = new Set<StocktakeColumn>(['valueVnd', 'increaseValueVnd', 'decreaseValueVnd']);
@@ -57,7 +58,7 @@ export function StocktakeExport(props: { filters: Filters; selected: string[] } 
     <button type="button" className={'button secondary' + (detail ? '' : ' work-export')} aria-expanded={open} onClick={() => {
       if (!open) { save.reset(); if (!detail) setScope(props.selected.length ? 'selected' : 'filtered'); }
       setOpen(!open);
-    }}><ListToolbarIcon name="export" /> <span>{detail ? 'Xuất chi tiết' : 'Xuất file'}</span></button>
+    }}><ListToolbarIcon name="export" /> <span>Xuất file</span></button>
     {open && <div className="stocktake-popover">
       {!detail && <label className="field">Phạm vi xuất<select value={scope} onChange={e => setScope(e.target.value === 'selected' ? 'selected' : 'filtered')}>
         <option value="filtered">Tất cả kết quả theo bộ lọc</option>
@@ -76,8 +77,6 @@ export function StocktakeExport(props: { filters: Filters; selected: string[] } 
 export function StocktakeColumnControl({ accountId, onColumns, canViewValue }: {
   accountId: string; onColumns: (columns: StocktakeColumn[]) => void; canViewValue: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const [chosen, setChosen] = useState<StocktakeColumn[]>(defaultStocktakeColumns);
   const cache = useQueryClient();
   const key = ['stocktake-columns', accountId, canViewValue];
   const eligible = (column: StocktakeColumn) => canViewValue || !stocktakeValueColumns.has(column);
@@ -89,36 +88,14 @@ export function StocktakeColumnControl({ accountId, onColumns, canViewValue }: {
   useEffect(() => {
     if (query.data) onColumns(query.data.columns);
   }, [query.data, onColumns]);
-  const save = useMutation({ mutationFn: async (columns: StocktakeColumn[]) => {
-    const { data, error } = await api.PUT('/api/v1/stocktake-list-columns', { body: { columns } });
-    if (!data) throw new Error(error?.detail ?? 'Không lưu được cấu hình cột.');
-    return data;
-  }, onSuccess: data => {
-    cache.setQueryData(key, data);
-    setOpen(false);
-  } });
-  return <div className="stocktake-disclosure">
-    <button type="button" className="button secondary list-toolbar-icon-button" aria-label="Thiết lập cột" title="Thiết lập cột" aria-expanded={open} onClick={() => {
-      if (!open) { setChosen(query.data?.columns ?? defaultStocktakeColumns); save.reset(); }
-      setOpen(!open);
-    }}><ListToolbarIcon name="columns" /></button>
-    {open && <div className="stocktake-popover">
-      {query.isPending ? <p role="status">Đang tải…</p> : query.isError ? <>
-        <p role="alert" className="status-error">{query.error.message}</p>
-        <button type="button" className="button secondary" onClick={() => void query.refetch()}>Thử lại</button>
-      </> : <>
-        {(Object.keys(stocktakeColumnLabels) as StocktakeColumn[]).filter(eligible).map(column => <label key={column} className="stocktake-check">
-          <input type="checkbox" checked={chosen.includes(column)} disabled={save.isPending || (chosen.includes(column) && chosen.length === 1)}
-            onChange={e => setChosen(e.target.checked ? [...chosen, column] : chosen.filter(value => value !== column))} />{stocktakeColumnLabels[column]}
-        </label>)}
-        {save.error && <p className="status-error" role="alert">{save.error.message}</p>}
-        <div className="actions">
-          <button type="button" className="button" disabled={save.isPending || !chosen.some(eligible)}
-            onClick={() => save.mutate((Object.keys(stocktakeColumnLabels) as StocktakeColumn[]).filter(column => eligible(column) && chosen.includes(column)))}>
-            Lưu cột</button>
-          <button type="button" className="text-link" disabled={save.isPending} onClick={() => save.mutate([])}>Mặc định</button>
-        </div>
-      </>}
-    </div>}
-  </div>;
+  if (query.isPending) return null;
+  if (query.isError) return <button type="button" className="button secondary" onClick={() => void query.refetch()}>Tải lại cấu hình cột</button>;
+  return <WorkColumns title="Cấu hình cột phiếu kiểm kho" labels={stocktakeColumnLabels} ordered={false}
+    available={(Object.keys(stocktakeColumnLabels) as StocktakeColumn[]).filter(eligible)}
+    columns={query.data.columns.length ? query.data.columns.filter(eligible) : defaultStocktakeColumns}
+    onSave={async columns => {
+      const { data, error } = await api.PUT('/api/v1/stocktake-list-columns', { body: { columns: columns ?? [] } });
+      if (!data) throw new Error(error?.detail ?? 'Không lưu được cấu hình cột.');
+      cache.setQueryData(key, data);
+    }} />;
 }

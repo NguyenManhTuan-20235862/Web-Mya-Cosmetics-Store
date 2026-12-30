@@ -21,8 +21,6 @@
 .receipt-entry-results li > button:is(:hover, :focus-visible) { background: var(--mya-color-selected); outline-offset: -3px; }
 .receipt-entry-results li > button:disabled { opacity: 0.55; cursor: not-allowed; }
 .receipt-entry td input[id^="stocktake-actual-"] { inline-size: 7rem; }
-.stocktake-import { display: grid; gap: var(--mya-space-2); justify-items: start; padding-block-end: var(--mya-space-4); border-block-end: 1px solid var(--mya-color-border); }
-.stocktake-import h2 { font-weight: 600; }
 .stocktake-recount { justify-self: start; }
 
 .stocktake-disclosure { position: relative; }
@@ -33,7 +31,7 @@
 .stocktake-popover { max-block-size: 60dvh; overflow-y: auto; }
 .work-detail-actions .stocktake-popover { inset-inline: 0 auto; }
 .stocktake-confirm, .stocktake-print-dialog, .stocktake-import-dialog { display: grid; gap: var(--mya-space-3); max-height: 88dvh; overflow-y: auto; }
-.stocktake-print-dialog, .stocktake-import-dialog { width: min(55rem, calc(100vw - 2rem)); }
+.dialog-content:is(.stocktake-print-dialog, .stocktake-import-dialog) { grid-template-columns: minmax(0, 1fr); width: min(55rem, calc(100vw - 2rem)); }
 .stocktake-issues { margin: 0; padding-inline-start: var(--mya-space-5); }
 .stocktake-costs { border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
 @media (width < 48rem) {
@@ -54,4 +52,58 @@
   .stocktake-print-sheet .table-scroll { overflow: visible !important; }
   .stocktake-print-sheet .data-table th, .stocktake-print-sheet .data-table td { white-space: normal; }
   .stocktake-print-sheet tr { break-inside: avoid; }
+}
+
+/* Danh sách phiếu */
+.stocktake-directory .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) { cursor: pointer; }
+@media (width >= 48rem) { .stocktake-starred-filter { display: none; } }
+
+/* Lập phiếu: ô tìm */
+.stocktake-results-filter { display: flex; justify-content: space-between; gap: var(--mya-space-2); padding: var(--mya-space-2) var(--mya-space-3); border-block-end: 1px solid var(--mya-color-border); }
+
+/* Lập phiếu: bảng và cột thông tin */
+.stocktake-tabs { flex: none; display: flex; gap: var(--mya-space-5); padding-inline: var(--mya-space-4); overflow-x: auto; border-block-end: 1px solid var(--mya-color-border); }
+.stocktake-tabs button { flex: none; min-block-size: 2.75rem; padding: 0; border: 0; border-block-end: 2px solid transparent; background: none; color: var(--mya-color-text); font: inherit; font-weight: 500; cursor: pointer; }
+.stocktake-tabs button[aria-pressed="true"] { border-block-end-color: var(--mya-color-primary); color: var(--mya-color-primary); }
+.stocktake-tabs button:focus-visible { outline-offset: -3px; }
+.stocktake-entry .stocktake-lines .stocktake-sku { font-weight: 500; }
+.stocktake-entry .stocktake-lines .text-link { text-decoration: none; }
+.stocktake-entry .stocktake-lines .text-link:hover { text-decoration: underline; }
+.stocktake-recent { border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); overflow: hidden; }
+.stocktake-recent > h2 { padding: var(--mya-space-3); background: var(--mya-color-selected); font-weight: 600; }
+.stocktake-recent > ul { display: grid; gap: var(--mya-space-3); max-block-size: 16rem; overflow-y: auto; padding: var(--mya-space-3); }
+.stocktake-recent li { display: flex; gap: var(--mya-space-2); overflow-wrap: anywhere; }
+.stocktake-recent li > svg { flex: none; inline-size: 1rem; block-size: 1rem; margin-block-start: 0.125rem; color: var(--mya-color-text-muted); }
+.stocktake-recent > p { padding: var(--mya-space-3); }
+.stocktake-submit .button { display: grid; justify-items: center; align-content: center; gap: var(--mya-space-1); min-block-size: 4rem; }
+.button.stocktake-complete { border-color: var(--mya-color-posted-text); background: var(--mya-color-posted-text); }
+.button.stocktake-complete:hover:not(:disabled) { filter: brightness(0.9); }
+.more-menu-panel .button.file-button { display: flex; align-items: center; }
+
+.stocktake-options { inline-size: 20rem; max-inline-size: 100%; padding: var(--mya-space-3) var(--mya-space-4) var(--mya-space-4); }
+.stocktake-options > h2 { font-size: 1rem; font-weight: 600; }
+.stocktake-options > .stocktake-tabs { margin-block-end: var(--mya-space-2); padding-inline: 0; }
+.stocktake-options > :is(label, [role="group"]) { display: flex; align-items: center; justify-content: space-between; gap: var(--mya-space-3); min-block-size: 2.75rem; }
+.stocktake-options input[role="switch"] { appearance: none; position: relative; flex: none; inline-size: 2.5rem; block-size: 1.375rem; margin: 0; border-radius: var(--mya-radius-pill); background: var(--mya-color-text-muted); cursor: pointer; transition: background-color 120ms; }
+.stocktake-options input[role="switch"]::before { content: ""; position: absolute; inset: 0.1875rem auto auto 0.1875rem; inline-size: 1rem; block-size: 1rem; border-radius: 50%; background: var(--mya-color-surface); transition: transform 120ms; }
+.stocktake-options input[role="switch"]:checked { background: var(--mya-color-primary); }
+.stocktake-options input[role="switch"]:checked::before { transform: translateX(1.125rem); }
+.stocktake-order { display: flex; border-radius: var(--mya-radius-control); background: var(--mya-color-table-header); }
+.stocktake-order button { display: grid; place-items: center; inline-size: 2.5rem; block-size: 2rem; border: 0; border-radius: var(--mya-radius-control); background: none; color: inherit; cursor: pointer; }
+.stocktake-order button[aria-pressed="true"] { background: var(--mya-color-primary); color: var(--mya-color-on-primary); }
+.stocktake-order svg { inline-size: 1.125rem; block-size: 1.125rem; }
+
+.dialog-content.stocktake-category-dialog { width: min(calc(100% - 2 * var(--mya-space-4)), 35rem); }
+.stocktake-dialog-close { position: absolute; inset: var(--mya-space-4) var(--mya-space-4) auto auto; display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; border: 0; border-radius: var(--mya-radius-control); background: none; cursor: pointer; }
+.stocktake-dialog-close:hover { background: var(--mya-color-selected); }
+.stocktake-category-search { position: relative; display: block; }
+.stocktake-category-search > svg { position: absolute; inset: 0 auto 0 var(--mya-space-3); margin-block: auto; inline-size: 1.125rem; color: var(--mya-color-text-muted); pointer-events: none; }
+.stocktake-category-search > input { inline-size: 100%; min-block-size: var(--mya-size-control); padding-inline: 2.5rem var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); font: inherit; }
+.stocktake-category-list { block-size: min(28rem, 55dvh); margin-block: var(--mya-space-3); overflow-y: auto; }
+.stocktake-category-list label { display: flex; align-items: center; gap: var(--mya-space-2); min-block-size: 2.25rem; cursor: pointer; }
+.stocktake-category-list input { flex: none; inline-size: 1rem; block-size: 1rem; margin: 0; accent-color: var(--mya-color-primary); }
+
+@media (width < 48rem) {
+  .stocktake-entry .receipt-entry-lines .stocktake-photo { grid-column: 1 / -1; }
+  .stocktake-entry .stocktake-submit .button { display: flex; min-block-size: var(--mya-size-action-prominent); }
 }

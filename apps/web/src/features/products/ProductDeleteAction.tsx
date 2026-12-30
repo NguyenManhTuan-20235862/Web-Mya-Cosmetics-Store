@@ -1,4 +1,5 @@
 import { useId,useState } from 'react';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation,useQuery,useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
@@ -55,7 +56,7 @@ export function ProductDeleteAction({id,onDeleted,focusResults}:{
     <Dialog.Root open={open} onOpenChange={show}>
       <Dialog.Trigger asChild>
         <button type="button" className="button secondary" disabled={!query.data?.version||query.isFetching||query.isError}
-          aria-describedby={blocked?descriptionId:undefined}>Xóa SKU</button>
+          aria-label="Xóa SKU" aria-describedby={blocked?descriptionId:undefined}><ListToolbarIcon name="trash" /> Xóa</button>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
@@ -82,7 +83,7 @@ export function ProductDeleteAction({id,onDeleted,focusResults}:{
               }}>Kiểm tra lại</button>
                 :<button type="submit" className="button" disabled={!query.data?.version||typed.trim()!==query.data.sku||
                   query.isFetching||query.isError||mutation.isPending}>{mutation.isPending?'Đang xóa…':'Xóa vĩnh viễn'}</button>}
-              <Dialog.Close asChild><button className="button secondary" type="button" disabled={mutation.isPending}>Hủy</button></Dialog.Close>
+              <Dialog.Close asChild><button className="button secondary" type="button" disabled={mutation.isPending}>Bỏ qua</button></Dialog.Close>
             </div>
           </form>
         </Dialog.Content>

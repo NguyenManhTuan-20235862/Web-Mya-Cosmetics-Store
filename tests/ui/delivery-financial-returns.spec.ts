@@ -16,14 +16,17 @@ test('delivered shipment returns verified net goods then explicitly confirms a s
  await page.route('**/api/v1/delivery-sales-returns/'+ret+'/refund-options',r=>r.fulfill({json:{refundDueVnd:'30000',paidRefundVnd:paid?'20000':'0',remainingVnd:paid?'10000':'30000',funds:[{id:account,name:'Quỹ thử',kind:'BANK'}],receipts:paid?[]:[{receiptId:receipt,receiptCode:'PT000100',kind:'COD',method:'BANK',maxVnd:'20000'},{receiptId:line,receiptCode:'VD000100',kind:'CARRIER_SHORTFALL',maxVnd:'10000'}]}}));
  await page.route('**/api/v1/delivery-sales-returns/'+ret+'/refunds',r=>{expect(r.request().postDataJSON()).toMatchObject({receiptId:receipt,accountId:account,amountVnd:'20000',confirmedDisbursed:true});paid=true;return r.fulfill({json:{voucherId:ret,code:'PC000100',amountVnd:'20000'}});});
  await page.goto('/orders/shipments');await page.getByRole('button',{name:'VD000100',exact:true}).click();
+ await page.getByRole('button',{name:'Trả hàng',exact:true}).click();
  const section=page.getByRole('region',{name:'Trả hàng của đơn giao'});
  await expect(section.getByText('Đối soát hết COD của đơn này trước khi nhận trả hàng.')).toBeVisible();
  await expect(section.getByRole('button',{name:'Ghi nhận hàng trả'})).toHaveCount(0);
  await page.route('**/api/v1/shipments/'+id+'/carrier-shortfall',r=>{expect(r.request().postDataJSON()).toMatchObject({amountVnd:'10000',expectedVersion:5,confirmed:true,reason:'Hãng xác nhận thiếu'});settled=true;return r.fulfill({json:{id:ret,amountVnd:'10000'}});});
+ await page.getByRole('button',{name:'Đối soát COD',exact:true}).click();
  await page.getByLabel('Lý do hãng nộp thiếu').fill('Hãng xác nhận thiếu');
  await page.getByLabel('Xác nhận khách đã thanh toán phần COD này cho hãng').check();
  await page.getByRole('button',{name:'Ghi nợ hãng'}).click();
  await expect(page.getByText(/Nợ hãng đã ghi/)).toBeVisible();
+ await page.getByRole('button',{name:'Trả hàng',exact:true}).click();
  await section.getByLabel(/SKU1/).fill('1');await section.getByLabel('Lý do nhận trả').fill('Hàng nguyên vẹn');await section.getByLabel('Đã nhận và xác nhận hàng còn bán được').check();
  await section.getByRole('button',{name:'Ghi nhận hàng trả'}).click();await expect(section.getByText('Đã ghi phiếu TH000100.')).toBeVisible();
  await section.getByText(/TH000100 ·/).click();

@@ -13,7 +13,7 @@
 /* Màn cao đúng bằng cửa sổ phải nhường chỗ cho dòng báo, không để đáy bị cắt. */
 .content:has(> .trial-banner + :is(.pos, .work-page)) { display: flex; flex-direction: column; }
 .trial-banner + :is(.pos, .work-page) { flex: 1 1 auto; block-size: auto; min-block-size: 0; }
-.mark { display: grid; width: 2.25rem; aspect-ratio: 1; place-items: center; border-radius: var(--mya-radius-control); background: var(--mya-color-primary); color: var(--mya-color-on-primary); font-weight: 700; }
+.mark { display: grid; width: 2.25rem; aspect-ratio: 1; place-items: center; border-radius: var(--mya-radius-control); background: var(--mya-color-primary); color: var(--mya-color-on-primary); font-weight: 600; }
 .app-header { position: relative; z-index: 9; margin: 0; border-bottom: var(--mya-border-width) solid var(--mya-color-border); background: var(--mya-color-nav); }
 .app-header-inner,
 .content {
@@ -32,7 +32,7 @@
   margin-inline-end: var(--mya-space-1);
   white-space: nowrap;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--mya-color-text);
   text-decoration: none;
 }
@@ -66,7 +66,7 @@
   background: var(--mya-color-table-header);
   color: var(--mya-color-text);
 }
-.app-header :is(.app-navigation a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings[aria-current="page"]) {
+.app-header :is(.app-navigation a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings:is([aria-current="page"], [data-active])) {
   color: var(--mya-color-primary);
   font-weight: 600;
 }
@@ -84,6 +84,14 @@
   box-shadow: var(--mya-shadow-overlay);
 }
 .app-navigation-submenu { inset-inline-start: 0; }
+/* Lấp khe giữa nút và menu để đưa chuột xuống không bị đóng. */
+.app-navigation-submenu::before { content: ""; position: absolute; inset-inline: 0; inset-block-end: 100%; block-size: var(--mya-space-2); }
+.app-navigation-submenu[data-columns]:not([hidden]) { display: flex; padding: var(--mya-space-3); }
+.app-navigation-submenu[data-columns] > div { min-inline-size: 11rem; }
+.app-navigation-submenu[data-columns] > div + div { margin-inline-start: var(--mya-space-3); padding-inline-start: var(--mya-space-3); border-inline-start: 1px solid var(--mya-color-border); }
+/* Nhiều trang mà không chia nhóm: xếp hai cột, đọc từ trên xuống. */
+.app-navigation-submenu[data-wide] > div { display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, auto); grid-auto-columns: 10.5rem; }
+.app-navigation-section { display: block; padding: var(--mya-space-1) var(--mya-space-3) var(--mya-space-2); color: var(--mya-color-text-muted); font-size: 0.8125rem; font-weight: 600; }
 .app-navigation-submenu a { padding-inline: var(--mya-space-3); }
 .app-header .app-navigation-submenu a[aria-current="page"] { background: var(--mya-color-selected); }
 .app-header-sale.button { flex: none; gap: var(--mya-space-2); font-size: .875rem; }
@@ -94,6 +102,13 @@
 .app-header-account-panel :is(a, button) { inline-size: 100%; padding-inline: var(--mya-space-3); }
 .app-header-account-panel small { display: block; padding: var(--mya-space-1) var(--mya-space-3); color: var(--mya-color-text-muted); font-size: 0.75rem; }
 .app-header-account-panel [role="alert"] { margin: 0; padding: var(--mya-space-1) var(--mya-space-3); font-size: 0.75rem; }
+.app-settings-panel { inline-size: 24rem; max-block-size: calc(100dvh - var(--mya-size-header) - var(--mya-space-4)); overflow-y: auto; }
+.app-header .app-settings-panel nav > a { align-items: center; gap: var(--mya-space-3); padding: var(--mya-space-2) var(--mya-space-3); white-space: normal; }
+.app-settings-panel nav > a > svg { flex: none; inline-size: 1.375rem; block-size: 1.375rem; color: var(--mya-color-text); }
+.app-settings-panel strong { display: block; color: var(--mya-color-text); font-weight: 600; }
+.app-settings-panel nav small { padding: 0; font-size: 0.8125rem; font-weight: 400; }
+.app-header .app-settings-panel > .app-settings-all { position: sticky; inset-block-end: 0; justify-content: center; inline-size: auto; margin: var(--mya-space-2); border: 1px solid var(--mya-color-primary); background: var(--mya-color-surface); color: var(--mya-color-primary); font-weight: 600; }
+.app-header .app-settings-panel > .app-settings-all:hover { background: var(--mya-color-selected); color: var(--mya-color-primary); }
 .app-header button.app-menu-toggle { display: none; gap: var(--mya-space-2); font-size: 0.875rem; }
 .app-menu-icon {
   display: inline-block;
@@ -104,6 +119,7 @@
 }
 
 @media (width >= 64rem) {
+  .app-navigation-group > button > svg { display: none; }
   .app-header-settings > span {
     position: absolute;
     inline-size: 1px;
@@ -112,8 +128,8 @@
     clip-path: inset(50%);
   }
   /* The bar sits on the bottom edge of the header, below the current item. */
-  .app-header :is(.app-navigation > a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings[aria-current="page"]) { position: relative; }
-  .app-header :is(.app-navigation > a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings[aria-current="page"])::after {
+  .app-header :is(.app-navigation > a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings:is([aria-current="page"], [data-active])) { position: relative; }
+  .app-header :is(.app-navigation > a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings:is([aria-current="page"], [data-active]))::after {
     content: "";
     position: absolute;
     inset-inline: var(--mya-space-2);
@@ -156,6 +172,12 @@
   }
   .app-navigation-group > button { justify-content: space-between; }
   .app-header .app-navigation a[aria-current="page"] { background: var(--mya-color-selected); }
+  .app-navigation-submenu::before { display: none; }
+  .app-navigation-submenu[data-columns]:not([hidden]) { display: grid; padding: var(--mya-space-1); }
+  .app-navigation-submenu[data-wide] > div { grid-auto-flow: row; grid-template-rows: none; grid-auto-columns: auto; }
+  .app-navigation-submenu[data-columns] > div + div { margin: 0; padding: 0; border: 0; }
+  .app-settings-panel { inline-size: auto; max-block-size: none; }
+  .app-header .app-settings-panel > .app-settings-all { position: static; }
   .app-navigation-submenu, .app-header-account-panel { position: static; margin-inline-start: var(--mya-space-3); border: 0; box-shadow: none; }
 }
 @media (width < 48rem) {

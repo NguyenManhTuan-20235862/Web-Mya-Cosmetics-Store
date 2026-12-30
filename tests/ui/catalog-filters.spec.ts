@@ -21,8 +21,9 @@ test('selects matching categories, inherits children, combines filters and resto
     } });
   });
   await page.goto('/products?page=2');
-  const group = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Nhóm hàng' }) });
-  await group.locator('summary').press('Enter');
+  const group = page.getByRole('dialog', { name: 'Nhóm hàng', exact: true });
+  const groupBox = page.getByRole('button', { name: /^Nhóm hàng/ });
+  await groupBox.press('Enter');
   expect(requests.at(-1)?.get('includeFilters')).toBe('true');
   await group.getByLabel('Trang điểm (3)').check();
   await expect(group.getByLabel('Son (2)')).toBeChecked();
@@ -36,16 +37,16 @@ test('selects matching categories, inherits children, combines filters and resto
   await group.getByRole('button', { name: 'Áp dụng' }).click();
   await expect.poll(() => requests.at(-1)?.getAll('categoryId')).toEqual([child]);
   expect(requests.at(-1)?.get('page')).toBe('1');
-  const brand = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Thương hiệu' }) });
-  await brand.locator('summary').click();
+  const brand = page.getByRole('dialog', { name: 'Thương hiệu', exact: true });
+  await page.getByRole('button', { name: /^Thương hiệu/ }).click();
   await brand.getByLabel('Mya').check();
   await brand.getByRole('button', { name: 'Áp dụng' }).click();
   await expect.poll(() => requests.at(-1)?.getAll('brandId')).toEqual([other]);
   expect(requests.at(-1)?.getAll('categoryId')).toEqual([child]);
   await page.reload();
-  await expect(group.locator('summary')).toHaveText('Nhóm hàng (1)');
+  await expect(groupBox).toHaveAccessibleName('Nhóm hàng Son');
   await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
-  await expect(group.locator('summary')).toHaveText('Nhóm hàng');
+  await expect(groupBox).toHaveAccessibleName('Nhóm hàng Chọn nhóm hàng');
   expect(new URL(page.url()).search).toBe('');
 });
 
@@ -65,8 +66,9 @@ test('thu gọn nhóm cha giấu nhóm con nhưng giữ lựa chọn; tìm kiế
     ] } });
   });
   await page.goto('/products');
-  const group = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Nhóm hàng' }) });
-  await group.locator('summary').click();
+  const group = page.getByRole('dialog', { name: 'Nhóm hàng', exact: true });
+  const groupBox = page.getByRole('button', { name: /^Nhóm hàng/ });
+  await groupBox.click();
   await expect(group.getByRole('button', { name: /^Thu gọn/ })).toHaveCount(2);
   await group.getByLabel('Son (2)').check();
   const parent = group.getByRole('button', { name: 'Thu gọn Trang điểm' });
@@ -84,9 +86,9 @@ test('thu gọn nhóm cha giấu nhóm con nhưng giữ lựa chọn; tìm kiế
   await expect(group.getByLabel('Son (2)')).toHaveCount(0);
   await group.getByRole('button', { name: 'Áp dụng' }).click();
   await expect.poll(() => requests.at(-1)?.getAll('categoryId')).toEqual([id(3)]);
-  await group.locator('summary').click();
+  await groupBox.click();
   await expect(group.getByLabel('Son (2)')).toBeChecked();
-  const brand = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Thương hiệu' }) });
-  await brand.locator('summary').click();
+  const brand = page.getByRole('dialog', { name: 'Thương hiệu', exact: true });
+  await page.getByRole('button', { name: /^Thương hiệu/ }).click();
   await expect(brand.getByRole('button', { name: /Thu gọn|Mở rộng/ })).toHaveCount(0);
 });

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MoneyInput } from '../../app/MoneyInput.js';
@@ -196,8 +197,9 @@ export function ProductEditDialog({ product, save, notes, onRemoved, showInfo = 
   const formError = validationError || update.error?.message;
   return (
     <Dialog.Root open={open} onOpenChange={changeOpen}>
-      <Dialog.Trigger asChild><button ref={trigger} type="button" className="button">
-        {notes ? 'Sửa mô tả, ghi chú' : 'Sửa'}
+      <Dialog.Trigger asChild><button ref={trigger} type="button" className={notes ? 'button secondary' : 'button'}
+        aria-label={notes ? 'Chỉnh sửa mô tả, ghi chú' : undefined}>
+        <ListToolbarIcon name="pencil" /> Chỉnh sửa
       </button></Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
@@ -253,7 +255,7 @@ export function ProductEditDialog({ product, save, notes, onRemoved, showInfo = 
               {showInfo && <ExistingProductPhotos productId={product.id} onChange={setImageIds} onBusy={setPhotoBusy} />}
               <div className="dialog-foot">
                 {formError && <p className="status-error" role="alert">{formError}</p>}
-                <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+                <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
                 <button type="submit" className="button" disabled={!dirty || photoBusy || Boolean(unitDraft.error)}>{update.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
               </div>
             </fieldset>

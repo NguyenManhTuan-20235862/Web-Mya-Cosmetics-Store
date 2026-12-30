@@ -16,18 +16,27 @@ async function listImages(id: string, signal: AbortSignal) {
   return data.map(row => ({ id: row.id, url: productPhotoUrl(row.id) }));
 }
 
+export function ProductPhotoIcon() {
+  return <svg className="product-photo-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="9.5" cy="8.5" r="2.25" opacity=".55" /><path d="m4 18 5-6 2.5 2.75L15 10l5 8z" />
+  </svg>;
+}
+
+/** Ảnh đầu tiên của SKU, dùng ở bảng và kết quả tìm. */
+export function ProductThumb({ productId }: { productId: string }) {
+  const { data } = useQuery({ queryKey: imageKey(productId), queryFn: ({ signal }) => listImages(productId, signal), retry: false, staleTime: 60_000 });
+  return <span className="product-thumb">{data?.[0] ? <img src={data[0].url} alt="" loading="lazy" /> : <ProductPhotoIcon />}</span>;
+}
+
 export function ProductPhotoGallery({ productId, name }: { productId: string; name: string }) {
   const { data, isError, refetch } = useQuery({ queryKey: imageKey(productId),
     queryFn: ({ signal }) => listImages(productId, signal), retry: false });
   if (isError) return <button type="button" className="button secondary" onClick={() => void refetch()}>Tải lại ảnh</button>;
-  if (!data?.length) return null;
-  return <section className="product-photo-section" aria-label="Ảnh hàng hóa">
-    <h3>Ảnh hàng hóa</h3>
-    <ul className="product-photo-list">{data.map((photo, index) => <li key={photo.id}>
-      <a href={photo.url} target="_blank" rel="noreferrer"><img src={photo.url}
-        alt={'Ảnh ' + (index + 1) + ' của ' + name} loading="lazy" /></a>
-    </li>)}</ul>
-  </section>;
+  if (!data?.length) return <span className="product-photo-empty"><ProductPhotoIcon /><span className="sr-only">{data ? 'Chưa có ảnh' : 'Đang tải ảnh'}</span></span>;
+  return <ul className="product-photo-gallery" aria-label="Ảnh hàng hóa">{data.map((photo, index) => <li key={photo.id}>
+    <a href={photo.url} target="_blank" rel="noreferrer"><img src={photo.url}
+      alt={'Ảnh ' + (index + 1) + ' của ' + name} loading="lazy" /></a>
+  </li>)}</ul>;
 }
 
 export function ExistingProductPhotos({ productId, ...commands }: Commands & { productId: string }) {

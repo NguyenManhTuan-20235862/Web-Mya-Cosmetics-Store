@@ -93,7 +93,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
     setOpen(next);
     if (next) { setVisible(false); setNewProfile(false); setError(''); setNotice(''); }
   }}>
-    <Dialog.Trigger asChild><button type="button" className={creating ? 'button' : 'button secondary' + (mode === 'status' && account.active ? ' work-danger' : '')}>
+    <Dialog.Trigger asChild><button type="button" className={creating ? 'button secondary work-create' : 'button secondary' + (mode === 'status' && account.active ? ' work-danger' : '')}>
       {creating && <ListToolbarIcon name="plus" />}{title}
     </button></Dialog.Trigger>
     {notice && <span role="status">{notice}</span>}

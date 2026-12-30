@@ -9,3 +9,9 @@
   .cash-fund-edit { min-block-size: var(--mya-size-action-prominent); }
 }
 .cash-settings-note { overflow-wrap: anywhere; white-space: normal; }
+.cash-accounts-body { display: grid; gap: var(--mya-space-3); padding-block-start: var(--mya-space-2); }
+.cash-accounts-count { display: inline-block; min-inline-size: 1.25rem; padding-inline: var(--mya-space-1); border-radius: var(--mya-radius-pill); background: var(--mya-color-table-header); font-size: 0.75rem; text-align: center; font-variant-numeric: tabular-nums; }
+.work-tabs button[aria-pressed="true"] > .cash-accounts-count { background: var(--mya-color-selected); }
+.cash-accounts-tools { display: flex; justify-content: flex-end; }
+.cash-accounts-tools > .button { gap: var(--mya-space-1); }
+.cash-accounts-empty { margin: 0; padding: var(--mya-space-5); color: var(--mya-color-text-muted); text-align: center; }

@@ -1,6 +1,8 @@
 import { stocktakeHref } from './stocktake-navigation.js';
-import { periodRange, reportPeriods, type ReportPeriod } from '../reports/report-periods.js';
-import { CheckList } from '../../app/CheckList.js';
+import { periodGroups, periodRange, reportPeriods, type ReportPeriod } from '../reports/report-periods.js';
+import { FilterDate } from '../../app/FilterDate.js';
+import { rowClick } from '../../app/row-click.js';
+import { FilterGroup } from '../products/CatalogFilters.js';
 import { formatVnd } from '../../shared/vnd-format.js';
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -12,9 +14,13 @@ import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { WorkFilterButton, WorkRetry, WorkSearch } from '../../app/WorkSearch.js';
 import type { paths } from '@mya/api-client';
 import { StocktakeColumnControl, StocktakeExport, defaultStocktakeColumns, stocktakeColumnLabels, stocktakeValueColumns, type StocktakeColumn } from './StocktakeFiles.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
-export const stocktakeStatus = { DRAFT: 'Phiếu tạm', BALANCED: 'Đã cân bằng', CANCELLED: 'Đã hủy' } as const;
-export const stocktakeDate = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+export const stocktakeStatus = { DRAFT: 'Phiếu tạm', BALANCED: 'Đã cân bằng kho', CANCELLED: 'Đã hủy' } as const;
+const dateTime = dateTimeVn;
+export const stocktakeDate = {
+  format: (value: Date) => dateTime.format(value),
+};
 export const stocktakeNumber = new Intl.NumberFormat('vi-VN');
 export function formatStocktakeVnd(value: string) {
   const match = /^(-?)([0-9]+)(?:[.]([0-9]+))?$/.exec(value);
@@ -170,45 +176,49 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
     if(!query.isSuccess||page<=pages)return;
     setParams(previous=>{const next=new URLSearchParams(previous);next.set('page',String(pages));next.delete('draft');return next;},{replace:true});
   },[query.isSuccess,page,pages,setParams]);
-  const period=Object.hasOwn(reportPeriods,read('period'))?read('period') as ReportPeriod:'custom';
-  return <div className="work-page stocktake-directory">
+  const hasRange = !!(filters.from || filters.to);
+  const period = !hasRange ? '' : Object.hasOwn(reportPeriods, read('period')) ? read('period') as ReportPeriod : 'custom';
+  return <div className="work-page filter-page stocktake-directory">
     <header className="work-bar">
-      <h1>Kiểm kho</h1>
+      <h1>Phiếu kiểm kho</h1>
       <WorkFilterButton open={filtersOpen} count={panelFilters} controls={uid + '-filters'} onToggle={() => setFiltersOpen(open => !open)} />
       <WorkSearch label="Mã phiếu" placeholder="Theo mã phiếu kiểm" value={quickText} onChange={value => setQuick({ from: q, value })}
         fields={[{ name: 'product', label: 'Mã hoặc tên hàng', value: product }]}
         onSearch={values => update(Object.fromEntries(Object.entries(values).map(([name, text]) => [name, text.trim()])))} />
       <div className="work-bar-actions">
+        {canCreate && <Link className="button secondary work-create" to={stocktakeHref(params,{new:'1'})}><ListToolbarIcon name="plus" /> Kiểm kho</Link>}
         {canExport && <StocktakeExport filters={filters} selected={selected} />}
         <StocktakeColumnControl accountId={accountId} onColumns={setColumns} canViewValue={canExport} />
         {canManageGoods && <GoodsSettingsLink />}
-        {canCreate && <Link className="button" to={stocktakeHref(params,{new:'1'})}><ListToolbarIcon name="plus" /> Lập phiếu kiểm kho</Link>}
       </div>
     </header>
     {target && !visible.has(target) && (!query.isPending || query.isError) && <div className="work-external">{detail(target)}</div>}
     <div className="work-body">
       <aside className="work-filter" id={uid + '-filters'} hidden={!filtersOpen} aria-label="Bộ lọc kiểm kho">
-        <CheckList label="Trạng thái" options={Object.entries(stocktakeStatus).map(([id, label]) => ({ id, label }))} value={status} onChange={value => update({ status: value })} />
-        <div className="work-filter-group">
-          <label className="field">Kỳ nhanh<select aria-label="Kỳ nhanh" value={period} onChange={event=>{
-            const value=event.target.value as ReportPeriod;
-            update(value==='custom'?{period:value}:{period:value,...periodRange(value)});
-          }}>{Object.entries(reportPeriods).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
-          <label className="field">Ngày tạo từ<input type="date" value={read('from')} max={read('to') || undefined} onChange={e => update({ from: e.target.value, period:'custom' })} /></label>
-          <label className="field">Ngày tạo đến<input type="date" value={read('to')} min={read('from') || undefined} onChange={e => update({ to: e.target.value, period:'custom' })} /></label>
-        </div>
-        <CheckList label="Người tạo" options={(query.data?.people.creators ?? []).map(person => ({ id: person.id, label: person.name + (person.active === false ? ' (Ngừng hoạt động)' : '') }))} value={creatorId} onChange={value => update({ creatorId: value })} />
+        <FilterDate label="Ngày tạo" groups={periodGroups} preset={period} from={filters.from ?? ''} to={filters.to ?? ''}
+          isValid={(from, to) => (!!from || !!to) && (!from || !to || from <= to)}
+          onPreset={key => update(key ? { period: key, ...periodRange(key as Exclude<ReportPeriod, 'custom'>) } : { period: '', from: '', to: '' })}
+          onRange={(from, to) => update({ from, to, period: 'custom' })} />
+        <fieldset><legend>Trạng thái</legend>
+          {Object.entries(stocktakeStatus).map(([id, label]) => <label key={id} className="work-choice"><input type="checkbox" checked={status.some(value => value === id)}
+            onChange={event => update({ status: event.target.checked ? [...status, id] : status.filter(value => value !== id) })} /> {label}</label>)}
+        </fieldset>
+        <FilterGroup label="Người tạo" selected={creatorId} onApply={ids => update({ creatorId: ids })}
+          choices={(query.data?.people.creators ?? []).map(person => ({ id: person.id, name: person.name + (person.active === false ? ' (Ngừng hoạt động)' : '') }))} />
         <label className="field">Nhóm hàng<select value={read('categoryId')} onChange={e => update({ categoryId: e.target.value })}>
           <option value="">Tất cả nhóm hàng</option>
           {categoryNames(query.data?.categories ?? []).map(category => <option value={category.id} key={category.id}>{category.label}</option>)}
         </select></label>
-        <label className="work-choice"><input type="checkbox" checked={!!filters.starred}
+        <label className="work-choice stocktake-starred-filter"><input type="checkbox" checked={!!filters.starred}
           onChange={e=>update({starred:e.target.checked?'1':''})} /> Chỉ phiếu đánh dấu</label>
         {filtered && <button className="button secondary" type="button" onClick={() => {
           setQuick({ from: '', value: '' });
           update({ q: '', status: '', from: '', to: '', creatorId: '', categoryId: '', product: '',starred:'',period:'' });
         }}>Xóa bộ lọc</button>}
       </aside>
+      <button type="button" className="filter-handle" aria-label={filtersOpen ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'} title={filtersOpen ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
+        aria-expanded={filtersOpen} aria-controls={uid + '-filters'} data-active={!filtersOpen && panelFilters > 0 || undefined}
+        onClick={() => setFiltersOpen(open => !open)}><ListToolbarIcon name={filtersOpen ? 'chevronLeft' : 'chevronRight'} /></button>
       <section className="work-frame" aria-label="Danh sách phiếu kiểm kho">
         {selected.length > 0 && <div className="work-notice" data-tone="selected"><span role="status">Đã chọn {selected.length} phiếu</span>
           <button type="button" className="button secondary" onClick={() => setSelection({scope:selectionScope,ids:[]})}>Bỏ chọn tất cả</button></div>}
@@ -228,7 +238,7 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
               {fixedColumns.map(column => <th scope="col" key={column} className={columnClass(column)}>{stocktakeColumnLabels[column]}</th>)}
             </tr></thead><tbody>
               {rows.map(row => <Fragment key={row.id}>
-                <tr data-open={target === row.id || undefined}>
+                <tr data-open={target === row.id || undefined} onClick={rowClick(() => setParams(new URLSearchParams(link(row.id))))}>
                   {canExport && <td className="work-check"><input type="checkbox" aria-label={'Chọn ' + row.code} checked={selected.includes(row.id)}
                     onChange={e=>select([row.id],e.target.checked)} /></td>}
                   <td className="work-star"><button type="button" disabled={!favorites.data || mark.isPending}

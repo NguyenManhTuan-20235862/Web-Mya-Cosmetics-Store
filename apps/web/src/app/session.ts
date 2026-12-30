@@ -36,6 +36,7 @@ export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'per
     canSellCounter: canViewInvoices && has('invoice.create') && (has('invoice.payment.collect')||has('shipment.create')),
     canPrintInvoices: canViewInvoices && has('invoice.print'),
     canViewDailyReports: reportsEnabled && has('report.daily.view'),
+    canViewAllReports: reportsEnabled && isAdmin,
     canAccessCashbook: isAdmin && salesEnabled,
     has,
     canViewProducts,

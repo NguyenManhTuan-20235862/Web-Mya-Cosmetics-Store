@@ -109,7 +109,7 @@ test('the active Staff workspace drops restricted routes and data on session ref
   await mockFlatProductCatalog(page, () => []);
   await page.goto('/products');
   await expect(page.getByRole('link', { name: 'Hàng hóa', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Thiết lập', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Thiết lập', exact: true })).toHaveCount(0);
   permissions = [];
   const fresh = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/session');
   await page.evaluate(() => window.dispatchEvent(new Event('mya:permission-denied')));
@@ -123,7 +123,7 @@ test('a Staff session without a permissions list keeps access denied', async ({ 
   await page.goto('/products');
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('link', { name: 'Hàng hóa', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Thiết lập', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Thiết lập', exact: true })).toHaveCount(0);
 });
 
 test('Đóng hộp phân quyền khi đang sửa thì hỏi trước, giữ lại đúng các quyền vừa chọn', async ({ page }) => {

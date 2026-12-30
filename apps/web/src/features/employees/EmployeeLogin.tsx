@@ -3,9 +3,11 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {Link} from 'react-router';
 import {useQueryClient} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
+import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {employeeData} from './EmployeeDirectory.js';
 import {usersSettingsPath} from '../users/UserSettings.js';
 import {usernameRule} from '../users/StaffAction.js';
+import {returnFocus} from '../../app/return-focus.js';
 
 type Row=components['schemas']['EmployeeDetail'];
 export function EmployeeLogin({row,accountId}:{row:Row;accountId:string}) {
@@ -41,19 +43,27 @@ export function EmployeeLogin({row,accountId}:{row:Row;accountId:string}) {
       else setIssue(error instanceof Error?error.message:'Không cập nhật được tài khoản.');
     }finally{setPending(false);refresh();}
   }
-  if(account?.role==='ADMIN')return null;
-  return <div className="employee-actions">
-    {row.status==='ACTIVE'&&!account&&<button type="button" className="button secondary" onClick={()=>open('create')}>Cấp tài khoản</button>}
-    {account&&row.status==='ACTIVE'&&(account.active||account.resetPending)&&
-      <button type="button" className="button secondary" onClick={()=>open('reset')}>Đặt lại mật khẩu</button>}
-    {account&&<Link className="button secondary" to={usersSettingsPath+'?account='+account.id}>Quản lý tài khoản và quyền</Link>}
+  const admin=account?.role==='ADMIN';
+  const canCreate=!account&&row.status==='ACTIVE';
+  const canReset=!admin&&!!account&&row.status==='ACTIVE'&&(account.active||account.resetPending);
+  return <div className="supplier-profile">
+    {account?<dl className="supplier-fields customer-fields">
+      <div><dt>Tên đăng nhập</dt><dd data-empty={!account.username||undefined}>{account.username||'Chưa có'}</dd></div>
+      <div><dt>Vai trò</dt><dd>{admin?'Admin':'Staff'}</dd></div>
+      <div><dt>Đăng nhập</dt><dd><span className="work-badge" data-tone={account.active?'success':undefined}>{account.active?'Được phép':'Đang khóa'}</span></dd></div>
+    </dl>:<p className="supplier-empty">{canCreate?'Nhân viên chưa có tài khoản đăng nhập.':'Không có tài khoản. Kích hoạt lại hồ sơ trước khi cấp.'}</p>}
     {account?.resetPending&&<p role="status">Đăng nhập bị chặn, cần hoàn tất đặt lại mật khẩu.</p>}
     {notice&&<p role="status">{notice}</p>}
+    {!admin&&(account||canCreate)&&<div className="supplier-foot">
+      {canCreate&&<button type="button" className="button" onClick={()=>open('create')}><ListToolbarIcon name="plus" /> Cấp tài khoản</button>}
+      {account&&<Link className="button" to={usersSettingsPath+'?account='+account.id}><ListToolbarIcon name="user" /> Quản lý tài khoản và quyền</Link>}
+      {canReset&&<button type="button" className="button secondary" onClick={()=>open('reset')}><ListToolbarIcon name="lock" /> Đặt lại mật khẩu</button>}
+    </div>}
     {mode&&<Dialog.Root open onOpenChange={next=>{if(!next&&!pending)setMode(null);}}>
-      <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content">
+      <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content {...returnFocus} className="dialog-content supplier-editor employee-login">
         <Dialog.Title>{mode==='create'?'Cấp tài khoản Staff':'Đặt lại mật khẩu'}</Dialog.Title>
         <Dialog.Description>{row.displayName} · Nhân viên phải đổi mật khẩu ở lần đăng nhập kế tiếp.</Dialog.Description>
-        <form className="work-form employee-form" onSubmit={save}>
+        <form className="customer-form" onSubmit={save}>
           {mode==='create'&&<label className="field">Tên đăng nhập<input name="username" autoComplete="off" required maxLength={64}
             pattern="[A-Za-z0-9._\-]{3,64}" title={usernameRule} aria-describedby="employee-username-rule" disabled={pending||uncertain} /></label>}
           {mode==='create'&&<p className="work-hint" id="employee-username-rule">{usernameRule}.</p>}

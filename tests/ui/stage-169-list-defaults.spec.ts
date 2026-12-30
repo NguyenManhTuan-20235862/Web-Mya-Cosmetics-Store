@@ -27,9 +27,8 @@ for(const width of [390,768,1440]){
    await expect.poll(()=>[last[key]?.get('from'),last[key]?.get('to')]).toEqual(['2027-01-01','2027-01-31']);
   };
   const clear=async(key:string)=>{
-   const button=page.getByRole('button',{name:'Xóa bộ lọc'});
-   if(!await button.isVisible())await page.getByRole('button',{name:/^Bộ lọc/}).click();
-   await button.click();
+   // Danh sách trống có lối tìm trong tất cả; Xóa bộ lọc trong bảng lọc đưa về kỳ mặc định.
+   await page.getByRole('button',{name:/^Xem tất cả/}).click();
    await expect.poll(()=>[last[key]?.get('from'),last[key]?.get('to')]).toEqual([null,null]);
   };
   await page.goto('/orders/bookings');await month('bookings');
@@ -50,22 +49,29 @@ for(const width of [390,768,1440]){
   const strip=page.getByLabel('Số theo quỹ và kỳ');
   await expect(strip).toContainText('380');
   const baseline=await strip.locator('dd').allTextContents();
-  await filters.getByLabel('Trạng thái').selectOption('CANCELLED');
+  const status=filters.getByRole('group',{name:'Trạng thái',exact:true});
+  await status.getByRole('checkbox',{name:'Đã thanh toán'}).uncheck();await status.getByRole('checkbox',{name:'Đã hủy'}).check();
   await expect.poll(()=>last['cashbook/vouchers'].get('status')).toBe('CANCELLED');
   await expect(strip.locator('dd')).toHaveText(baseline);
-  await filters.getByLabel('Trạng thái').selectOption('');
+  await status.getByRole('checkbox',{name:'Đã thanh toán'}).check();
   await expect.poll(()=>last['cashbook/vouchers'].get('status')).toBe(null);
   await expect(strip.locator('dd')).toHaveText(baseline);
   await page.goto('/cashbook');
   await expect.poll(()=>last['cashbook/vouchers'].get('accountId')).toBe(id(2));
   await page.getByLabel('Tìm mã phiếu').fill('PT000003');
-  await expect(page.getByText('Đang tìm trong: Current warehouse, từ 01/01/2027, đến 31/01/2027, phiếu đã ghi sổ.')).toBeVisible();
+  await expect(page.getByText('Đang tìm trong: Current warehouse, từ 01/01/2027, đến 31/01/2027, phiếu đã thanh toán.')).toBeVisible();
   await page.getByRole('button',{name:'Tìm trong tất cả phiếu'}).click();
   await expect.poll(()=>last['cashbook/vouchers'].toString()).toBe('page=1&pageSize=20&q=PT000003');
   await page.goto('/cashbook');
   await expect.poll(()=>last['cashbook/vouchers'].get('accountId')).toBe(id(2));
-  await clear('cashbook/vouchers');
-  await expect.poll(()=>last['cashbook/vouchers'].has('accountId')).toBe(false);
+  // Xóa bộ lọc đưa về tháng này, quỹ mặc định và phiếu đã thanh toán.
+  if(!await filters.isVisible())await page.getByRole('button',{name:/^Bộ lọc/}).click();
+  await status.getByRole('checkbox',{name:'Đã hủy'}).check();
+  await expect.poll(()=>last['cashbook/vouchers'].get('status')).toBe(null);
+  await filters.getByRole('button',{name:'Xóa bộ lọc'}).click();
+  await expect.poll(()=>last['cashbook/vouchers'].get('status')).toBe('POSTED');
+  await month('cashbook/vouchers');
+  expect(last['cashbook/vouchers'].get('accountId')).toBe(id(2));
   await page.goto('/cashbook?q=PT0001&from=2026-12-01&to=2026-12-31');
   await expect.poll(()=>last['cashbook/vouchers'].get('q')).toBe('PT0001');
   expect(last['cashbook/vouchers'].get('from')).toBe('2026-12-01');

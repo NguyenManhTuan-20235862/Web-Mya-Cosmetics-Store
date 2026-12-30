@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {expect,test} from '@playwright/test';
+import {addItem,lineMenu,linePrice} from '../ui/pos-cart.js';
 
 const session=process.env.MYA_INVOICE_E2E_SESSION;
 test.skip(!session,'Requires isolated invoice POS fixture');
@@ -24,16 +25,15 @@ test('176 POS: split sale, override below cost, quick-create zero stock and rece
   }
   await receive(product.id,5,'65000');
   await page.goto('/orders/pos');
-  await page.getByLabel('Hàng hóa (F3)').fill(sku);
-  await page.getByRole('button',{name:new RegExp('^'+sku)}).click();
+  await addItem(page,sku,new RegExp('^'+sku));
   const lines=page.locator('.pos-line');
   const first=lines.nth(0),second=lines.nth(1);
   await first.getByLabel('Số lượng').fill('3');
-  await first.getByRole('button',{name:'Ghi chú, giảm giá '+sku}).click();
+  await lineMenu(first,sku,'Ghi chú');
   await first.getByLabel('Ghi chú dòng '+sku).fill('Giá gốc');
   await first.getByRole('button',{name:'Thêm dòng riêng '+sku}).click();
   await second.getByLabel('Số lượng').fill('2');
-  await second.getByLabel('Đơn giá bán '+sku).fill('60000');
+  await linePrice(second,sku,panel=>panel.getByLabel('Đơn giá bán '+sku).fill('60000'));
   await second.getByLabel('Ghi chú dòng '+sku).fill('Giá riêng');
   await expect(second.getByText('Giá bán thấp hơn giá vốn.')).toBeVisible();
   await expect(page.locator('.pos-due')).toContainText('324.000');
@@ -41,11 +41,11 @@ test('176 POS: split sale, override below cost, quick-create zero stock and rece
   await expect(first.getByText('Số lượng bán vượt tồn kho.')).toBeVisible();
   await page.getByLabel('Tiền mặt khách đưa').fill('400000');
   await page.getByLabel('Xác nhận khoản tiền đã nhận').check();
-  await expect(page.getByRole('button',{name:'Ghi nhận hóa đơn'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Thanh toán',exact:true})).toBeDisabled();
   await second.getByLabel('Số lượng').fill('2');
   await page.getByLabel('Tiền mặt khách đưa').fill('324000');
   await page.getByLabel('Xác nhận khoản tiền đã nhận').check();
-  const [sale]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/v1/pos/checkout')&&r.request().method()==='POST'),page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click()]);
+  const [sale]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/v1/pos/checkout')&&r.request().method()==='POST'),page.getByRole('button',{name:'Thanh toán',exact:true}).click()]);
   expect(sale.status(),await sale.text()).toBe(200);
   const invoice=await sale.json();
   expect(invoice.amount).toBe('324000');
@@ -55,8 +55,7 @@ test('176 POS: split sale, override below cost, quick-create zero stock and rece
   expect(detail.lines.map((line:{quantity:number;unitPriceVnd:string})=>[line.quantity,line.unitPriceVnd]).sort()).toEqual([[2,'60000'],[3,'68000']]);
   // New sale: keep existing row while making a stock-zero product from the actual catalog form.
   await receive(product.id,1,'65000');
-  await page.getByLabel('Hàng hóa (F3)').fill(sku);
-  await page.getByRole('button',{name:new RegExp('^'+sku)}).click();
+  await addItem(page,sku,new RegExp('^'+sku));
   await page.getByRole('button',{name:'Thêm hàng mới'}).click();
   const dialog=page.getByRole('dialog',{name:'Tạo hàng hóa'});
   await dialog.getByLabel('Mã SKU').fill(quickSku);
@@ -75,13 +74,13 @@ test('176 POS: split sale, override below cost, quick-create zero stock and rece
   await expect(page.locator('.pos-due')).toContainText('78.000');
   await page.getByLabel('Tiền mặt khách đưa').fill('78000');
   await page.getByLabel('Xác nhận khoản tiền đã nhận').check();
-  await expect(page.getByRole('button',{name:'Ghi nhận hóa đơn'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Thanh toán',exact:true})).toBeDisabled();
   await receive(newProduct.id,1,'1000');
   await page.getByRole('button',{name:'Cập nhật tồn kho'}).click();
   await expect(quick).toContainText('Tồn 1');
   await page.getByLabel('Xác nhận khoản tiền đã nhận').check();
-  await expect(page.getByRole('button',{name:'Ghi nhận hóa đơn'})).toBeEnabled();
-  const [next]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/v1/pos/checkout')&&r.request().method()==='POST'),page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click()]);
+  await expect(page.getByRole('button',{name:'Thanh toán',exact:true})).toBeEnabled();
+  const [next]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/v1/pos/checkout')&&r.request().method()==='POST'),page.getByRole('button',{name:'Thanh toán',exact:true}).click()]);
   expect(next.status(),await next.text()).toBe(200);
   const nextInvoice=await next.json();
   expect(nextInvoice.amount).toBe('78000');

@@ -71,7 +71,7 @@ test('shows the sample toolbar, applies advanced SKU search and opens the create
   await actions.getByRole('button', { name: 'Tạo hàng hóa', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Tạo hàng hóa' });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: 'Hủy' }).click();
+  await dialog.getByRole('button', { name: 'Bỏ qua' }).click();
   await expect(create).toBeFocused();
   await expect(actions.getByRole('button', { name: 'Tạo hàng hóa', exact: true })).toBeHidden();
 
@@ -124,7 +124,7 @@ test('selects, stars and expands sample product rows without touching the API', 
   await details.getByRole('tab', { name: 'Thông tin' }).press('ArrowRight');
   await expect(details.getByRole('tabpanel')).toContainText('Chưa có mô tả hoặc ghi chú.');
   await details.getByRole('tab', { name: 'Thẻ kho' }).click();
-  await expect(details.getByRole('columnheader', { name: 'Thay đổi' })).toBeVisible();
+  await expect(details.getByRole('columnheader', { name: 'Số lượng' })).toBeVisible();
 
   const next = table.getByRole('button', { name: 'Kem chống nắng Daily SPF50+ 50 ml' });
   await next.press('Enter');
@@ -169,7 +169,7 @@ test('filters products by stock and search and opens the ledger by keyboard', as
   const search = page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' });
   await search.fill('SON-001');
   await expect(stock).toHaveValue('out');
-  await expect(page.getByText('Không có hàng hóa phù hợp.')).toBeVisible();
+  await expect(page.getByText('Không tìm thấy hàng phù hợp.')).toBeVisible();
   await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
   await expect(page).toHaveURL(/\/products$/);
   const row = page.getByRole('row', { name: /SON-001/ });
@@ -212,7 +212,7 @@ test('keeps product form values after an API error and refreshes the list after 
     await route.fulfill({ json: items });
   });
   await openProducts(page);
-  await page.getByRole('button', { name: 'Tạo hàng hóa', exact: true }).click();
+  await page.getByRole('button', { name: 'Tạo mới', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Tạo hàng hóa' });
   const sku = dialog.getByLabel('Mã SKU');
   await sku.fill('SON-001');
@@ -241,14 +241,15 @@ test('keeps product form values after an API error and refreshes the list after 
 test('keeps the read-only catalog usable at narrow and desktop widths', async ({ page }) => {
   await mockFlatProductCatalog(page, () => [stocked, empty]);
   await openProducts(page, 'READER');
-  await expect(page.getByRole('button', { name: 'Tạo hàng hóa' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tạo mới' })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Thẻ kho' })).toHaveCount(0);
 
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(page.getByRole('row', { name: /SRM-002/ })).toBeVisible();
     const filters = page.getByRole('complementary', { name: 'Bộ lọc' });
-    const filterToggle = page.getByRole('button', { name: 'Bộ lọc', exact: true });
+    // Từ 1200 px bộ lọc nằm cố định bên trái, đóng mở bằng tay nắm ở mép; hẹp hơn thì dùng nút Bộ lọc.
+    const filterToggle = page.getByRole('button', width >= 1200 ? { name: /^(Ẩn|Hiện) bộ lọc$/u } : { name: 'Bộ lọc', exact: true });
     // Bộ lọc mở sẵn theo bề rộng lúc vào trang, sau đó nút Bộ lọc điều khiển ở mọi cỡ màn.
     await page.reload();
     await expect(page.getByRole('row', { name: /SRM-002/ })).toBeVisible();
@@ -282,11 +283,10 @@ test('hides and restores the desktop filter panel without clearing filters', asy
 
   const filters = page.getByRole('complementary', { name: 'Bộ lọc' });
   const results = page.getByRole('region', { name: 'Danh sách hàng hóa', exact: true });
-  const toggle = page.getByRole('button', { name: /^Bộ lọc/u });
+  const toggle = page.getByRole('button', { name: /^(Ẩn|Hiện) bộ lọc$/u });
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const originalWidth = await results.evaluate(element => element.getBoundingClientRect().width);
   await filters.getByRole('combobox', { name: 'Tồn kho' }).selectOption('out');
-  await expect(toggle).toHaveText('Bộ lọc1');
   await toggle.click();
 
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -431,7 +431,7 @@ test('keeps filtered stock totals across pages and updates group prices only whe
   const summary = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Tổng tồn kho', exact: true }) });
   await expect(summary).toContainText('38 Thỏi');
   await expect(summary).toContainText('1 SKU chưa gán đơn vị');
-  await expect(page.getByRole('row', { name: /Son Mya/ })).not.toContainText('Giá bán:');
+  await expect(page.getByRole('row', { name: /Son Mya/ })).not.toContainText('120.000 ₫');
   const pager = page.getByRole('navigation', { name: 'Phân trang hàng hóa' });
   await pager.getByRole('button', { name: 'Trang sau' }).click();
   await expect(page.getByRole('cell', { name: 'ADD-9', exact: true })).toBeVisible();
@@ -445,10 +445,10 @@ test('keeps filtered stock totals across pages and updates group prices only whe
   }
   await columnsDialog.getByRole('button', { name: 'Lưu cấu hình' }).click();
   const groupRow = page.getByRole('row', { name: /Son Mya/ });
-  await expect(groupRow).toContainText('Giá bán: 0–120.000 ₫');
+  await expect(groupRow).toContainText('0–120.000 ₫');
   await expect(groupRow.getByRole('button', { name: 'Son Mya', exact: true })).toHaveCount(1);
   await groupRow.getByRole('button', { name: 'Son Mya', exact: true }).click();
-  const skuRow = page.getByRole('row', { name: /SON-A/ });
+  const skuRow = page.getByRole('row', { name: /Son đỏ/ });
   await expect(skuRow).toContainText('001230');
   await expect(skuRow).toContainText('0 ₫');
   await expect(skuRow).toContainText('0');
@@ -456,7 +456,7 @@ test('keeps filtered stock totals across pages and updates group prices only whe
   await expect(missingThresholdRow).toContainText('—');
   await page.getByRole('complementary', { name: 'Bộ lọc' }).getByRole('combobox', { name: 'Tồn kho' }).selectOption('out');
   await expect(page).toHaveURL(/stock=out/);
-  await expect(groupRow).toContainText('Giá bán: 0 ₫');
+  await expect(groupRow).toContainText('0 ₫');
   await expect(summary).toContainText('0 Thỏi');
   await expect(summary).not.toContainText('SKU chưa gán đơn vị');
 });

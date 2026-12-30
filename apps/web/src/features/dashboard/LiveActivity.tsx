@@ -2,9 +2,10 @@ import {useEffect,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Link} from 'react-router';
 import {api} from '@mya/api-client';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 const label={INVOICE:'Ghi nhận hóa đơn',RETURN:'Nhận hàng bán trả lại',RECEIPT:'Ghi phiếu thu',REFUND:'Hoàn tiền trả hàng',DELIVERY:'Lập vận đơn',DELIVERY_RECEIPT:'Xác nhận thu COD',DELIVERY_RETURN:'Nhận trả hàng giao',DELIVERY_REFUND:'Hoàn tiền hàng giao'};
-const date=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const date=dateTimeVn;
 const relative=new Intl.RelativeTimeFormat('vi-VN',{numeric:'auto'});
 function recent(at:string,now:number) {
   const minutes=Math.max(0,Math.floor((now-Date.parse(at))/60_000));

@@ -26,10 +26,8 @@ test('authorized Staff can filter, recover from error, page and open a private p
   await expect(page.getByRole('columnheader', { name: 'Điện thoại' })).toHaveCount(0);
   await expect.poll(() => statuses[0]).toBe('active');
   await page.getByRole('button', { name: /^Bộ lọc/u }).click();
-  await expect(page.getByRole('combobox', { name: 'Trạng thái' })).toHaveValue('active');
+  await expect(page.getByRole('button', { name: 'Đang hoạt động' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('searchbox', { name: 'Tìm khách hàng' }).fill('KH001');
-  await page.getByRole('combobox', { name: 'Trạng thái' }).selectOption('active');
-  await page.getByRole('button', { name: 'Lọc', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Không tải được');
   await page.getByRole('button', { name: 'Thử lại' }).click();
   await expect(page).toHaveURL(/\/customers$/);
@@ -38,18 +36,17 @@ test('authorized Staff can filter, recover from error, page and open a private p
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('region', { name: 'Hồ sơ khách hàng' })).toContainText('Người tạo thử');
-  await expect(page.getByText('Điện thoại phụ')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Thêm|Sửa|Xuất file/ })).toHaveCount(0);
+  await expect(page.getByText('Điện thoại 2')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^(Khách hàng|Chỉnh sửa|Xuất file)$/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Trang sau' }).click();
   await expect(page.getByRole('textbox', { name: 'Số trang' })).toHaveValue('2');
   await expect(page.getByText('Không có khách hàng phù hợp.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Hồ sơ khách hàng' })).toHaveCount(0);
-  await page.getByRole('combobox', { name: 'Trạng thái' }).selectOption('all');
-  await page.getByRole('button', { name: 'Lọc', exact: true }).click();
+  await page.getByRole('group', { name: 'Trạng thái' }).getByRole('button', { name: 'Tất cả' }).click();
   await expect.poll(() => statuses.at(-1)).toBe('all');
-  await page.getByRole('button', { name: 'Đặt lại' }).click();
+  await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
   await expect.poll(() => statuses.at(-1)).toBe('active');
-  await expect(page.getByRole('combobox', { name: 'Trạng thái' })).toHaveValue('active');
+  await expect(page.getByRole('button', { name: 'Đang hoạt động' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('profile editors without address rights cannot fill a missing mandatory address', async ({ page }) => {
@@ -66,11 +63,11 @@ test('profile editors without address rights cannot fill a missing mandatory add
   await page.route('**/api/v1/customer-form-policy', route => route.fulfill({ json: { required: ['profileAddress'], version: 1 } }));
   await page.goto('/customers');
   await page.getByRole('button', { name: 'KH001', exact: true }).click();
-  await page.getByRole('button', { name: 'Sửa hồ sơ' }).click();
+  await page.getByRole('button', { name: 'Chỉnh sửa' }).click();
   const form = page.getByRole('dialog');
   await expect(form.getByRole('alert')).toContainText('quyền quản lý địa chỉ');
   await expect(form.locator('input[name="addressLine"]')).toHaveCount(0);
-  await expect(form.getByRole('button', { name: 'Lưu hồ sơ' })).toBeDisabled();
+  await expect(form.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
 });
 
 test('ungranted Staff sees neither the route nor a customer request', async ({ page }) => {

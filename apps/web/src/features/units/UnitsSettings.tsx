@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
 import { catalogNameKey, DiscardNotice, normalizeCatalogName, useDraftDismiss, useSubmitOnce, validCatalogName } from '../attributes/catalog-form.js';
-import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
+import { GoodsSettingsBack, SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import { deleteUnit, listUnits, saveUnit, unitsKey, type Unit } from './unit-catalog.js';
 import '../attributes/goods-settings.css';
 import './units.css';
@@ -54,7 +54,7 @@ export function UnitsSettings() {
     <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập" /><article className="units-page">
       <header className="page-heading units-heading">
         <div>
-          <p>Thiết lập / Hàng hóa</p>
+          <GoodsSettingsBack />
           <h1>Đơn vị tính</h1>
         </div>
         <button className="button" type="button" ref={createButton} aria-haspopup="dialog"

@@ -1,6 +1,8 @@
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {expect,test} from '@playwright/test';
+import {addItem,pickCustomer} from '../ui/pos-cart.js';
+import {moveShipment} from './shipment-state.js';
 
 const session=process.env.MYA_DELIVERY_E2E_SESSION;
 test.skip(!session,'Requires the isolated delivery browser fixture');
@@ -9,10 +11,9 @@ test('lập vận đơn, bàn giao, giao thành công rồi mới ghi thu COD v�
   await context.addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
   await page.goto('/orders/shipments');
   await page.getByRole('link',{name:'Bán giao hàng',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Bán giao hàng',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:/DEL-E2E.*Hộp giao thử/}).click();
-  await page.getByLabel('Khách hàng (F4)').fill('KH-E2E');
-  await page.getByRole('button',{name:/KH-E2E.*Khách giao thử/}).click();
+  await expect(page.getByRole('region',{name:'Hóa đơn giao hàng'})).toBeVisible();
+  await addItem(page,'DEL-E2E',/DEL-E2E.*Hộp giao thử/);
+  await pickCustomer(page,'KH-E2E');
   await page.getByLabel('Người nhận',{exact:true}).fill('Người nhận thử');
   await page.getByLabel('Điện thoại nhận').fill('0902000110');
   await page.getByLabel('Địa chỉ giao').fill('Địa chỉ fixture');
@@ -25,22 +26,23 @@ test('lập vận đơn, bàn giao, giao thành công rồi mới ghi thu COD v�
   expect(code).toBeTruthy();
   await page.goto('/orders/shipments');
   await page.getByRole('button',{name:code!,exact:true}).click();
-  await page.getByLabel('Người giao nội bộ').selectOption({label:'Nhân viên giao thử'});
-  await page.getByRole('button',{name:'Lưu phân công'}).click();
-  await expect(page.getByRole('heading',{name:'Lịch sử phân công'})).toBeVisible();
+  await page.getByRole('button',{name:'Đổi người giao'}).click();
+  const assign=page.getByRole('dialog',{name:'Người giao '+code});
+  await expect(assign.getByRole('option',{name:/Nhân viên giao thử/})).toHaveCount(1);
+  await assign.getByLabel('Người giao nội bộ').selectOption((await assign.getByRole('option',{name:/Nhân viên giao thử/}).getAttribute('value'))!);
+  await assign.getByRole('button',{name:'Lưu',exact:true}).click();
+  await expect(assign).toHaveCount(0);
+  await expect(page.getByRole('region',{name:'Chi tiết vận đơn'})).toContainText('Nhân viên giao thử');
   await page.getByRole('checkbox',{name:'Chọn '+code}).check();
-  await page.getByRole('button',{name:'Xuất file'}).click();
+  await page.locator('.work-bar').getByRole('button',{name:'Xuất file'}).click();
   const downloading=page.waitForEvent('download');
   await page.getByRole('button',{name:'Tải xuống'}).click();
   expect((await downloading).suggestedFilename()).toMatch(/^VanDon.*\.xlsx$/u);
-  async function move(next:string) {
-    await page.getByLabel('Hành động').selectOption({label:next});
-    await page.getByLabel('Xác nhận cập nhật').check();
-    await page.getByRole('button',{name:'Lưu trạng thái'}).click();
-    await expect(page.locator('.work-detail-head').filter({hasText:'Vận đơn '+code})).toContainText(next);
-  }
+  const move=(next:string)=>moveShipment(page,code!,next);
   await move('Đang lấy hàng');await move('Đã lấy hàng');await move('Đang giao hàng');await move('Giao thành công');
-  await expect(page.getByText(/COD đã xác nhận\s*0\s*₫/u)).toBeVisible();
+  await expect(page.getByLabel('Tiền thu hộ')).toContainText(/COD đã thu\s*0\s*₫/u);
+  // Đang chọn phiếu thì thanh công cụ đổi sang thao tác cho phiếu đã chọn.
+  await page.getByRole('button',{name:'Bỏ chọn (1)',exact:true}).click();
   await page.getByRole('link',{name:'Xác nhận COD',exact:true}).click();
   await page.getByRole('button',{name:new RegExp('^'+code+' ')}).click();
   await page.getByLabel('Tài khoản nhận').selectOption({label:'Ngân hàng giao thử'});
@@ -51,24 +53,25 @@ test('lập vận đơn, bàn giao, giao thành công rồi mới ghi thu COD v�
   await page.getByRole('button',{name:'Ghi COD vào Sổ quỹ'}).click();
   await expect(page.getByRole('status').filter({hasText:'Đã ghi nhận COD'})).toBeVisible();
   await page.goto('/orders/delivery');
-  const chart=page.getByRole('region',{name:'Biểu đồ trạng thái vận đơn'});
-  await expect(chart).toBeVisible();
-  const legend=chart.getByRole('list').getByRole('link',{name:/Giao thành công/});
+  const chart=page.getByRole('region',{name:'Tỉ lệ theo trạng thái'});
+  const legend=chart.getByRole('list',{name:'Chú thích biểu đồ'}).getByRole('link',{name:/Giao thành công/}),total=chart.locator('.delivery-ring-total');
   await expect(legend).toContainText('100%');
-  await chart.getByLabel('Tiêu chí').selectOption('codVnd');
-  await expect(legend).toContainText(/33[.\s]000/u);
-  await chart.getByLabel('Tiêu chí').selectOption('shippingVnd');
-  await expect(legend).toContainText(/3[.\s]000/u);
+  await chart.getByLabel('Tiêu chí biểu đồ').selectOption('codVnd');
+  await expect(total).toContainText(/33[.\s]000/u);
+  await chart.getByLabel('Tiêu chí biểu đồ').selectOption('shippingVnd');
+  await expect(total).toContainText(/3[.\s]000/u);
   await legend.click();
   await expect(page).toHaveURL(/state=DELIVERED/);
-  await expect(page.getByRole('button',{name:code!,exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:code!,exact:true})).toBeVisible();
   await page.goto('/orders/delivery');
-  await page.getByLabel('Đến ngày').fill('2090-01-02');
-  await expect(page).toHaveURL(/to=2090-01-02/);
-  await expect(page.getByLabel('Đến ngày')).toHaveValue('2090-01-02');
-  await page.getByLabel('Từ ngày').fill('2090-01-01');
-  await expect(page.getByText('Không có giá trị trong kỳ cho tiêu chí này.')).toBeVisible();
-  await expect(page.getByText('Không có vận đơn trong kỳ.')).toBeVisible();
+  await page.getByRole('button',{name:/^Thời gian tạo đơn/}).click();
+  const period=page.getByRole('dialog',{name:'Thời gian tạo đơn'});
+  await period.getByRole('button',{name:'Tùy chọn',exact:true}).click();
+  await period.getByLabel('Từ ngày:').fill('2090-01-01');
+  await period.getByLabel('Đến ngày:').fill('2090-01-02');
+  await period.getByRole('button',{name:'Áp dụng',exact:true}).click();
+  await expect(page).toHaveURL(/from=2090-01-01.*to=2090-01-02/);
+  await expect(legend).not.toContainText('%');
   const vouchers=await page.request.get(baseURL+'/api/v1/cashbook/vouchers');
   expect(vouchers.ok()).toBeTruthy();
   const items=(await vouchers.json()).items as {sourceCode:string;sourceKind:string;amountVnd:string}[];
@@ -90,10 +93,9 @@ test('165.1 quyền Staff giao hàng và nhận trả, Admin hoàn tiền',async
   await page.goto('/orders/shipments');
   await expect(page.getByRole('link',{name:'Xác nhận COD',exact:true})).toHaveCount(0);
   await page.getByRole('link',{name:'Bán giao hàng',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Bán giao hàng',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:/DEL-E2E.*Hộp giao thử/}).click();
-  await page.getByLabel('Khách hàng (F4)').fill('KH-E2E');
-  await page.getByRole('button',{name:/KH-E2E.*Khách giao thử/}).click();
+  await expect(page.getByRole('region',{name:'Hóa đơn giao hàng'})).toBeVisible();
+  await addItem(page,'DEL-E2E',/DEL-E2E.*Hộp giao thử/);
+  await pickCustomer(page,'KH-E2E');
   await page.getByLabel('Người nhận',{exact:true}).fill('Người nhận thử');
   await page.getByLabel('Điện thoại nhận').fill('0902000110');
   await page.getByLabel('Địa chỉ giao').fill('Địa chỉ fixture');
@@ -108,10 +110,7 @@ test('165.1 quyền Staff giao hàng và nhận trả, Admin hoàn tiền',async
   await page.goto('/orders/shipments');
   await page.getByRole('button',{name:code!,exact:true}).click();
   for(const next of ['Đang lấy hàng','Đã lấy hàng','Đang giao hàng','Giao thành công']){
-    await page.getByLabel('Hành động').selectOption({label:next});
-    await page.getByLabel('Xác nhận cập nhật').check();
-    await page.getByRole('button',{name:'Lưu trạng thái'}).click();
-    await expect(page.locator('.work-detail-head').filter({hasText:'Vận đơn '+code})).toContainText(next);
+    await moveShipment(page,code!,next);
   }
   const list=await page.request.get(baseURL+'/api/v1/shipments?q='+code);
   const shipment=(await list.json()).items[0];
@@ -127,6 +126,7 @@ test('165.1 quyền Staff giao hàng và nhận trả, Admin hoàn tiền',async
   await expect(page.getByRole('status').filter({hasText:'Đã ghi nhận COD'})).toBeVisible();
   await login(staffSession);
   await page.goto('/orders/shipments?id='+shipment.id);
+  await page.getByRole('button',{name:'Trả hàng',exact:true}).click();
   const ret=page.getByRole('region',{name:'Trả hàng của đơn giao'});
   await ret.getByRole('spinbutton').fill('1');
   await ret.getByLabel('Lý do nhận trả').fill('Fixture staff return');
@@ -138,6 +138,7 @@ test('165.1 quyền Staff giao hàng và nhận trả, Admin hoàn tiền',async
   expect(returned.pendingRefund).toBe(true);
   await login(session!);
   await page.goto('/orders/shipments?id='+shipment.id);
+  await page.getByRole('button',{name:'Trả hàng',exact:true}).click();
   const details=page.locator('details').filter({hasText:returned.code});
   await details.locator('summary').click();
   await details.getByLabel('Nguồn hoàn').selectOption({index:1});
@@ -181,9 +182,8 @@ test('172.4 AC-DEL-36: đổi trạng thái tại Vận đơn, tải lại báo 
   // Post a fresh delivery through the actual counter UI, leaving it in PENDING.
   await page.goto('/orders/shipments');
   await page.getByRole('link',{name:'Bán giao hàng',exact:true}).click();
-  await page.getByRole('button',{name:/DEL-E2E.*Hộp giao thử/}).click();
-  await page.getByLabel('Khách hàng (F4)').fill('KH-E2E');
-  await page.getByRole('button',{name:/KH-E2E.*Khách giao thử/}).click();
+  await addItem(page,'DEL-E2E',/DEL-E2E.*Hộp giao thử/);
+  await pickCustomer(page,'KH-E2E');
   await page.getByLabel('Người nhận',{exact:true}).fill('Người nhận AC-DEL-36');
   await page.getByLabel('Điện thoại nhận').fill('0902000110');
   await page.getByLabel('Địa chỉ giao').fill('Địa chỉ fixture AC-DEL-36');
@@ -199,12 +199,12 @@ test('172.4 AC-DEL-36: đổi trạng thái tại Vận đơn, tải lại báo 
   expect(await read('invoices/'+shipment.invoiceId)).toMatchObject({shipmentId:shipment.id,shipmentState:'PENDING'});
 
   const overviewPath='/orders/delivery';
-  const chart=page.getByRole('region',{name:'Biểu đồ trạng thái vận đơn'}).getByRole('list');
-  const table=page.getByRole('region',{name:'Bảng theo trạng thái'});
+  const chart=page.getByRole('list',{name:'Chú thích biểu đồ'});
+  const table=page.getByRole('region',{name:'Thống kê đơn giao và thu chi'}).getByRole('table');
   const stateRow=(label:string)=>table.getByRole('row').filter({has:page.getByRole('link',{name:label,exact:true})});
   await page.goto(overviewPath);
   await expect(stateRow('Chờ xử lý').getByRole('cell').nth(1)).toHaveText('1');
-  await expect(chart.getByRole('link',{name:/Chờ xử lý/}).locator('strong')).toHaveText('1');
+  await expect(chart.getByRole('link',{name:/Chờ xử lý/})).toBeVisible();
   const overviewBefore=await read('delivery/overview');
   expect(overviewBefore.rows.find((r:{state:string})=>r.state==='PENDING')).toMatchObject({count:1,codVnd:'33000',shippingVnd:'3000',codReceivedVnd:null});
   expect(overviewBefore.rows.find((r:{state:string})=>r.state==='PICKING')).toBeUndefined();
@@ -213,20 +213,17 @@ test('172.4 AC-DEL-36: đổi trạng thái tại Vận đơn, tải lại báo 
   // PENDING -> PICKING is deliberately a non-financial transition, before stock pickup.
   await stateRow('Chờ xử lý').getByRole('link',{name:'Chờ xử lý',exact:true}).click();
   await expect(page).toHaveURL(/state=PENDING/);
-  await page.getByRole('button',{name:code!,exact:true}).click();
-  const update=page.getByLabel('Cập nhật vận đơn');
-  await update.getByLabel('Hành động').selectOption('PICKING');
-  await update.getByLabel('Xác nhận cập nhật').check();
-  await update.getByRole('button',{name:'Lưu trạng thái'}).click();
-  await expect(page.locator('.work-detail-head').filter({hasText:'Vận đơn '+code})).toContainText('Đang lấy hàng');
+  await page.getByRole('link',{name:code!,exact:true}).click();
+  await moveShipment(page,code!,'Đang lấy hàng');
 
   // Re-read the overview, then refresh and follow the detailed Vận đơn report (DEC-172-002).
   await page.goto(overviewPath);
   await page.reload();
   await expect(stateRow('Đang lấy hàng').getByRole('cell').nth(1)).toHaveText('1');
-  await expect(stateRow('Chờ xử lý')).toHaveCount(0);
-  await expect(chart.getByRole('link',{name:/Đang lấy hàng/}).locator('strong')).toHaveText('1');
-  await expect(chart.getByRole('link',{name:/Chờ xử lý/})).toHaveCount(0);
+  await expect(stateRow('Chờ xử lý').getByRole('cell').nth(1)).toHaveText('0');
+  // Chú thích luôn liệt kê đủ trạng thái; chỉ trạng thái đang có đơn mới kèm phần trăm.
+  await expect(chart.getByRole('link',{name:/Đang lấy hàng/})).toContainText('%');
+  await expect(chart.getByRole('link',{name:/Chờ xử lý/})).not.toContainText('%');
   const overviewAfter=await read('delivery/overview');
   expect(overviewAfter.totals).toEqual(overviewBefore.totals);
   expect(overviewAfter.rows.find((r:{state:string})=>r.state==='PICKING')).toMatchObject({count:1,codVnd:'33000',shippingVnd:'3000',codReceivedVnd:null});
@@ -234,24 +231,25 @@ test('172.4 AC-DEL-36: đổi trạng thái tại Vận đơn, tải lại báo 
   await stateRow('Đang lấy hàng').getByRole('link',{name:'Đang lấy hàng',exact:true}).click();
   await expect(page).toHaveURL(/state=PICKING/);
   await page.reload();
-  await expect(page.getByRole('button',{name:/^VD\d+$/u})).toHaveCount(1);
-  const listRow=page.getByRole('row').filter({has:page.getByRole('button',{name:code!,exact:true})});
+  await expect(page.getByRole('link',{name:/^VD\d+$/u})).toHaveCount(1);
+  const listRow=page.getByRole('row').filter({has:page.getByRole('link',{name:code!,exact:true})});
   await expect(listRow.getByText('Đang lấy hàng',{exact:true})).toBeVisible();
   expect((await read('shipments?state=PICKING')).items).toMatchObject([{id:shipment.id,code,state:'PICKING',invoiceId:shipment.invoiceId}]);
   expect((await read('shipments?state=PENDING')).items).toEqual([]);
-  await page.getByRole('button',{name:code!,exact:true}).click();
-  await expect(page.locator('.work-detail-head').filter({hasText:'Vận đơn '+code})).toContainText('Đang lấy hàng');
+  await page.getByRole('link',{name:code!,exact:true}).click();
+  await expect(page.locator('.work-detail-head').filter({hasText:code!})).toContainText('Đang lấy hàng');
   expect(await read('shipments/'+shipment.id)).toMatchObject({id:shipment.id,state:'PICKING',version:shipment.version+1,
     invoiceId:shipment.invoiceId,totalVnd:'33000',codVnd:'33000',codReceivedVnd:'0'});
 
   // Reload the invoice, not its cached row, and compare the live shipment state and exact ID.
   await page.goto('/orders/invoices?id='+shipment.invoiceId+'&code='+shipment.invoiceCode);
   await page.reload();
-  await expect(page.getByRole('heading',{name:'Hóa đơn '+shipment.invoiceCode})).toBeVisible();
-  const history=page.getByLabel('Chi tiết hóa đơn').locator('.delivery-steps details').first();
-  await history.locator('summary').click();
-  await expect(history.getByText('Đang lấy hàng',{exact:true})).toBeVisible();
-  await expect(history.getByRole('link',{name:code!,exact:true})).toHaveAttribute('href','/orders/shipments?id='+shipment.id);
+  const doc=page.getByRole('region',{name:'Chi tiết hóa đơn'});
+  await expect(doc.locator('.work-detail-head')).toContainText(shipment.invoiceCode);
+  await doc.locator('summary').filter({hasText:'Giao đến'}).click();
+  await expect(doc.getByRole('link',{name:code!,exact:true})).toHaveAttribute('href','/orders/shipments?id='+shipment.id);
+  await doc.getByRole('button',{name:'Lịch sử giao hàng',exact:true}).click();
+  await expect(doc.getByText('Đang lấy hàng',{exact:true}).filter({visible:true}).first()).toBeVisible();
   expect(await read('invoices/'+shipment.invoiceId)).toMatchObject({shipmentId:shipment.id,shipmentState:'PICKING',totalVnd:'33000',shippingVnd:'3000'});
   expect(await balances()).toEqual(before);
 });

@@ -22,7 +22,7 @@ test('sub-price popup keeps zero as a draft and excludes blank prices until the 
     return route.fulfill({status:201,json:{id:'p',name:'Serum thử',sku:'SP1',onHand:0,baseUnit:unit}});
   });
   await page.goto('/products');
-  await page.getByRole('button',{name:'Tạo hàng hóa',exact:true}).click();
+  await page.getByRole('button',{name:'Tạo mới',exact:true}).click();
   const form=page.getByRole('dialog',{name:'Tạo hàng hóa'});
   await form.getByLabel('Tên hàng',{exact:true}).fill('Serum thử');
   await form.getByRole('combobox',{name:'Nhóm hàng',exact:true}).selectOption(catalogCategory.id);

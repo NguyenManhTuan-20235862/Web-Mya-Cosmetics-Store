@@ -1,5 +1,6 @@
-import { formatVnd } from '../../shared/vnd-format.js';
+import { formatVnd, formatVndDecimal } from '../../shared/vnd-format.js';
 import { api } from '@mya/api-client';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 export const receiptPath = '/warehouse/receipts';
 export const workspaceNewPath = receiptPath + '/new';
@@ -112,9 +113,17 @@ export const receiptApi = {
   }),
 };
 
-export const receiptDateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const dateTime = dateTimeVn;
+/** Ngày trước, giờ sau: 04/11/2026 14:06. */
+export const receiptDateTime = { format: (value: Date) => dateTime.format(value) };
 export const receiptMoney = formatVnd;
-export const receiptStatus: Record<ReceiptStatus, string> = { DRAFT: 'Phiếu tạm', COMPLETED: 'Đã nhập kho', CANCELLED: 'Đã hủy' };
+/** Đơn giá sau giảm = thành tiền / số lượng; thiếu số đã chốt thì để trống. */
+export function unitCost(total: string | null | undefined, quantity: number) {
+  if (total == null || !(quantity > 0) || !Number.isInteger(quantity)) return '—';
+  const scaled = BigInt(total) * 1_000_000n / BigInt(quantity);
+  return formatVndDecimal(scaled / 1_000_000n + '.' + String(scaled % 1_000_000n).padStart(6, '0'));
+}
+export const receiptStatus: Record<ReceiptStatus, string> = { DRAFT: 'Phiếu tạm', COMPLETED: 'Đã nhập hàng', CANCELLED: 'Đã hủy' };
 export function isUncertain(error: unknown) {
   return !(error instanceof ReceiptProblem) || error.status >= 500 || error.status === 408;
 }

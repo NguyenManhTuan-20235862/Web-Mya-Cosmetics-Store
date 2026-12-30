@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@mya/api-client';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { sourceBalance, type SourceDetail } from './purchase-return.js';
 import { readPurchaseReturnXlsx, validatePurchaseReturnImport, type PurchaseReturnImportLine } from './purchase-return-xlsx.js';
 
@@ -39,9 +40,8 @@ export function PurchaseReturnImport({ source, occupied, onApply }: {
     if (next) { setFile(undefined); parseSheet.reset(); download.reset(); }
     setOpen(next);
   }}>
-    <Dialog.Trigger asChild><button type="button" className="button secondary" disabled={occupied || !eligible.some(line => line.remainingQuantity > 0)}>
-      Nhập dòng từ Excel
-    </button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button type="button" className="button secondary list-toolbar-icon-button" aria-label="Nhập dòng từ Excel"
+      title={occupied ? 'Chỉ nhập Excel được khi phiếu chưa có dòng nào' : 'Nhập dòng từ Excel'} disabled={occupied || !eligible.some(line => line.remainingQuantity > 0)}><ListToolbarIcon name="import" /></button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
       <Dialog.Title>Nhập dòng từ Excel</Dialog.Title>
       <Dialog.Description>Tải mẫu của phiếu {source.code}, điền số lượng trả và ghi chú. Không đổi ID dòng gốc; để số lượng trống nếu không trả dòng đó.</Dialog.Description>

@@ -1,3 +1,4 @@
+import { openDateRange, pickDatePreset } from './filter-date.js';
 import { catalogSession } from './staff.js';
 import { expect, test, type Page } from '@playwright/test';
 import type { components } from '@mya/api-client';
@@ -45,7 +46,7 @@ test('opens the notes section of the edit dialog and preserves its draft after a
   const details = await openNotes(page);
   await expect(details.getByText(initialNotes.description, { exact: true })).toBeVisible();
   await expect(details.locator('b')).toHaveCount(0);
-  await details.getByRole('button', { name: 'Sửa mô tả, ghi chú', exact: true }).click();
+  await details.getByRole('button', { name: 'Chỉnh sửa mô tả, ghi chú', exact: true }).click();
   const edit = page.getByRole('dialog', { name: 'Sửa hàng hóa', exact: true });
   const description = edit.getByLabel('Mô tả', { exact: true });
   await expect(description).toHaveValue(initialNotes.description);
@@ -66,7 +67,7 @@ test('reads notes without offering edit to a read-only user', async ({ page }) =
   await page.route(notesUrl, route => route.fulfill({ json: initialNotes }));
   const details = await openNotes(page);
   await expect(details.getByText(initialNotes.description, { exact: true })).toBeVisible();
-  await expect(details.getByRole('button', { name: 'Sửa mô tả, ghi chú' })).toHaveCount(0);
+  await expect(details.getByRole('button', { name: 'Chỉnh sửa mô tả, ghi chú' })).toHaveCount(0);
 });
 
 test('applies both advanced search fields together and returns to page one', async ({ page }) => {
@@ -75,7 +76,7 @@ test('applies both advanced search fields together and returns to page one', asy
   await page.getByRole('button', { name: 'Tìm kiếm nâng cao' }).click();
   const form = page.getByRole('form', { name: 'Tìm kiếm nâng cao' });
   await form.getByLabel('Theo mã, tên hàng').fill('SON-001');
-  await form.getByLabel('Theo mô tả, ghi chú đặt hàng').fill('dễ vỡ');
+  await form.getByLabel('Theo ghi chú, mô tả đặt hàng').fill('dễ vỡ');
   const result = page.waitForRequest(request => {
     const url = new URL(request.url());
     return url.pathname === '/api/v1/product-catalog' && url.searchParams.has('notes');
@@ -88,33 +89,31 @@ test('applies both advanced search fields together and returns to page one', asy
   await expect(form).toHaveCount(0);
   await page.reload();
   await page.getByRole('button', { name: 'Tìm kiếm nâng cao' }).click();
-  await expect(form.getByLabel('Theo mô tả, ghi chú đặt hàng')).toHaveValue('dễ vỡ');
+  await expect(form.getByLabel('Theo ghi chú, mô tả đặt hàng')).toHaveValue('dễ vỡ');
 });
 
 test('uses Vietnam dates in the catalog and applies ranges atomically', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-09T17:30:00.000Z'));
   await mockCatalog(page);
   await page.goto('/products?page=4');
-  const dateFilter = page.getByRole('combobox', { name: 'Thời gian tạo' });
   const dateCell = page.locator('time[datetime="' + product.createdOn + '"]');
-  await expect(dateCell).toHaveText(new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' })
-    .format(new Date(product.createdOn!)));
+  await expect(dateCell).toHaveText('10/12/2026 00:30');
 
   const response = page.waitForRequest(request => {
     const url = new URL(request.url());
     return url.pathname === '/api/v1/product-catalog' && url.searchParams.has('createdFrom');
   });
-  await dateFilter.selectOption('last7Days');
+  await pickDatePreset(page, 'Thời gian tạo', '7 ngày qua');
   const params = new URL((await response).url()).searchParams;
   expect(params.get('createdFrom')).toBe('2026-12-04');
   expect(params.get('createdTo')).toBe('2026-12-10');
   expect(params.get('page')).toBe('1');
 
-  await dateFilter.selectOption('custom');
-  await page.getByLabel('Từ ngày', { exact: true }).fill('2026-12-11');
-  await expect(page.getByRole('button', { name: 'Áp dụng ngày tạo' })).toBeDisabled();
-  await page.getByLabel('Đến ngày', { exact: true }).fill('2026-12-15');
-  await page.getByRole('button', { name: 'Áp dụng ngày tạo' }).click();
+  const range = await openDateRange(page, 'Thời gian tạo');
+  await range.from.fill('2026-12-11');
+  await expect(range.apply).toBeDisabled();
+  await range.to.fill('2026-12-15');
+  await range.apply.click();
   await expect.poll(() => new URL(page.url()).searchParams.get('createdTo')).toBe('2026-12-15');
   expect(new URL(page.url()).searchParams.get('createdFrom')).toBe('2026-12-11');
 });

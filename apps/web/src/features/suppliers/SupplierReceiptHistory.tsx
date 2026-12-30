@@ -7,8 +7,9 @@ import { Link } from 'react-router';
 import { formatReturnDate, purchaseReturnPath, purchaseReturns } from '../purchase-returns/purchase-return.js';
 import { supplierResult } from './supplier-directory.js';
 import { ListPagination, ListStepper } from '../../app/ListPagination.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
-const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const date = dateTimeVn;
 
 function ErrorNotice({ text, retry }: { text: string; retry: () => void }) {
   return <div className="supplier-state"><p role="alert" className="status-error">{text}</p>
@@ -38,7 +39,7 @@ function ReceiptDocument({ id, accountId }: { id: string; accountId: string }) {
           <th scope="col" className="numeric">Đơn giá</th><th scope="col" className="numeric">Thành tiền</th></tr></thead>
         <tbody>{row.lines.map((line, index) => <tr key={line.sku + '-' + index}>
           <td data-label="Mã SKU">{line.sku}</td><td className="work-wide work-line-name">{line.name}</td><td className="numeric" data-label="Số lượng">{line.quantity}{line.unitName ? ' ' + line.unitName : ''}</td>
-          <td className="numeric" data-label="Đơn giá">{formatVndDecimal(line.unitPriceMinor)}</td><td className="numeric" data-label="Thành tiền">{formatVnd(line.lineTotalMinor)}</td>
+          <td className="numeric" data-label="Đơn giá">{formatVndDecimal(line.unitPriceMinor)}</td><td className="numeric" data-label="Thành tiền"><strong>{formatVnd(line.lineTotalMinor)}</strong></td>
         </tr>)}</tbody>
       </table>
     </div>
@@ -71,20 +72,19 @@ export function SupplierReceiptHistory({ id, accountId, canViewReturns }: { id: 
   });
   const result = history.data;
   return <div className="supplier-history">
-    <p className="supplier-state">Chỉ hiện phiếu nhập đã hoàn thành gắn với nhà cung cấp này.</p>
     {history.isError ? <ErrorNotice text={history.error.message} retry={() => void history.refetch()} />
       : !result ? <p role="status">Đang tải lịch sử nhập hàng…</p> : <>
         {result.items.length ? <div className="work-inset" tabIndex={0} role="region" aria-label="Lịch sử phiếu nhập">
           <table className="work-table" data-cards><thead><tr><th scope="col">Mã phiếu</th>
-            <th scope="col">Hoàn thành</th><th scope="col">Người tạo</th><th scope="col" className="numeric">Tổng cộng</th>
+            <th scope="col">Thời gian</th><th scope="col">Người tạo</th><th scope="col" className="numeric">Tổng cộng</th>
             <th scope="col">Trạng thái</th></tr></thead>
             <tbody>{result.items.map(row => <tr key={row.id}>
               <th scope="row"><ReceiptButton id={row.id} code={row.code} accountId={accountId} /></th>
-              <td data-label="Hoàn thành">{date.format(new Date(row.completedAt))}</td><td data-label="Người tạo">{row.createdByName || '—'}</td>
-              <td className="numeric" data-label="Tổng cộng">{formatVnd(row.totalMinor)}</td><td data-label="Trạng thái"><span className="work-badge" data-tone="success">Đã nhập kho</span></td>
+              <td data-label="Thời gian">{date.format(new Date(row.completedAt))}</td><td data-label="Người tạo">{row.createdByName || '—'}</td>
+              <td className="numeric" data-label="Tổng cộng">{formatVnd(row.totalMinor)}</td><td data-label="Trạng thái"><span className="work-badge" data-tone="success">Đã nhập hàng</span></td>
             </tr>)}</tbody>
           </table>
-        </div> : <p>Không có phiếu nhập đã hoàn thành trên trang này.</p>}
+        </div> : <p className="supplier-empty">Chưa có phiếu nhập đã hoàn thành.</p>}
         {(page > 1 || result.hasNext) && <ListStepper label="Phân trang phiếu nhập" page={page} pageSize={20} pageSizes={[20]} hasNext={result.hasNext && page < 10000} onPage={setPage} onPageSize={() => undefined} />}
       </>}
     {canViewReturns && <SupplierReturnHistory id={id} accountId={accountId} />}
@@ -111,7 +111,7 @@ function SupplierReturnHistory({ id, accountId }: { id: string; accountId: strin
               <td data-label="Phiếu nhập gốc">{row.receiptCode}</td><td data-label="Ngày trả">{formatReturnDate(row.completedAt)}</td><td className="numeric" data-label="Giá trị trả">{row.totalMinor == null ? '—' : formatVnd(row.totalMinor)}</td>
             </tr>)}</tbody>
           </table>
-        </div> : <p>Không có phiếu trả đã hoàn thành trên trang này.</p>}
+        </div> : <p className="supplier-empty">Chưa có phiếu trả đã hoàn thành.</p>}
     {result && (page > 1 || page * 20 < result.total) && <ListPagination label="Phân trang phiếu trả hàng nhập" itemLabel="phiếu" page={page} pageCount={Math.max(1, Math.ceil(result.total / 20))} pageSize={20} pageSizes={[20]}
       total={result.total} onPage={setPage} onPageSize={() => undefined} />}
   </section>;

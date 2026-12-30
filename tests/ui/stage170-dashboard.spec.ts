@@ -27,6 +27,36 @@ async function mockDashboard(page:Page) {
 for(const width of [390,768,1440]){
   test.describe('170.6 accessible detail at '+width,()=>{
     test.use({hasTouch:true,viewport:{width,height:900}});
+    test('sales and stock calculation notes open in centered, dismissible dialogs',async({page})=>{
+      await mockDashboard(page);
+      for (const [about, description] of [
+        ['kết quả bán hàng', /Doanh thu thực thu là tiền hàng đã thu/],
+        ['tồn kho', /Số lượng quy về đơn vị cơ bản/],
+      ] as const) {
+        const trigger=page.getByRole('button',{name:`Cách tính ${about}`,exact:true});
+        const dialog=page.getByRole('dialog',{name:`Cách tính ${about}`,exact:true});
+        await trigger.press('Enter');
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toHaveAccessibleDescription(description);
+        await expect(dialog.getByRole('button',{name:'Đóng',exact:true})).toBeFocused();
+        await expect(page.locator('.dashboard-explain-overlay')).toBeVisible();
+        await expect.poll(async()=>{
+          const box=await dialog.boundingBox();
+          return box ? Math.max(Math.abs(box.x+box.width/2-width/2),Math.abs(box.y+box.height/2-450)) : Infinity;
+        }).toBeLessThanOrEqual(1);
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(trigger).toBeFocused();
+        await trigger.tap();
+        await dialog.getByRole('button',{name:'Đóng',exact:true}).tap();
+        await expect(dialog).toBeHidden();
+      }
+      const stock=page.getByRole('button',{name:'Cách tính tồn kho',exact:true});
+      await stock.tap();
+      await page.mouse.click(5,5);
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await expect(stock).toBeFocused();
+    });
     test('AC-DASH-004/007/010/011/012/034 chart and ranking detail opens by hover, keyboard and touch',async({page})=>{
       const requests=await mockDashboard(page);
       const revenue=page.getByRole('region',{name:'Doanh thu thuần theo kỳ'});
@@ -89,7 +119,7 @@ for(const width of [390,768,1440]){
       await expect(page.getByRole('status')).toHaveText('Đã lưu thiết lập.');
       await expect(toggle).toBeChecked();expect(posts).toBe(2);
       await toggle.uncheck();
-      await page.getByRole('link',{name:'Mở Vận đơn',exact:true}).click();
+      await page.getByRole('link',{name:'Vận đơn',exact:true}).click();
       await expect(page).toHaveURL(/settings\/delivery/);
       await expect(page.getByRole('alert')).toContainText('chưa lưu');
       await page.getByRole('button',{name:'Tiếp tục chỉnh'}).click();

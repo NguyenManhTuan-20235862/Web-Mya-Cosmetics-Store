@@ -36,7 +36,7 @@ test('HH39 changes only selected SKUs and reports unchanged rows',async({page,ba
   await expect(dialog.getByText('Sẽ đổi 1 SKU · Bỏ qua 1 SKU đã đúng trạng thái')).toBeVisible();
   await expect(dialog.getByRole('listitem')).toHaveCount(2);
   await expect(dialog.getByText(c!.sku,{exact:true})).toHaveCount(0);
-  await dialog.getByRole('button',{name:'Hủy',exact:true}).click();
+  await dialog.getByRole('button',{name:'Bỏ qua',exact:true}).click();
   const catalog=async()=> (await (await page.request.get('/api/v1/product-catalog',{params:{q:tag,businessStatus:'all'}})).json())
     .items.flatMap((group:{skus:{id:string;active?:boolean}[]})=>group.skus);
   expect((await catalog()).find((row:{id:string})=>row.id===a!.id)?.active).not.toBe(false);

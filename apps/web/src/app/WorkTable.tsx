@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import { api, type paths } from '@mya/api-client';
+import { rowClick } from './row-click.js';
 import { WorkColumns } from './WorkColumns.js';
 
 type Directory = paths['/api/v1/sales-list-preferences/{directory}']['get']['parameters']['path']['directory'];
@@ -70,12 +71,14 @@ export function WorkListNotices({ list, itemLabel }: { list: WorkList; itemLabel
 }
 
 /** Bảng danh sách theo cột đã lưu. Dưới 48rem mỗi dòng thành một thẻ có nhãn cột nên không phải vuốt ngang. */
-export function WorkTable<Item extends Row>({ list, defs, rows, selectable, opened, onOpen, detail, totals, totalLabel = 'Tổng theo bộ lọc', lead }: {
+export function WorkTable<Item extends Row>({ list, defs, rows, selectable, opened, onOpen, detail, totals, totalLabel = 'Tổng theo bộ lọc', lead, starred, onStarred }: {
   list: WorkList; defs: WorkColumnMap<Item>; rows: readonly Item[]; selectable: boolean;
   opened: string | undefined; onOpen: (id: string | undefined) => void; detail: (row: Item) => ReactNode;
   totals?: Partial<Record<string, string>> | undefined; totalLabel?: ReactNode;
   /** Cột làm tiêu đề thẻ trên điện thoại, ví dụ tên người; bỏ trống thì lấy mã. */
   lead?: string;
+  /** Có `onStarred` thì ngôi sao trên tiêu đề bật tắt bộ lọc dòng đánh dấu. */
+  starred?: boolean; onStarred?: (starred: boolean) => void;
 }) {
   const section = useId();
   const { columns, ids } = list;
@@ -93,7 +96,8 @@ export function WorkTable<Item extends Row>({ list, defs, rows, selectable, open
     <thead><tr>
       {selectable && <th scope="col" className="work-check"><input type="checkbox" aria-label="Chọn cả trang" disabled={!rows.length} checked={allPicked}
         ref={node => { if (node) node.indeterminate = somePicked && !allPicked; }} onChange={() => list.pick(rows.map(row => row.id), !allPicked)} /></th>}
-      <th scope="col" className="work-star"><span className="sr-only">Đánh dấu</span></th>
+      <th scope="col" className="work-star">{onStarred ? <button type="button" aria-label="Chỉ dòng đánh dấu" title="Chỉ dòng đánh dấu" aria-pressed={!!starred}
+        onClick={() => onStarred(!starred)}>{starred ? '★' : '☆'}</button> : <span className="sr-only">Đánh dấu</span>}</th>
       {columns.map(column => <th scope="col" key={column} className={classOf(column)}>{defs[column]!.label}</th>)}
     </tr>
     {totals && rows.length > 0 && firstSum >= 0 && <tr className="work-total">
@@ -103,7 +107,7 @@ export function WorkTable<Item extends Row>({ list, defs, rows, selectable, open
     <tbody>{rows.map(row => {
       const open = opened === row.id;
       return <Fragment key={row.id}>
-        <tr data-open={open || undefined}>
+        <tr data-open={open || undefined} data-row="" onClick={rowClick(() => onOpen(open ? undefined : row.id))}>
           {selectable && <td className="work-check"><input type="checkbox" aria-label={'Chọn ' + row.code} checked={ids.has(row.id)}
             disabled={!ids.has(row.id) && ids.size >= selectionLimit} onChange={event => list.pick([row.id], event.target.checked)} /></td>}
           <td className="work-star"><button type="button" aria-pressed={!!row.starred} aria-label={(row.starred ? 'Bỏ đánh dấu ' : 'Đánh dấu ') + row.code}

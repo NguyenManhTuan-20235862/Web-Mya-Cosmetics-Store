@@ -23,7 +23,8 @@ for(const width of [390,768,1440])test('AC-BOOK-43: đổi khách trong sửa ph
   await page.route('**/api/v1/customers',r=>r.fulfill({status:201,json:{...customer,version:1,profileAddressReady:false}}));
   await page.route('**/api/v1/customers/'+customerId+'/addresses',r=>r.fulfill({json:{items:[shipping],version:1}}));
   await page.goto('/orders/bookings');
-  await page.getByRole('button',{name:'Sửa phiếu',exact:true}).click();
+  await page.getByRole('button',{name:'DH167',exact:true}).click();
+  await page.getByRole('button',{name:'Chỉnh sửa',exact:true}).click();
   const section=page.getByRole('region',{name:'Đổi khách trên phiếu đặt'});
   await section.getByRole('searchbox').fill('Khách mới mẫu');
   await section.getByRole('button',{name:'Tìm khách'}).click();
@@ -36,7 +37,7 @@ for(const width of [390,768,1440])test('AC-BOOK-43: đổi khách trong sửa ph
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('form',{name:'Sửa phiếu DH167'})).toBeVisible();
   await section.getByRole('button',{name:'Thêm khách',exact:true}).click();
-  await dialog.getByRole('button',{name:'Lưu hồ sơ'}).click();
+  await dialog.getByRole('button',{name:'Lưu',exact:true}).click();
   await expect(dialog).toHaveCount(0);
   await section.getByLabel('Địa chỉ nhận hàng').selectOption(shipping.id);
   await expect(page.getByLabel('Số lượng sửa M167')).toHaveValue('1');
@@ -48,7 +49,7 @@ for(const width of [390,768,1440])test('AC-BOOK-43: đổi khách trong sửa ph
   await expect(page.getByText('Đã lưu DH167')).toBeVisible();
   expect(requests[0]).toEqual({expectedVersion:2,requestId:expect.any(String),note:'Ghi chú cũ',customerId,shippingAddressId:shipping.id,lines:[{productId,lineId,quantity:1}]});
   expect(requests[1]).toEqual(requests[0]);
-  await page.getByRole('button',{name:'Sửa phiếu',exact:true}).click();
+  await page.getByRole('button',{name:'Chỉnh sửa',exact:true}).click();
   await expect(page.getByText('Phiếu đã từng nhận cọc hoặc lập hóa đơn, không thể đổi khách.')).toBeVisible();
   await expect(section).toHaveCount(0);
   expect(await page.locator('html').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
@@ -70,7 +71,8 @@ test('AC-BOOK-43: máy chủ từ chối địa chỉ thì chọn lại được
   await page.route('**/api/v1/customers/search',r=>r.fulfill({json:{items:[customer],total:1,page:1,pageSize:20}}));
   await page.route('**/api/v1/customers/'+customerId+'/addresses',r=>r.fulfill({json:{items:[shipping],version:1}}));
   await page.goto('/orders/bookings');
-  await page.getByRole('button',{name:'Sửa phiếu',exact:true}).click();
+  await page.getByRole('button',{name:'DH167',exact:true}).click();
+  await page.getByRole('button',{name:'Chỉnh sửa',exact:true}).click();
   const section=page.getByRole('region',{name:'Đổi khách trên phiếu đặt'});
   await section.getByRole('searchbox').fill('Khách mới');
   await section.getByRole('button',{name:'Tìm khách'}).click();

@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 import { useSettings } from '../products/ProductInfoFields.js';
 import { catalogSettingsPages, type CatalogKind } from './catalog-settings-pages.js';
-import { SettingsSidebar } from './SettingsSidebar.js';
+import { GoodsSettingsBack, SettingsSidebar } from './SettingsSidebar.js';
 import { catalogNameKey, DiscardNotice, normalizeCatalogName, useDraftDismiss, useSubmitOnce, validCatalogName } from './catalog-form.js';
 import './goods-settings.css';
 import '../units/units.css';
@@ -191,7 +191,7 @@ export function CatalogManagement({ kind }: { kind: CatalogKind }) {
     (action?.type === 'edit' ? 'Sửa ' : action?.type === 'delete' ? 'Xóa ' : 'Tạo ') + label;
   return <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập" /><article className="units-page catalog-management">
     <header className="page-heading units-heading">
-      <div><p>Thiết lập / Hàng hóa</p><h1>{page.name}</h1></div>
+      <div><GoodsSettingsBack /><h1>{page.name}</h1></div>
       <div className="units-actions">
         {category && <button className="button secondary" type="button" disabled={!items.length} aria-haspopup="dialog"
           onClick={event => open({ type: 'order' }, event.currentTarget)}>Đổi thứ tự hiển thị</button>}

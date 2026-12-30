@@ -1,15 +1,16 @@
 import { useId, useState } from 'react';
+import { FilterDate } from '../../app/FilterDate.js';
 import type { ProductFacet, ProductFacetKey } from './product-catalog.js';
 import { dateRange, isValidDateRange } from './product-date.js';
 
 const stockOptions = [
   { value: 'all', label: 'Tất cả' },
-  { value: 'in', label: 'Còn hàng' },
-  { value: 'out', label: 'Hết hàng' },
-  { value: 'below-min', label: 'Dưới định mức' },
+  { value: 'below-min', label: 'Dưới định mức tồn' },
+  { value: 'above-max', label: 'Vượt định mức tồn' },
+  { value: 'in', label: 'Còn hàng trong kho' },
+  { value: 'out', label: 'Hết hàng trong kho' },
   { value: 'low-stock', label: 'Sắp hết hàng' },
-  { value: 'above-max', label: 'Vượt định mức' },
-  { value: 'range', label: 'Khoảng tùy chỉnh' },
+  { value: 'range', label: 'Tùy chỉnh giá trị tồn' },
 ] as const;
 type StockFilter = typeof stockOptions[number]['value'];
 
@@ -27,6 +28,9 @@ export function isStockRange(from: string, to: string) {
 }
 
 type ProductFiltersProps = {
+  /** Nhóm hàng và Dự kiến hết hàng đứng quanh ô Tồn kho; các danh mục còn lại đứng sau ngày tạo. */
+  category?: React.ReactNode;
+  forecast?: React.ReactNode;
   children?: React.ReactNode;
   id: string;
   expanded: boolean;
@@ -52,7 +56,7 @@ type ActiveFacet = ProductFacet & { value: string };
 const sampleChoices = ['Tất cả', 'Có', 'Không'] as const;
 
 export function ProductFilters({
-  children,
+  children, category: categoryFilter, forecast,
   id, expanded, stock, facets, filtered, onReset, onStock, stockFrom = '', stockTo = '', onStockRange, onFacet, unitStatus, onUnitStatus,
   businessStatus, onBusinessStatus, directSale, onDirectSale, createdDateFilter,
 }: ProductFiltersProps) {
@@ -67,10 +71,10 @@ export function ProductFilters({
       aria-labelledby={id + '-heading'}>
       <h2 id={id + '-heading'} className="sr-only">Bộ lọc</h2>
       {category && <FacetField facet={category} onChange={onFacet} createAction />}
-      {children}
+      {categoryFilter}
       <label className="field">
         <span className="product-filter-title">Tồn kho</span>
-        {preview && <span className="product-filter-caption" aria-hidden="true">Tiêu chí tồn</span>}
+        <span className="product-filter-caption" aria-hidden="true">Tiêu chí tồn</span>
         <select value={shownStock} onChange={event => {
           const value = event.target.value;
           if (!isStockFilter(value)) return;
@@ -94,6 +98,11 @@ export function ProductFilters({
         {!rangeValid && <p className="status-error" role="alert">Nhập ít nhất một cận nguyên từ −2.147.483.648 đến 2.147.483.647. Tồn từ phải nhỏ hơn hoặc bằng tồn đến.</p>}
         <button className="button secondary" type="submit" disabled={!rangeValid}>Áp dụng khoảng tồn</button>
       </form>}
+      {forecast}
+      {createdDateFilter && <CreatedDateFilter {...createdDateFilter} />}
+      {children}
+      {onDirectSale && <PillChoice label="Bán trực tiếp" value={directSale ?? ''} onChange={onDirectSale}
+        options={[['', 'Tất cả'], ['yes', 'Có'], ['no', 'Không']]} />}
       {onUnitStatus && (
         <label className="field">
           <span className="product-filter-title">Đơn vị tính</span>
@@ -106,24 +115,13 @@ export function ProductFilters({
       {onBusinessStatus && (
         <label className="field">
           <span className="product-filter-title">Trạng thái hàng hóa</span>
-          <select aria-label="Trạng thái hàng hóa" value={businessStatus ?? 'active'} onChange={event => onBusinessStatus(event.target.value)}>
+          <select value={businessStatus ?? 'active'} onChange={event => onBusinessStatus(event.target.value)}>
             <option value="all">Tất cả</option>
-            <option value="active">Đang kinh doanh</option>
-            <option value="inactive">Ngừng kinh doanh</option>
+            <option value="active">Hàng đang kinh doanh</option>
+            <option value="inactive">Hàng ngừng kinh doanh</option>
           </select>
         </label>
       )}
-      {onDirectSale && (
-        <label className="field">
-          <span className="product-filter-title">Bán trực tiếp</span>
-          <select aria-label="Bán trực tiếp" value={directSale ?? ''} onChange={event => onDirectSale(event.target.value)}>
-            <option value="">Tất cả</option>
-            <option value="yes">Có</option>
-            <option value="no">Không</option>
-          </select>
-        </label>
-      )}
-      {createdDateFilter && <CreatedDateFilter {...createdDateFilter} />}
       {additionalFacets.map(facet =>
         facet.key === 'createdOn' || facet.key === 'expectedOut'
           ? <DateFacetField key={facet.key} facet={facet} onChange={onFacet} />
@@ -148,62 +146,41 @@ export function ProductFilters({
   );
 }
 
-const presetChoices = [
-  { key: 'today', label: 'Hôm nay' }, { key: 'yesterday', label: 'Hôm qua' },
-  { key: 'thisWeek', label: 'Tuần này' }, { key: 'lastWeek', label: 'Tuần trước' },
-  { key: 'thisMonth', label: 'Tháng này' }, { key: 'lastMonth', label: 'Tháng trước' },
-  { key: 'thisQuarter', label: 'Quý này' }, { key: 'lastQuarter', label: 'Quý trước' },
-  { key: 'thisYear', label: 'Năm này' }, { key: 'lastYear', label: 'Năm trước' },
-  { key: 'last7Days', label: '7 ngày gần đây' }, { key: 'last30Days', label: '30 ngày gần đây' },
-];
+const createdGroups = [
+  { title: 'Theo ngày', items: [['today', 'Hôm nay'], ['yesterday', 'Hôm qua']] },
+  { title: 'Theo tuần', items: [['thisWeek', 'Tuần này'], ['lastWeek', 'Tuần trước'], ['last7Days', '7 ngày qua']] },
+  { title: 'Theo tháng', items: [['thisMonth', 'Tháng này'], ['lastMonth', 'Tháng trước'], ['last30Days', '30 ngày qua']] },
+  { title: 'Theo quý', items: [['thisQuarter', 'Quý này'], ['lastQuarter', 'Quý trước']] },
+  { title: 'Theo năm', items: [['thisYear', 'Năm nay'], ['lastYear', 'Năm trước']] },
+] as const;
 
 function CreatedDateFilter({ from, to, onChange }: NonNullable<ProductFiltersProps['createdDateFilter']>) {
-  const [draft, setDraft] = useState<{ from: string; to: string } | null>(null);
   const now = new Date();
-  const selected = presetChoices.find(({ key }) => {
+  // Hai khoảng có thể trùng ngày (như Tháng này và Quý này đầu quý), nên nhớ khoảng vừa bấm.
+  const [picked, setPicked] = useState('');
+  const matches = (key: string) => {
     const range = dateRange(key, now);
     return range?.from === from && range?.to === to;
-  });
-  const option = draft ? 'custom' : selected?.key ?? (from || to ? 'custom' : '');
-  const dates = draft ?? { from, to };
-  const valid = isValidDateRange(dates.from, dates.to);
-  return (
-    <div className="field product-filter-facet">
-      <label className="field">
-        <span className="product-filter-title">Thời gian tạo</span>
-        <select value={option} onChange={event => {
-          const value = event.target.value;
-          if (value === 'custom') {
-            setDraft({ from, to });
-          } else {
-            const range = dateRange(value, now);
-            setDraft(null);
-            onChange(range?.from ?? '', range?.to ?? '');
-          }
-        }}>
-          <option value="">Toàn thời gian</option>
-          {presetChoices.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
-          <option value="custom">Tùy chỉnh</option>
-        </select>
-      </label>
-      {option === 'custom' && (
-        <form className="product-date-filters" onSubmit={event => {
-          event.preventDefault();
-          if (valid) {
-            setDraft(null);
-            onChange(dates.from, dates.to);
-          }
-        }}>
-          <label className="field">Từ ngày<input type="date" value={dates.from}
-            onChange={event => setDraft({ ...dates, from: event.target.value })} /></label>
-          <label className="field">Đến ngày<input type="date" value={dates.to}
-            onChange={event => setDraft({ ...dates, to: event.target.value })} /></label>
-          {!valid && <p className="status-error" role="alert">Khoảng ngày không hợp lệ.</p>}
-          <button className="button secondary" type="submit" disabled={!valid}>Áp dụng ngày tạo</button>
-        </form>
-      )}
-    </div>
-  );
+  };
+  const preset = !from && !to ? '' : picked && (picked === 'custom' || matches(picked)) ? picked
+    : createdGroups.flatMap(group => group.items.map(([key]) => key as string)).find(matches) ?? 'custom';
+  return <FilterDate label="Thời gian tạo" groups={createdGroups} preset={preset} from={from} to={to} isValid={isValidDateRange}
+    onPreset={key => {
+      const range = dateRange(key, now);
+      setPicked(key);
+      onChange(range?.from ?? '', range?.to ?? '');
+    }}
+    onRange={(start, end) => { setPicked('custom'); onChange(start, end); }} />;
+}
+
+function PillChoice({ label, value, options, onChange }: {
+  label: string; value: string; options: readonly (readonly [value: string, label: string])[]; onChange: (value: string) => void;
+}) {
+  const group = useId();
+  return <fieldset><legend>{label}</legend><div className="filter-pills">
+    {options.map(([key, text]) => <label key={key} className="filter-pill">
+      <input type="radio" name={group} checked={value === key} onChange={() => onChange(key)} />{text}</label>)}
+  </div></fieldset>;
 }
 
 const samplePlaceholders: Partial<Record<ProductFacetKey, string>> = {

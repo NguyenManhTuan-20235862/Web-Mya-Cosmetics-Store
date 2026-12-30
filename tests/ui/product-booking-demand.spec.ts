@@ -57,8 +57,9 @@ for (const available of [true, false]) {
     const detail = page.getByRole('region', { name: 'Chi tiết ' + a.sku, exact: true });
     await detail.getByRole('tab', { name: 'Tồn kho' }).click();
     if (available) {
-      await expect(detail.getByText('Khách đặt', { exact: true })).toBeVisible();
-      await expect(detail.getByText('3 chai', { exact: true })).toBeVisible();
+      const stock = detail.getByRole('region', { name: 'Tồn kho của hàng hóa' });
+      await expect(stock.getByRole('columnheader', { name: 'Khách đặt' })).toBeVisible();
+      await expect(stock.getByRole('cell', { name: '3', exact: true })).toBeVisible();
     } else await expect(detail.getByText('Khách đặt', { exact: true })).toHaveCount(0);
     await detail.getByRole('tab', { name: 'Hàng hóa cùng loại' }).click();
     const related = detail.getByRole('region', { name: 'Danh sách hàng hóa cùng loại' });

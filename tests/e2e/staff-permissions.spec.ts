@@ -49,7 +49,7 @@ test('Admin verifies Staff permissions and the customer profile, address and exp
     await staffPage.goto('/products');
     await expect(staffPage.getByRole('link', { name: 'Hàng hóa', exact: true })).toBeVisible();
     await expect(staffPage.getByText('Mẫu phân quyền riêng', { exact: true }).first()).toBeVisible();
-    await expect(staffPage.getByRole('link', { name: 'Thiết lập', exact: true })).toHaveCount(0);
+    await expect(staffPage.getByRole('banner').getByRole('button', { name: 'Thiết lập', exact: true })).toHaveCount(0);
 
     await open.click();
     await catalog.uncheck();
@@ -75,7 +75,7 @@ test('Admin verifies Staff permissions and the customer profile, address and exp
     await expect(page.getByText('Đã cập nhật quyền.', { exact: true })).toBeVisible();
     await staffPage.goto('/customers');
     await staffPage.getByRole('searchbox', { name: 'Tìm khách hàng' }).fill('do my');
-    await staffPage.getByRole('button', { name: 'Lọc', exact: true }).click();
+    await staffPage.getByRole('searchbox', { name: 'Tìm khách hàng' }).press('Enter');
     await staffPage.getByRole('button', { name: 'KH-TEST-01', exact: true }).click();
     await expect(staffPage.getByRole('region', { name: 'Hồ sơ khách hàng' })).toContainText('Đỗ Mỹ thử');
     await expect(staffPage.getByText('0900100011', { exact: true })).toHaveCount(0);
@@ -86,7 +86,7 @@ test('Admin verifies Staff permissions and the customer profile, address and exp
     await expect(page.getByText('Đã cập nhật quyền.', { exact: true })).toBeVisible();
     await staffPage.reload();
     await staffPage.getByRole('searchbox', { name: 'Tìm khách hàng' }).fill('0900100011');
-    await staffPage.getByRole('button', { name: 'Lọc', exact: true }).click();
+    await staffPage.getByRole('searchbox', { name: 'Tìm khách hàng' }).press('Enter');
     await staffPage.getByRole('button', { name: 'KH-TEST-01', exact: true }).click();
     await expect(staffPage.getByRole('region', { name: 'Hồ sơ khách hàng' })).toContainText('0900100011');
     await expect(staffPage).toHaveURL(/\/customers$/);
@@ -97,13 +97,13 @@ test('Admin verifies Staff permissions and the customer profile, address and exp
     await expect(page.getByText('Đã lưu thiết lập.')).toBeVisible();
     await expect(requirePhone).toBeChecked();
     await page.goto('/customers');
-    await page.getByRole('button', { name: 'Thêm khách hàng' }).click();
-    const editor = page.getByRole('dialog', { name: 'Thêm khách hàng' });
+    await page.locator('.work-bar').getByRole('button', { name: 'Khách hàng', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Tạo khách hàng' });
     await editor.getByLabel('Tên khách hàng', { exact: true }).fill('Hồ sơ thử xuyên hệ thống');
-    const mainPhone = editor.getByLabel('Điện thoại chính', { exact: true });
+    const mainPhone = editor.getByLabel('Điện thoại 1', { exact: true });
     await expect(mainPhone).toHaveAttribute('required', '');
     await mainPhone.fill('0900100011');
-    await editor.getByRole('button', { name: 'Lưu hồ sơ' }).click();
+    await editor.getByRole('button', { name: 'Lưu', exact: true }).click();
     await expect(editor.getByRole('alert')).toContainText('đã được dùng');
     await editor.getByRole('button', { name: 'Xác nhận dùng chung số' }).click();
     await expect(page.getByText('Đã thêm khách hàng.')).toBeVisible();
@@ -111,18 +111,18 @@ test('Admin verifies Staff permissions and the customer profile, address and exp
     const rowButton = page.getByRole('button', { name: created.code, exact: true });
     await rowButton.click();
     const panel = page.getByRole('region', { name: 'Hồ sơ khách hàng' });
-    await panel.getByRole('button', { name: 'Thêm địa chỉ nhận hàng' }).click();
-    const address = page.getByRole('dialog', { name: 'Địa chỉ nhận hàng mới' });
+    await panel.getByRole('tab', { name: 'Địa chỉ nhận hàng', exact: true }).click();
+    await panel.getByRole('button', { name: 'Địa chỉ mới' }).click();
+    const address = page.getByRole('dialog', { name: 'Thêm địa chỉ nhận mới' });
     await address.getByLabel('Tên địa chỉ').fill('Nhà thử');
-    await address.getByLabel('Người nhận', { exact: true }).fill('Mya thử');
-    await address.getByLabel('Điện thoại người nhận').fill('0900100011');
-    await address.getByLabel('Địa chỉ chi tiết').fill('Đường thử');
+    await address.getByLabel('Tên người nhận', { exact: true }).fill('Mya thử');
+    await address.getByLabel('Số điện thoại').fill('0900100011');
+    await address.getByLabel('Địa chỉ', { exact: true }).fill('Đường thử');
     await address.getByLabel('Tỉnh/Thành phố').selectOption('01');
     await address.getByLabel('Phường/Xã').selectOption('00004');
     await address.getByRole('checkbox', { name: 'Đặt làm mặc định' }).check();
-    await address.getByRole('button', { name: 'Lưu địa chỉ' }).click();
-    await expect(panel.getByText('Nhà thử', { exact: true })).toBeVisible();
-    await expect(panel.getByText('(Mặc định)', { exact: false })).toBeVisible();
+    await address.getByRole('button', { name: 'Xong', exact: true }).click();
+    await expect(panel.getByRole('rowheader', { name: 'Nhà thử Mặc định', exact: true })).toBeVisible();
 
     await page.getByRole('checkbox', { name: 'Chọn ' + created.code }).check();
     await page.getByRole('button', { name: 'Xuất file' }).click();

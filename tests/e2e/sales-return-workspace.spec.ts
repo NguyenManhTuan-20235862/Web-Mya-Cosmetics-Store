@@ -1,4 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
+import {addItem} from '../ui/pos-cart.js';
+import {reportScreen} from '../ui/report-panel.js';
 
 const session=process.env.MYA_RETURN_E2E_SESSION;
 test.skip(!session,'Requires the isolated sales return fixture');
@@ -11,38 +13,38 @@ async function openReturn(page:Page) {
   await page.goto('/');
   const nav=page.getByRole('navigation',{name:'Quản lý'});
   await nav.getByRole('button',{name:'Đơn hàng',exact:true}).click();
-  await nav.getByRole('link',{name:'Bán hàng POS',exact:true}).click();
-  await page.getByLabel('Hàng hóa (F3)',{exact:true}).fill('RET-E2E');
-  await page.getByRole('button',{name:/RET-E2E.*Son thử/}).click();
+  await nav.getByRole('link',{name:'Hóa đơn',exact:true}).click();
+  await page.getByRole('link',{name:'Hóa đơn',exact:true}).and(page.locator('.work-create')).click();
+  await addItem(page,'RET-E2E',/RET-E2E.*Son thử/);
   await page.getByLabel('Số lượng',{exact:true}).fill('2');
   await page.getByLabel('Tiền mặt khách đưa').fill('60000');
   await page.getByLabel(/Xác nhận khoản tiền đã nhận/).check();
-  await page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();
+  await page.getByRole('button',{name:'Thanh toán',exact:true}).click();
   const notice=page.getByRole('status').filter({hasText:'Đã lưu HD'});
   await expect(notice).toBeVisible();
   const invoice=(await notice.textContent())?.match(/HD\d+/u)?.[0];
   expect(invoice).toBeTruthy();
-  await page.getByRole('link',{name:'Về trang quản lý'}).click();
+  await page.goto('/');
   await nav.getByRole('button',{name:'Đơn hàng',exact:true}).click();
-  await nav.getByRole('link',{name:'Trả hàng bán',exact:true}).click();
-  await page.getByRole('button',{name:'Lập phiếu trả'}).click();
-  await page.getByLabel('Mã hóa đơn gốc',{exact:true}).fill(invoice!);
-  await page.getByRole('button',{name:'Tìm hóa đơn gốc'}).click();
-  await page.getByLabel('Hóa đơn nguồn').selectOption({label:invoice!});
+  await nav.getByRole('link',{name:'Trả hàng',exact:true}).click();
+  await page.getByRole('link',{name:'Trả hàng',exact:true}).and(page.locator('.work-create')).click();
+  const picker=page.getByRole('dialog',{name:'Chọn hóa đơn trả hàng'});
+  await picker.getByLabel('Theo mã hóa đơn').fill(invoice!);
+  await picker.getByRole('button',{name:'Tìm kiếm'}).click();
+  await picker.getByRole('button',{name:'Chọn '+invoice}).click();
 }
 
 test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi riêng',async({page,baseURL})=>{
   await openReturn(page);
   await page.getByLabel(/Số lượng trả RET-E2E/).fill('1');
-  await page.getByLabel('Lý do nhận trả').fill('Còn nguyên hộp');
-  await page.getByLabel('Đã nhận hàng và xác nhận hàng còn bán được').check();
-  await page.getByRole('button',{name:'Ghi nhận hàng trả'}).click();
-  const posted=page.getByRole('status').filter({hasText:'Đã ghi phiếu TH'});
+  await page.getByLabel('Lý do trả hàng').fill('Còn nguyên hộp');
+  await page.getByLabel('Đã nhận đủ hàng khách trả').check();
+  await page.getByRole('button',{name:/^Trả hàng \(F9\)/}).click();
+  const posted=page.getByRole('heading',{name:/^Đã ghi phiếu trả TH/});
   await expect(posted).toBeVisible();
   const code=(await posted.textContent())?.match(/TH\d+/u)?.[0];
   expect(code).toBeTruthy();
-  await page.getByRole('button',{name:'Quay lại'}).click();
-  await page.getByRole('button',{name:code!,exact:true}).click();
+  await page.getByRole('link',{name:'Xem phiếu trả'}).click();
   await page.getByRole('button',{name:'Hoàn tiền',exact:true}).click();
   await expect(page.getByText('Chưa có phiếu chi hoàn tiền.')).toBeVisible();
   await page.getByLabel('Phiếu thu nguồn').selectOption({index:1});
@@ -66,7 +68,7 @@ test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi ri�
   await chart.getByRole('combobox',{name:'Kỳ biểu đồ doanh thu'}).selectOption('TODAY');
   for(const name of ['Theo ngày','Theo giờ','Theo thứ']){
     await chart.getByRole('button',{name,exact:true}).press('Enter');
-    await expect(chart.getByText('Tổng trong kỳ:')).toContainText('30.000');
+    await expect(chart.locator('.dashboard-live-total')).toContainText('30.000');
   }
   await expect(page.getByRole('region',{name:'Top 10 khách mua nhiều nhất'})).toContainText('Khách lẻ');
   const activity=page.getByRole('region',{name:'Hoạt động bán hàng gần đây'});
@@ -77,14 +79,13 @@ test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi ri�
   }
   await activity.getByRole('link',{name:code!,exact:true}).first().click();
   await expect(page.getByRole('button',{name:code!,exact:true})).toBeVisible();
-  await page.goto('/reports');
-  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
-  await expect(page.locator('.report-meta').getByText('Doanh thu (VND):',{exact:false})).toContainText('30.000');
+  await page.goto('/reports/daily');
+  const report=reportScreen(page);
+  await expect(report.total.first()).toContainText('30.000');
   await expect(page.getByRole('rowheader',{name:code!})).toBeVisible();
-  await page.getByLabel('Nội dung').selectOption('DAILY_GOODS');
-  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
-  await expect(page.getByRole('cell',{name:'RET-E2E',exact:true})).toHaveCount(2);
-  await expect(page.getByText('Lợi nhuận gộp (VND)',{exact:true})).toBeVisible();
+  await report.panel.getByLabel('Mối quan tâm').selectOption('DAILY_GOODS');
+  await expect(page.getByRole('cell',{name:'RET-E2E',exact:true}).or(page.getByRole('rowheader',{name:'RET-E2E',exact:true}))).toHaveCount(2);
+  await expect(page.getByText('Lợi nhuận gộp',{exact:false}).first()).toBeVisible();
 });
 
 test('mất phản hồi sau khi ghi hàng và tiền vẫn kiểm tra lại đúng giao dịch',async({page,context,baseURL})=>{
@@ -104,24 +105,23 @@ test('mất phản hồi sau khi ghi hàng và tiền vẫn kiểm tra lại đ�
   }
   const receipts=await loseFirstResponse('**/api/v1/sales-returns');
   await page.getByLabel(/Số lượng trả RET-E2E/).fill('2');
-  await page.getByLabel('Lý do nhận trả').fill('Còn nguyên hộp');
-  await page.getByLabel('Đã nhận hàng và xác nhận hàng còn bán được').check();
-  await page.getByRole('button',{name:'Ghi nhận hàng trả'}).click();
-  const retry=page.getByRole('button',{name:'Kiểm tra lại giao dịch nhận hàng'});
+  await page.getByLabel('Lý do trả hàng').fill('Còn nguyên hộp');
+  await page.getByLabel('Đã nhận đủ hàng khách trả').check();
+  await page.getByRole('button',{name:/^Trả hàng \(F9\)/}).click();
+  const retry=page.getByRole('button',{name:'Kiểm tra lại giao dịch'});
   await expect(retry).toBeEnabled();
-  const read=page.waitForResponse('**/api/v1/invoices/*/sales-return-options');
+  // Đang chờ xác nhận thì không sửa được số lượng, kể cả khi mạng rớt rồi có lại.
   await context.setOffline(true);
   await context.setOffline(false);
-  expect((await (await read).json()).lines[0].quantityRemaining).toBe(0);
+  await expect(page.getByLabel(/Số lượng trả RET-E2E/)).toBeDisabled();
   await retry.click();
-  const notice=page.getByRole('status').filter({hasText:'Đã ghi phiếu TH'});
+  const notice=page.getByRole('heading',{name:/^Đã ghi phiếu trả TH/});
   await expect(notice).toBeVisible();
   expect(receipts).toEqual([receipts[0],receipts[0]]);
   const code=(await notice.textContent())!.match(/TH\d+/u)![0];
   const toggle=page.getByRole('button',{name:code,exact:true});
   const money=page.getByRole('button',{name:'Hoàn tiền',exact:true});
-  await page.getByRole('button',{name:'Quay lại'}).click();
-  await toggle.click();
+  await page.getByRole('link',{name:'Xem phiếu trả'}).click();
   await money.click();
   const refunds=await loseFirstResponse('**/api/v1/sales-returns/*/refunds');
   await page.getByLabel('Phiếu thu nguồn').selectOption({index:1});

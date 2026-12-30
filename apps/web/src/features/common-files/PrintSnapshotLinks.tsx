@@ -27,19 +27,21 @@ export function PrintSnapshotLinks({kind,id,formats=['A4'],revision,label='Bản
   const a4Href=query.isError?null:query.isPending||a4?.status==='PENDING'||a4?.status==='RUNNING'
     ?undefined:a4?.status==='READY'?'/api/v1/print-documents/'+encodeURIComponent(a4.id)+'/pdf':null;
   useEffect(()=>{if(a4Href!==undefined)onA4Href?.(a4Href);},[onA4Href,a4Href]);
+  const ready=query.data?.some(row=>row.status==='READY');
   return <section aria-label={label}>
     {query.isPending?<p role="status">Đang kiểm tra bản in PDF.</p>:query.error?
       <p role="alert">{query.error.message} <button className="button secondary" type="button" onClick={()=>void query.refetch()}>Kiểm tra lại</button></p>:
       <>
-        {title?<strong className="print-title">{title}</strong>:<p className="work-hint">{kind==='STOCKTAKE'?stocktakeNote:printSnapshotNote}</p>}
-        {formats.map(format=>{
-          const row=query.data?.find(row=>row.format===format);
+        {title&&<strong className="print-title">{title}</strong>}
+        {!title&&ready&&<p className="work-hint">{kind==='STOCKTAKE'?stocktakeNote:printSnapshotNote}</p>}
+        {query.data?.length?formats.map(format=>{
+          const row=query.data.find(row=>row.format===format);
           return <div key={format}>{row?.status==='READY'?
             <a className="button secondary" href={'/api/v1/print-documents/'+encodeURIComponent(row.id)+'/pdf'} target="_blank" rel="noopener noreferrer">Mở PDF {format}</a>:
             row?.status==='FAILED'?<p role="alert">Tạo PDF {format} thất bại.</p>:
               <p role="status">{row?'Đang tạo PDF '+format+'.':'Chưa có bản PDF '+format+' đã lưu.'}</p>}</div>;
-        })}
-        {formats.some(format=>query.data?.find(row=>row.format===format)?.status!=='READY')&&<button className="button secondary" type="button" disabled={query.isFetching}
+        }):<p role="status">Chưa có bản PDF đã lưu</p>}
+        {formats.some(format=>query.data?.find(row=>row.format===format)?.status!=='READY')&&<button className="text-link" type="button" disabled={query.isFetching}
           onClick={()=>void query.refetch()}>Kiểm tra lại</button>}
       </>}
   </section>;

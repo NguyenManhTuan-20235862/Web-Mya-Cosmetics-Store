@@ -35,7 +35,7 @@ test('HH37 blocks a SKU from a draft and deletes only a typed, eligible SKU',asy
   const confirm=dialog.getByRole('button',{name:'Xóa vĩnh viễn',exact:true});
   await dialog.getByRole('textbox',{name:'Nhập lại mã SKU',exact:true}).fill(tag+'-D');
   await expect(confirm).toBeDisabled();
-  await dialog.getByRole('button',{name:'Hủy',exact:true}).click();
+  await dialog.getByRole('button',{name:'Bỏ qua',exact:true}).click();
   await expect(page.getByRole('button',{name:'SKU tạo nhầm '+tag,exact:true})).toBeVisible();
   await button.click();
   await dialog.getByRole('textbox',{name:'Nhập lại mã SKU',exact:true}).fill(tag+'-A');

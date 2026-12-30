@@ -23,11 +23,11 @@ export function ProductNotes({ productId, load, edit }: NotesProps & { edit?: Ed
   }
   if (edit) return <ProductNotesForm baseline={notes.data} {...edit} />;
   return (
-    <dl className="product-detail-fields">
+    <dl className="product-note-cards">
       {fields.map(([key, label]) => (
         <div key={key}>
           <dt>{label}</dt>
-          <dd className="product-note-text">{notes.data[key] || '—'}</dd>
+          <dd className="product-note-text" data-empty={!notes.data[key] || undefined}>{notes.data[key] || (key === 'description' ? 'Chưa có mô tả' : 'Chưa có ghi chú')}</dd>
         </div>
       ))}
     </dl>
@@ -54,7 +54,7 @@ function ProductNotesForm({ baseline, saving, saveError, onSave }: EditProps & {
         </div>)}
         <div className="dialog-foot">
           {saveError && <p className="status-error" role="alert">{saveError.message}</p>}
-          <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+          <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
           <button type="submit" className="button" disabled={!dirty}>{saving ? 'Đang lưu…' : 'Lưu ghi chú'}</button>
         </div>
       </fieldset>

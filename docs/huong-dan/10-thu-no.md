@@ -2,10 +2,11 @@
 
 ![Chi tiết khách hàng và công nợ](anh/10-thu-no.png)
 
-1. Vào **Khách hàng**, tìm đúng mã, mở chi tiết/công nợ. Phân biệt nợ POS có thể thu với COD theo dõi/nợ hãng.
-2. Bấm **Thu nợ** khi còn phải thu. Nhập số thực nhận, lý do, quỹ; không thu quá. Mặc định phân bổ hóa đơn cũ nhất trước; chỉ phân bổ thủ công khi có căn cứ.
-3. Bấm **Xác nhận** và kiểm hộp xác nhận khi tiền đã vào quỹ. Không ghi khoản chưa nhận.
-4. Kiểm phiếu thu, số còn phải thu và từng hóa đơn phân bổ. Nếu nợ đầu kỳ chưa xác minh, không coi là số đã chốt.
+1. Vào **Khách hàng**, tìm đúng mã, mở hồ sơ, chọn tab **Nợ cần thu từ khách**. Phân biệt nợ POS có thể thu với COD theo dõi/nợ hãng.
+2. Bấm **Thanh toán** khi còn phải thu. Nhập số thực nhận, phương thức thanh toán, ghi chú; không thu quá. Mặc định trừ hóa đơn cũ nhất trước; chỉ tích **Tự chia tiền vào từng hóa đơn** khi có căn cứ.
+3. Bấm **Tạo phiếu thu** và đọc hộp hỏi lại khi tiền đã vào quỹ. Không ghi khoản chưa nhận.
+4. Sửa sai số nợ: dùng **Điều chỉnh**, nhập **Giá trị nợ điều chỉnh** và mô tả.
+5. Kiểm phiếu thu, số còn phải thu và từng hóa đơn phân bổ. Nếu nợ đầu kỳ chưa xác minh, không coi là số đã chốt.
 
 **Kiểm tra:** nợ giảm theo khoản thu, có phiếu thu; COD đi theo vận đơn. Không lập thêm phiếu thu tay trùng.
 

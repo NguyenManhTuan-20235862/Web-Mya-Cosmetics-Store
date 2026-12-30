@@ -10,8 +10,9 @@ for(const role of ['ADMIN','STAFF'] as const)test(role+' order settings visibili
  await page.route('**/api/v1/pos/options',r=>r.fulfill({json:{warehouses:[],priceLists:[],bankAccounts:[]}}));
  for(const path of ['/orders/bookings','/orders/invoices','/orders/pos']){
   await page.goto(path);
+  if(path==='/orders/pos')await page.getByRole('button',{name:'Menu bán hàng'}).click();
   await expect(page.locator('main').getByRole('link',{name:'Thiết lập Đơn hàng'})).toHaveCount(role==='ADMIN'?1:0);
-  if(role==='ADMIN'&&path==='/orders/bookings')await expect(page.getByText('Giảm giá đã lưu',{exact:true}).locator('..')).toContainText(/2[.,]000/);
+  if(role==='ADMIN'&&path==='/orders/bookings'){await page.getByRole('button',{name:'DH1',exact:true}).click();await expect(page.getByRole('term').filter({hasText:/^Giảm giá$/}).locator('..')).toContainText(/2[.,]000/);}
  }
 });
 test('bank settings select only codes supplied by supported catalogue and display legacy separately',async({page})=>{
@@ -19,7 +20,7 @@ test('bank settings select only codes supplied by supported catalogue and displa
  await page.route('**/api/v1/cashbook/accounts',r=>r.fulfill({json:{banks:['ACB','VCB'],warehouses:[],accounts:[{
   id:'b238489b-8088-4fd7-b7ae-5fb168c71de7',kind:'BANK',name:'Legacy',note:'',warehouseId:null,active:true,version:1,bankCode:'OLD',bankNumber:'0001',holder:'Fixture',isDefault:false}]}}));
  await page.goto('/settings/cashbook');
- await page.getByRole('button',{name:'+ Thêm tài khoản'}).click();
+ await page.getByRole('button',{name:'Thêm tài khoản'}).click();
  const select=page.getByRole('combobox',{name:'Ngân hàng',exact:true});
  await expect(select.locator('option')).toHaveText(['Chọn ngân hàng','ACB – Á Châu','VCB – Vietcombank (Ngoại thương)']);
  await page.getByRole('button',{name:'Bỏ qua',exact:true}).click();

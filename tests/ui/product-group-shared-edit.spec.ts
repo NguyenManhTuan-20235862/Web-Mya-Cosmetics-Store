@@ -33,6 +33,7 @@ test('bulk edit is opt-in, previews exact SKU set and requires renewed confirmat
   await page.getByRole('button',{name:'Son chung',exact:true}).click();
   await page.getByRole('button',{name:product.name,exact:true}).click();
   const detail=page.getByRole('region',{name:'Chi tiết HH25-A'});
+  await detail.getByRole('button',{name:'Thao tác khác',exact:true}).click();
   await detail.getByRole('button',{name:'Sửa thông tin chung',exact:true}).click();
   const modal=page.getByRole('dialog');
   await expect(modal.getByRole('button',{name:'Xem trước',exact:true})).toBeDisabled();

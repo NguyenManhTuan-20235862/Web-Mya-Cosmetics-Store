@@ -66,7 +66,8 @@ test('an admin manages units and assigns an existing SKU without changing the st
   expect(await page.locator('html').evaluate(element => element.scrollWidth)).toBe(390);
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: 'Hàng hóa', exact: true }).click();
+  await page.getByRole('button', { name: 'Hàng hóa', exact: true }).click();
+  await page.getByRole('link', { name: 'Danh sách hàng hóa', exact: true }).click();
   await page.getByRole('combobox', { name: 'Đơn vị tính', exact: true }).selectOption('unassigned');
   const row = page.getByRole('row').filter({ hasText: 'LEGACY-SON' }).first();
   await expect(row.getByText('Chưa gán đơn vị')).toBeVisible();
@@ -76,15 +77,14 @@ test('an admin manages units and assigns an existing SKU without changing the st
   await expect(assignment.getByText(/LEGACY-SON.*12/)).toBeVisible();
   await assignment.getByLabel('Đơn vị cơ bản').selectOption(unitId);
   await assignment.getByRole('button', { name: 'Lưu' }).click();
-  await expect(page.getByText('Không có hàng hóa phù hợp.')).toBeVisible();
+  await expect(page.getByText('Không tìm thấy hàng phù hợp.')).toBeVisible();
   await page.getByRole('combobox', { name: 'Đơn vị tính', exact: true }).selectOption('');
   await expect(row.getByText('12 Thỏi')).toBeVisible();
 
   await mockCatalogSettings(page);
   await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: [] }));
-  await page.getByRole('link', { name: 'Thiết lập', exact: true }).click();
-  await page.getByRole('navigation', { name: 'Thiết lập hàng hóa', exact: true })
-    .getByRole('link', { name: 'Đơn vị tính', exact: true }).click();
+  await page.goto('/settings/goods');
+  await page.getByRole('link', { name: 'Đơn vị tính', exact: true }).click();
   await page.getByRole('button', { name: 'Đổi tên Thỏi' }).click();
   const rename = page.getByRole('dialog', { name: 'Đổi tên đơn vị tính' });
   await rename.getByLabel('Tên đơn vị tính').fill('Trùng');

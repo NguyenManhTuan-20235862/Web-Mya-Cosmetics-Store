@@ -21,16 +21,18 @@ test('Employee UI uses real Keycloak credentials, locks/unlocks accounts and cha
   const tag=randomUUID().slice(0,8);
   const name='Đỗ Hội '+tag;
   const username='employee-'+tag;
-  await page.getByRole('button',{name:'Thêm nhân viên'}).click();
+  await page.getByRole('button',{name:'Nhân viên',exact:true}).click();
   await page.getByLabel('Họ tên',{exact:true}).fill(name);
   await page.getByLabel('Điện thoại',{exact:true}).fill('0900550122');
-  await page.getByRole('button',{name:'Lưu hồ sơ'}).click();
-  await page.getByLabel('Tìm nhân viên').fill('do hoi '+tag);
-  await page.getByLabel('Tìm nhân viên').press('Enter');
+  await page.getByRole('button',{name:'Lưu',exact:true}).click();
+  const find=page.getByRole('search').getByRole('searchbox').first();
+  await find.fill('do hoi '+tag);
+  await find.press('Enter');
   await expect(page.getByText('NV000001',{exact:true}).first()).toBeVisible();
   await page.getByRole('button',{name:new RegExp('Xem hồ sơ '+name)}).click();
   const profile=page.getByRole('region',{name:'Hồ sơ '+name,exact:true});
   await expect(profile.getByRole('heading',{name,exact:true})).toBeVisible();
+  await profile.getByRole('tab',{name:'Tài khoản đăng nhập'}).click();
   await profile.getByRole('button',{name:'Cấp tài khoản'}).click();
   const pass=randomUUID();
   await page.getByLabel('Tên đăng nhập',{exact:true}).fill(username,{timeout:10000});
@@ -108,22 +110,25 @@ test('Employee UI uses real Keycloak credentials, locks/unlocks accounts and cha
     try{await expect.poll(async()=>(await staff.cookies(baseURL)).some(cookie=>cookie.name==='mya_session')).toBe(true);}
     catch {throw Error('Store session not issued at '+new URL(login.url()).pathname+' ('+await login.title()+'): '+(await login.locator('h1').allTextContents()).join(' '));}
 
-    page.once('dialog',dialog=>void dialog.accept());
+    await profile.getByRole('tab',{name:'Thông tin'}).click();
     await profile.getByRole('button',{name:'Ngừng hoạt động',exact:true}).click();
-    await expect(page.getByText('Không có nhân viên khớp bộ lọc.',{exact:true})).toBeVisible();
+    await page.getByRole('alertdialog').getByRole('button',{name:'Ngừng hoạt động',exact:true}).click();
+    await expect(page.getByText('Không có nhân viên phù hợp.',{exact:true})).toBeVisible();
     expect((await staff.request.get(baseURL+'/api/v1/employees')).status()).toBe(401);
     await staff.clearCookies();
     await authenticate(login,username,generated);
     await expect(login.locator('#password')).toBeVisible();
     expect((await staff.cookies(baseURL)).some(cookie=>cookie.name==='mya_session')).toBe(false);
-    await page.getByRole('button',{name:/^Bộ lọc/}).click();
-    await page.getByRole('combobox',{name:'Trạng thái',exact:true}).selectOption('inactive');
+    const filters=page.getByRole('complementary',{name:'Bộ lọc nhân viên'});
+    if(!await filters.isVisible())await page.getByRole('button',{name:'Bộ lọc',exact:true}).click();
+    await filters.getByRole('button',{name:'Ngừng hoạt động',exact:true}).click();
     await page.getByRole('button',{name:new RegExp('Xem hồ sơ '+name)}).click();
-    page.once('dialog',dialog=>void dialog.accept());
     await profile.getByRole('button',{name:'Kích hoạt lại',exact:true}).click();
-    await expect(page.getByText('Không có nhân viên khớp bộ lọc.',{exact:true})).toBeVisible();
-    await page.getByRole('combobox',{name:'Trạng thái',exact:true}).selectOption('active');
+    await page.getByRole('alertdialog').getByRole('button',{name:'Kích hoạt lại',exact:true}).click();
+    await expect(page.getByText('Không có nhân viên phù hợp.',{exact:true})).toBeVisible();
+    await filters.getByRole('button',{name:'Đang hoạt động',exact:true}).click();
     await page.getByRole('button',{name:new RegExp('Xem hồ sơ '+name)}).click();
+    await profile.getByRole('tab',{name:'Tài khoản đăng nhập'}).click();
     await expect(profile.getByText('Đang khóa',{exact:true})).toBeVisible();
 
     // Activating the employee profile alone must not unlock the account.

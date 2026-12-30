@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -7,8 +7,11 @@ import { WorkColumns } from '../../app/WorkColumns.js';
 import { StaffAction } from './StaffAction.js';
 import { StaffPermissions } from './StaffPermissions.js';
 import {StaffSecurityActions} from './StaffSecurity.js';
+import { rowClick } from '../../app/row-click.js';
+import { WorkFilterButton, WorkSearch } from '../../app/WorkSearch.js';
 import { ListPagination } from '../../app/ListPagination.js';
 import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
+import '../../app/filter-box.css';
 import '../attributes/goods-settings.css';
 import './user-settings.css';
 
@@ -22,11 +25,13 @@ const columnLabels = {displayName:'Tên hiển thị',username:'Tên đăng nh�
   email:'Email',birthDate:'Sinh nhật',address:'Địa chỉ',region:'Khu vực',ward:'Phường/Xã',notes:'Ghi chú'} satisfies Record<Column,string>;
 const availableColumns = Object.keys(columnLabels) as Column[];
 const defaultColumns = availableColumns.slice(0,5);
+const roles = [['','Tất cả'],['ADMIN','Admin'],['STAFF','Staff']] as const;
+const statuses = [['active','Đang hoạt động'],['inactive','Ngừng hoạt động'],['all','Tất cả']] as const;
 function accountCell(account:Account,column:Column):ReactNode {
   if(column==='role')return roleLabel[account.role];
   if(column==='status')return <StateBadge active={account.active}/>;
-  if(column==='birthDate')return account.birthDate?.split('-').reverse().join('/')??'Chưa ghi nhận';
-  if(column==='region'||column==='ward')return account[column]??'Chưa ghi nhận';
+  if(column==='birthDate')return account.birthDate?.split('-').reverse().join('/')??'—';
+  if(column==='region'||column==='ward')return account[column]??'—';
   return account[column]??'—';
 }
 
@@ -102,8 +107,10 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
   const role = rawRole === 'ADMIN' || rawRole === 'STAFF' ? rawRole : undefined;
   const rawStatus = params.get('status');
   const status = rawStatus === 'all' || rawStatus === 'inactive' ? rawStatus : 'active';
-  // Điện thoại mở sẵn danh sách; bộ lọc chỉ mở khi đang có điều kiện lọc.
-  const [filtersVisible, setFiltersVisible] = useState(() => Boolean(role) || status !== 'active' || window.matchMedia('(width >= 48rem)').matches);
+  const panel = useId();
+  // Điện thoại mở sẵn danh sách, bộ lọc nằm sau nút.
+  const [filtersOpen, setFiltersOpen] = useState(() => window.matchMedia('(width >= 48rem)').matches);
+  const used = [role, status !== 'active'].filter(Boolean).length;
   const page = Math.min(10000, Math.max(1, Number.parseInt(params.get('page') ?? '', 10) || 1));
   const pageSize = sizes.find(size => size === Number(params.get('size'))) ?? 20;
   const about = params.get('tab') === 'roles';
@@ -143,9 +150,20 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
   function filter(changes: Record<string, string | null>) {
     setParams(next({ ...changes, page: null, account: null }));
   }
+  useEffect(() => {
+    const typed = search.value.trim();
+    if (typed === q) return;
+    const timer = window.setTimeout(() => setParams(old => {
+      const result = new URLSearchParams(old);
+      if (typed) result.set('q', typed); else result.delete('q');
+      result.delete('page'); result.delete('account');
+      return result;
+    }, { replace: true }), 250);
+    return () => window.clearTimeout(timer);
+  }, [search.value, q, setParams]);
 
-  return <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập" /><article className="user-settings" aria-labelledby="users-title">
-    <header className="page-heading"><p>Thiết lập / Người dùng</p>
+  return <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập" /><article className="user-settings filter-page" aria-labelledby="users-title">
+    <header className="page-heading">
       <h1 id="users-title" tabIndex={-1}>Quản lý người dùng</h1>
       <p>Tài khoản đăng nhập Store và hồ sơ nhân viên đã liên kết.</p>
     </header>
@@ -161,45 +179,32 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
         <dt>Staff</dt><dd>Tài khoản nhân viên. Chỉ có quyền do Admin cấp; tài khoản mới mặc định chưa có quyền nghiệp vụ.</dd></dl>
     </section> : <section className="user-results" aria-labelledby="users-list-title">
         <h2 id="users-list-title" className="sr-only">Danh sách tài khoản</h2>
-        <div className="user-tools">
-          <form className="user-search" role="search" onSubmit={e => {
-            e.preventDefault();
-            filter({ q: search.value.trim() });
-          }}>
-            <label className="field"><span className="sr-only">Tên tài khoản hoặc nhân viên</span>
-              <input type="search" maxLength={100} placeholder="Tên, tên đăng nhập, điện thoại hoặc email" value={search.value}
-                onChange={e => setSearch({ base: q, value: e.target.value })} />
-            </label>
-            <button type="submit" className="button secondary">Tìm kiếm</button>
-          </form>
-          <button type="button" className="button secondary" aria-expanded={filtersVisible} aria-controls="user-filters"
-            onClick={() => setFiltersVisible(value => !value)}>{filtersVisible ? 'Đóng bộ lọc' : 'Mở bộ lọc'}</button>
-          {!preferences.isPending && !preferences.isError && <WorkColumns title="Cấu hình cột tài khoản" labels={columnLabels}
-            available={availableColumns} columns={columns} onSave={saveColumns}/>}
-          <StaffAction mode="create" viewerId={viewerId} />
+        <div className="work-bar">
+          <WorkFilterButton open={filtersOpen} count={used} controls={panel} onToggle={() => setFiltersOpen(!filtersOpen)} />
+          <WorkSearch label="Tìm tài khoản" placeholder="Theo tên, tên đăng nhập, điện thoại, email" value={search.value}
+            onChange={value => setSearch({ base: q, value })} onSearch={() => filter({ q: search.value.trim() })} />
+          <div className="work-bar-actions">
+            <StaffAction mode="create" viewerId={viewerId} />
+            {!preferences.isPending && !preferences.isError && <WorkColumns title="Cấu hình cột tài khoản" labels={columnLabels}
+              available={availableColumns} columns={columns} onSave={saveColumns}/>}
+          </div>
         </div>
         {preferences.isError && <Retry message={preferences.error.message} onRetry={()=>void preferences.refetch()}/>}
-        <div className="user-filters" id="user-filters" role="group" aria-label="Bộ lọc tài khoản" hidden={!filtersVisible}>
-          <label className="field">Vai trò<select value={role ?? ''} onChange={e => filter({ role: e.target.value })}>
-            <option value="">Tất cả vai trò</option><option value="ADMIN">Admin</option><option value="STAFF">Staff</option>
-          </select></label>
-          <label className="field">Trạng thái<select value={status} onChange={e => filter({ status: e.target.value === 'active' ? null : e.target.value })}>
-            <option value="active">Đang hoạt động</option><option value="inactive">Ngừng hoạt động</option><option value="all">Tất cả</option>
-          </select></label>
-          <button type="button" className="button secondary" onClick={() => {
-            setSearch({ base: '', value: '' });
-            filter({ q: null, role: null, status: null });
-          }}>Đặt lại</button>
+        <div className="settings-filters" id={panel} role="group" aria-label="Bộ lọc tài khoản" hidden={!filtersOpen}>
+          <fieldset><legend>Vai trò</legend><div className="filter-pills">{roles.map(([value, name]) => <button key={value} type="button" className="filter-pill"
+            aria-pressed={(role ?? '') === value} onClick={() => filter({ role: value })}>{name}</button>)}</div></fieldset>
+          <fieldset><legend>Trạng thái</legend><div className="filter-pills">{statuses.map(([value, name]) => <button key={value} type="button" className="filter-pill"
+            aria-pressed={status === value} onClick={() => filter({ status: value === 'active' ? null : value })}>{name}</button>)}</div></fieldset>
+          {used > 0 && <button type="button" className="text-link" onClick={() => filter({ role: null, status: null })}>Xóa bộ lọc</button>}
         </div>
-        {!filtersVisible && <p className="user-hint">Đang lọc: {role ? roleLabel[role] : 'Tất cả vai trò'} · {status === 'all'
-          ? 'Tất cả trạng thái' : status === 'inactive' ? 'Ngừng hoạt động' : 'Đang hoạt động'}.</p>}
         {query.isPending ? <p role="status">Đang tải danh sách tài khoản…</p>
           : query.isError ? <Retry message={query.error.message} onRetry={() => void query.refetch()} />
           : <>
             {query.data.items.length ? <div className="work-inset" role="region" aria-label="Bảng tài khoản" tabIndex={0}>
               <table className="work-table user-table" data-cards><thead><tr>
                 {columns.map(column=><th key={column} scope="col">{columnLabels[column]}</th>)}
-              </tr></thead><tbody>{query.data.items.map(account => <tr key={account.id}>
+              </tr></thead><tbody>{query.data.items.map(account => <tr key={account.id} data-row=""
+                onClick={rowClick(() => void navigate({ search: next({ account: account.id }).toString() }, { state: { fromUserList: true } }))}>
                 {columns.map((column,index)=>index===0
                   ? <th scope="row" key={column}><Link id={'user-open-' + account.id} aria-haspopup="dialog"
                     {...(column!=='displayName'&&{'aria-label':'Chi tiết tài khoản '+account.displayName})}
@@ -207,7 +212,7 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
                     {account.isSelf && <span className="user-self">Tôi</span>}</th>
                   : <td key={column} data-label={columnLabels[column]}>{accountCell(account,column)}</td>)}
               </tr>)}</tbody></table>
-            </div> : <p>{page > 1 && query.data.total > 0 ? 'Trang này không còn tài khoản.' : 'Không có tài khoản phù hợp.'}</p>}
+            </div> : <p>{page > 1 && query.data.total > 0 ? 'Trang này không còn tài khoản.' : 'Không tìm thấy tài khoản phù hợp.'}</p>}
             <ListPagination label="Phân trang tài khoản" itemLabel="tài khoản" page={page} pageSize={pageSize} pageSizes={sizes} total={query.data.total}
               pageCount={Math.min(10000, Math.max(1, Math.ceil(query.data.total / pageSize)))} onPage={value => setParams(next({ page: String(value) }))}
               onPageSize={size => filter({ size: String(size) })} />

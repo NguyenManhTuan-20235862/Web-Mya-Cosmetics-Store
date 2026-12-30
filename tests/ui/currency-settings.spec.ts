@@ -13,11 +13,12 @@ async function fixture(page: Page, role: 'ADMIN' | 'STAFF' | null) {
 test('Admin finds currency settings in the sidebar, including by keyboard and accent-free search', async ({ page }) => {
   await fixture(page, 'ADMIN');
   await page.goto('/settings/goods');
-  await page.getByRole('navigation', { name: 'Thiết lập hàng hóa' }).getByRole('link', { name: title, exact: true }).click();
+  await page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: title, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(path + '$'));
   await expect(page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: title })).toHaveAttribute('aria-current', 'page');
-  await page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: 'Thiết lập hàng hóa', exact: true }).click();
-  const search = page.getByRole('searchbox', { name: 'Tìm thiết lập hàng hóa' });
+  await page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: 'Hàng hóa', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Thiết lập Hàng hóa' })).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Tìm thiết lập' });
   const result = page.getByRole('navigation', { name: 'Kết quả tìm kiếm' }).getByRole('link', { name: title });
   for (const query of ['Tiền tệ', ' QUAN LY TIEN TE ']) {
     await search.fill(query);
@@ -40,8 +41,8 @@ test('currency settings on mobile is read-only and does not request a configurat
   await page.goto(path);
   const content = page.getByRole('article');
   await expect(content.getByText('Đồng Việt Nam (VND)')).toBeVisible();
-  await expect(content.getByText('1.234.567', { exact: true })).toBeVisible();
-  await expect(content.getByText('1.234,56789 ₫', { exact: true })).toBeVisible();
+  await expect(content.getByText('Ví dụ: 1.234.567', { exact: true })).toBeVisible();
+  await expect(content.getByText('Ví dụ: 1.234,56789 ₫', { exact: true })).toBeVisible();
   await expect(content.locator('form, button, input:not([type="search"]), select, textarea, [role="switch"]')).toHaveCount(0);
   await page.getByRole('searchbox', { name: 'Tìm thiết lập' }).fill('ty gia');
   await expect(page.getByText('Không có kết quả.')).toBeVisible();

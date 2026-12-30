@@ -1,6 +1,8 @@
 import {expect,test} from '@playwright/test';
+import {pickDatePreset} from './filter-date.js';
+import {reportScreen} from './report-panel.js';
 
-for(const width of [390,1440])test('172.2 AC-REPORT-013: rejected range opens the filter panel and hides the previous numbers at '+width,async({page})=>{
+for(const width of [390,1440])test('172.2 AC-REPORT-013: rejected hours show the reason and hide the previous numbers at '+width,async({page})=>{
   await page.setViewportSize({width,height:844});
   const id='20000000-0000-4000-8000-000000000173',at='2026-12-26T03:00:00Z';
   const inputs:{report:string}[]=[];
@@ -15,24 +17,25 @@ for(const width of [390,1440])test('172.2 AC-REPORT-013: rejected range opens th
     return route.fulfill({status:404,json:{detail:'Không có dữ liệu thử'}});
   });
   await page.goto('/reports');
-  const result=page.getByRole('region',{name:'Kết quả báo cáo'}),row=result.getByRole('rowheader',{name:'HD000001'});
+  const {panel,sheet,result,lines}=reportScreen(page),row=lines.filter({hasText:'HD000001'});
   await expect(row).toBeVisible();
-  const toggle=page.getByRole('button',{name:/^Bộ lọc/});
+  const toggle=page.getByRole('button',{name:/^(Bộ|Ẩn bộ|Hiện bộ) lọc/});
   if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
-  await page.getByLabel('Từ giờ (không bắt buộc)').fill('09:00');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded','false');
-  await page.getByRole('group',{name:'Loại báo cáo'}).getByRole('button',{name:'Bán hàng',exact:true}).click();
-  const message=page.getByRole('alert').filter({hasText:'Lọc giờ chỉ hỗ trợ một ngày'});
+  await panel.getByLabel('Từ giờ').fill('10:00');
+  await panel.getByLabel('Đến trước giờ').fill('09:00');
+  const message=panel.getByRole('alert');
+  await expect(message).toHaveText('Giờ kết thúc phải sau giờ bắt đầu.');
   await expect(message).toBeInViewport();
-  await expect(toggle).toHaveAttribute('aria-expanded','true');
   await expect(row).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Xuất Excel'})).toHaveCount(0);
-  await expect(result.getByText('Sửa bộ lọc rồi lập lại báo cáo.')).toBeVisible();
-  expect(inputs).toHaveLength(1);
-  await page.getByLabel('Đến trước giờ').fill('10:00');
-  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
+  await expect(sheet.getByText('Sửa giờ ở bộ lọc để xem báo cáo.')).toBeVisible();
+  for(const name of ['Làm mới','In báo cáo'])await expect(result.getByRole('button',{name,exact:true})).toBeDisabled();
+  await panel.getByLabel('Đến trước giờ').fill('11:00');
   await expect(row).toBeVisible();
   await expect(message).toHaveCount(0);
-  expect(inputs.at(-1)).toMatchObject({report:'SALES_TIME',fromTime:'09:00',untilTime:'10:00'});
+  expect(inputs.at(-1)).toMatchObject({report:'DAILY_SALES',fromTime:'10:00',untilTime:'11:00'});
+  expect(inputs.some(x=>JSON.stringify(x).includes('"untilTime":"09:00"'))).toBe(false);
+  // Kỳ nhiều ngày thì ẩn ô giờ và không gửi giờ đã gõ.
+  await pickDatePreset(page,'Thời gian','7 ngày qua');
+  await expect(panel.getByLabel('Từ giờ')).toHaveCount(0);
+  await expect.poll(()=>inputs.at(-1)).not.toHaveProperty('fromTime');
 });

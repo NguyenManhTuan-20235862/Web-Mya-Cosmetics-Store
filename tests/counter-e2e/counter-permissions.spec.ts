@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {expect,test} from '@playwright/test';
+import {addItem,lineMenu,pickCustomer} from '../ui/pos-cart.js';
 
 test('explicit counter grants sell and read own invoice, then revoke an open Staff session',async({page,browser,baseURL})=>{
   const admin=process.env.MYA_COUNTER_ADMIN_SESSION,staff=process.env.MYA_COUNTER_STAFF_SESSION;
@@ -18,7 +19,7 @@ test('explicit counter grants sell and read own invoice, then revoke an open Sta
     const otherInvoice=await other.json();
     await staffPage.goto('/orders/pos');
     expect((await staffPage.request.get('/api/v1/pos/options')).status()).toBe(403);
-    await expect(staffPage.getByRole('heading',{name:'Bán hàng POS'})).toHaveCount(0);
+    await expect(staffPage.getByLabel('Hàng hóa (F3)')).toHaveCount(0);
     await page.goto('/settings/users');
     await page.getByRole('link',{name:'Counter staff',exact:true}).click();
     const open=page.getByRole('button',{name:'Phân quyền',exact:true});
@@ -30,21 +31,20 @@ test('explicit counter grants sell and read own invoice, then revoke an open Sta
     await dialog.getByRole('button',{name:'Lưu quyền'}).click();
     await expect(page.getByText('Đã cập nhật quyền.',{exact:true})).toBeVisible();
     await staffPage.goto('/orders/pos?mode=delivery');
-    await expect(staffPage.getByRole('heading',{name:'Bán hàng POS'})).toBeVisible();
+    await expect(staffPage.getByLabel('Hàng hóa (F3)')).toBeVisible();
     await expect(staffPage.getByRole('group',{name:'Chế độ'}).getByRole('button',{name:'Bán nhanh'})).toHaveAttribute('aria-pressed','true');
     await expect(staffPage.getByRole('button',{name:'Bán giao hàng'})).toHaveCount(0);
-    await staffPage.getByLabel('Hàng hóa (F3)').fill('COUNTER-E2E');
-    await staffPage.getByRole('button',{name:/COUNTER-E2E.*Counter product/}).click();
-    await expect(staffPage.getByText('Giảm giá toàn phiếu')).toHaveCount(0);
-    await staffPage.getByRole('button',{name:'Ghi chú COUNTER-E2E',exact:true}).click();
+    await addItem(staffPage,'COUNTER-E2E',/COUNTER-E2E.*Counter product/);
+    await expect(staffPage.getByRole('group',{name:/Giảm giá toàn phiếu/})).toHaveCount(0);
+    await expect(staffPage.getByRole('button',{name:'Đơn giá, giảm giá COUNTER-E2E'})).toHaveCount(0);
+    await lineMenu(staffPage,'COUNTER-E2E','Ghi chú');
     await expect(staffPage.getByLabel('Ghi chú dòng COUNTER-E2E')).toBeVisible();
     await expect(staffPage.getByLabel(/Giảm giá dòng COUNTER-E2E/)).toHaveCount(0);
-    await staffPage.getByLabel('Khách hàng (F4)').fill('KH-COUNTER');
-    await staffPage.getByRole('button',{name:/KH-COUNTER.*Counter customer/}).click();
+    await pickCustomer(staffPage,'KH-COUNTER');
     await expect(staffPage.getByText('Ghi phải thu cho khách đã chọn')).toHaveCount(0);
     await staffPage.getByLabel('Tiền mặt khách đưa').fill('30000');
     await staffPage.getByLabel('Xác nhận khoản tiền đã nhận').check();
-    await staffPage.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();
+    await staffPage.getByRole('button',{name:'Thanh toán',exact:true}).click();
     const status=staffPage.getByRole('status').filter({hasText:'Đã lưu'});
     await expect(status).toContainText('Đã lưu HD');
     const code=(await status.textContent())?.match(/HD[\w-]+/)?.[0];

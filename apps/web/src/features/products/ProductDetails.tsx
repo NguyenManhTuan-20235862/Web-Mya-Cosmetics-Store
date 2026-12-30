@@ -1,5 +1,8 @@
-import {ForecastPreview} from './ProductForecast.js';
-import { useState, type KeyboardEvent } from 'react';
+import {ForecastCell,ForecastPreview} from './ProductForecast.js';
+import { ProductPriceDialog } from './ProductPriceDialog.js';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { MoreMenu } from '../../app/MoreMenu.js';
 import { AddRelatedSkuDialog } from './AddRelatedSkuDialog.js';
 import { AssignBaseUnit } from './AssignBaseUnit.js';
 import { ProductBusinessStatus } from './ProductBusinessStatus.js';
@@ -9,7 +12,7 @@ import { ProductEditDialog } from './ProductEditDialog.js';
 import { RelatedSkus } from './RelatedSkus.js';
 import { LedgerEntries } from './StockLedgerDialog.js';
 import { StockBalanceCost } from './StockBalanceCost.js';
-import { ProductUnitSummary } from './UnitSetupEditor.js';
+import { DirectSaleBadge, ProductUnitSummary } from './UnitSetupEditor.js';
 import { ProductPhotoGallery } from './ProductPhotos.js';
 import { ProductNotes } from './ProductNotes.js';
 import { formatProductPrice, type CatalogProduct, type ProductCatalog, type ProductCopySource } from './product-catalog.js';
@@ -55,6 +58,8 @@ type ProductDetailsProps = {
   canEditPrice: boolean;
   canPrint: boolean;
   isGrouped: boolean;
+  canOpenRelated: (id: string) => boolean;
+  onOpenRelated: (id: string) => void;
   canSeeInactive: boolean;
   onBusinessStatusSaved: (quantity: number, active: boolean) => void;
   onRelatedSaved: (groupId: string) => void;
@@ -63,9 +68,12 @@ type ProductDetailsProps = {
 };
 
 export function ProductDetails({
-  id, product, catalog, forecastAvailable = false, canSeeLedger, trialGoodsActions, canSeeReceipts, canSeeSuppliers, canManageUnits, canWrite, canCreate, canSeeSalePrice, canEditPrice, canPrint, isGrouped, onRelatedSaved, onCopyRequested, focusResults, canSeeInactive, onBusinessStatusSaved, canDelete, onProductDeleted,
+  id, product, catalog, forecastAvailable = false, canSeeLedger, trialGoodsActions, canSeeReceipts, canSeeSuppliers, canManageUnits, canWrite, canCreate, canSeeSalePrice, canEditPrice, canPrint, isGrouped, onRelatedSaved, onCopyRequested, focusResults, canSeeInactive, onBusinessStatusSaved, canDelete, onProductDeleted, canOpenRelated, onOpenRelated,
 }: ProductDetailsProps) {
+  const [sharedSaved, setSharedSaved] = useState<number>();
   const [tab, setTab] = useState<DetailTab>('info');
+  const [pricing, setPricing] = useState(false);
+  const [priceSaved, setPriceSaved] = useState('');
   const loadRelated = isGrouped ? catalog.relatedSkus : undefined;
   const canCopy = canCreate && !isGrouped && product.active !== false && catalog.readCopy && catalog.saveCopy;
   const addRelated = canCreate && canEditPrice && (isGrouped || (canWrite && canSeeSalePrice)) && product.active !== false && catalog.addRelatedSku && (
@@ -76,6 +84,14 @@ export function ProductDetails({
   const quantity = (value: number) => product.baseUnit ? number.format(value) + ' ' + product.baseUnit.name : number.format(value);
   const actual = quantity(product.onHand);
   const reserved = number.format(product.reserved ?? 0);
+  const locations = product.locations?.join(', ') || product.location;
+  const limits = product.minStock == null && product.maxStock == null ? undefined
+    : product.maxStock == null ? 'Từ ' + number.format(product.minStock!)
+    : product.minStock == null ? 'Đến ' + number.format(product.maxStock)
+    : number.format(product.minStock) + ' - ' + number.format(product.maxStock);
+  const canEditNow = canWrite && product.active !== false;
+  const canChangeStatus = trialGoodsActions && canWrite && (product.active !== false || canSeeInactive);
+  const canEditGroup = trialGoodsActions && isGrouped && canEditNow;
   const booked = product.bookedQuantity === undefined ? undefined : BigInt(product.bookedQuantity);
 
   function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
@@ -107,91 +123,110 @@ export function ProductDetails({
         {tab === 'info' && (
           <>
             <header className="product-detail-heading">
-              {catalog.previewFacets && <ProductThumbnail />}
+              {catalog.previewFacets ? <ProductThumbnail /> : <ProductPhotoGallery productId={product.id} name={product.name} />}
               <div>
-                <h2>{product.name}</h2>
-                {product.active === false && <p><strong>Ngừng kinh doanh</strong></p>}
-                <p>Nhóm hàng <strong>{product.category ?? '—'}</strong></p>
+                <h2>{product.name}{product.attributes?.map(attribute => <span key={attribute.id} className="work-badge" title={attribute.name}>
+                  <span className="sr-only">{attribute.name}: </span>{attribute.value}</span>)}</h2>
+                <p>Nhóm hàng: <strong>{product.category ?? 'Chưa có'}</strong></p>
+                <div className="product-detail-badges">
+                  {!catalog.previewFacets && product.baseUnit && <DirectSaleBadge productId={product.id} />}
+                  {product.active === false && <span className="work-badge" data-tone="warning">Ngừng kinh doanh</span>}
+                </div>
               </div>
             </header>
             <DetailFields items={[
               ['Mã hàng', product.sku],
-              ...(product.barcode !== undefined ? [['Mã vạch', product.barcode ?? '—'] as const] : []),
+              ...(product.barcode !== undefined ? [['Mã vạch', product.barcode] as const] : []),
               ['Tồn thực tế', actual],
+              ...(!catalog.previewFacets ? [['Định mức tồn', limits] as const] : []),
+              ...(canManageUnits || catalog.previewFacets ? [['Giá vốn', product.costPrice === undefined ? undefined : formatProductPrice(product.costPrice)] as const] : []),
+              ...(canSeeSalePrice ? [['Giá bán', product.salePrice === undefined ? undefined : formatProductPrice(product.salePrice)] as const] : []),
+              ...(!catalog.previewFacets ? [['Thương hiệu', product.brand] as const] : []),
+              ['Vị trí', locations],
+              ...(!catalog.previewFacets ? [['Trọng lượng', product.weightGrams == null ? undefined : number.format(product.weightGrams) + ' g'] as const] : []),
               ['Đơn vị cơ bản', product.baseUnit?.name ?? 'Chưa gán đơn vị'],
-              ...(booked === undefined ? [] : [['Khách đặt', number.format(booked) + (product.baseUnit ? ' ' + product.baseUnit.name : '')] as const]),
-              ...(!catalog.previewFacets ? [['Thương hiệu', product.brand ?? '—'], ['Trọng lượng', product.weightGrams == null ? '—' : new Intl.NumberFormat('vi-VN').format(product.weightGrams) + ' g']] as const : []),
-              ['Vị trí', product.locations?.join(', ') || product.location || '—'],
-              ...(canManageUnits || catalog.previewFacets ? [['Giá vốn', formatProductPrice(product.costPrice)] as const] : []),
-              ...(canSeeSalePrice ? [['Giá bán', formatProductPrice(product.salePrice)] as const] : []),
-              ...(catalog.previewFacets ? [['Khách đặt', reserved] as const] : []),
+              ...(catalog.previewFacets ? [['Khách đặt', reserved] as const]
+                : booked === undefined ? [] : [['Khách đặt', number.format(booked) + (product.baseUnit ? ' ' + product.baseUnit.name : '')] as const]),
+              ...(canSeeSuppliers ? [['Nhà cung cấp', product.suppliers?.map(supplier => supplier.name).join(', ') || product.supplier] as const] : []),
             ]} />
             {!catalog.previewFacets && product.baseUnit && <ProductUnitSummary productId={product.id} canSeePrice={canSeeSalePrice} />}
-            {!catalog.previewFacets && <ProductPhotoGallery productId={product.id} name={product.name} />}
-            {!!product.attributes?.length && (
-              <div className="product-detail-supplier">
-                <h3>Thuộc tính</h3>
-                <DetailFields items={product.attributes.map(attribute => [attribute.name, attribute.value])} />
-              </div>
-            )}
             {canManageUnits && !product.baseUnit && catalog.assignBaseUnit && (
               <AssignBaseUnit product={product} loadUnits={catalog.units}
                 assign={catalog.assignBaseUnit} onAssigned={focusResults} />
             )}
-            {canSeeSuppliers && <div className="product-detail-supplier">
-              <h3>Nhà cung cấp</h3>
-              <p>{product.suppliers?.map(supplier => supplier.name).join(', ') || product.supplier || 'Chưa có nhà cung cấp.'}</p>
-            </div>}
-            {!catalog.previewFacets && <div className="work-detail-actions product-detail-actions">
-              {canWrite && product.active !== false && catalog.update && (
-                <ProductEditDialog canEditPrice={canEditPrice} canSeeSalePrice={canSeeSalePrice} product={product} showInfo canSeeSuppliers={canSeeSuppliers} save={catalog.update} onRemoved={focusResults} />
-              )}
-              {trialGoodsActions && isGrouped && canWrite && product.active !== false
-                && <ProductGroupEdit productId={product.id} />}
-              {canCopy && (
-                <button type="button" className="button secondary"
-                  onClick={event => onCopyRequested({ kind: 'single', id: product.id }, event.currentTarget)}>Sao chép</button>
-              )}
-              {!isGrouped && addRelated}
-              {trialGoodsActions && canWrite && (product.active!==false || canSeeInactive) &&
-                <div className="product-business-actions"><ProductBusinessStatus scope="sku" id={product.id}
-                  label={product.sku + ' · ' + product.name} active={product.active===false}
-                  onSaved={onBusinessStatusSaved} focusResults={focusResults} /></div>}
+            {priceSaved && <p role="status">{priceSaved}</p>}
+            {sharedSaved !== undefined && <p role="status">{sharedSaved ? 'Đã cập nhật ' + sharedSaved + ' SKU.' : 'Không có thay đổi mới.'}</p>}
+            {pricing && <ProductPriceDialog target={{ productId: product.id, name: product.name }} close={() => setPricing(false)}
+              saved={setPriceSaved} />}
+            {!catalog.previewFacets && <div className="product-detail-foot">
               {trialGoodsActions && canDelete &&
                 <ProductDeleteAction id={product.id} onDeleted={onProductDeleted} focusResults={focusResults} />}
+              {canCopy && (
+                <button type="button" className="button secondary product-quiet-action"
+                  onClick={event => onCopyRequested({ kind: 'single', id: product.id }, event.currentTarget)}><ListToolbarIcon name="copy" /> Sao chép</button>
+              )}
+              {canEditNow && canEditPrice && canSeeSalePrice && product.baseUnit && <button type="button" className="button secondary product-quiet-action"
+                onClick={() => setPricing(true)}><ListToolbarIcon name="tag" /> Thiết lập giá</button>}
+              <span className="product-detail-foot-end">
+                {canEditNow && catalog.update && (
+                  <ProductEditDialog canEditPrice={canEditPrice} canSeeSalePrice={canSeeSalePrice} product={product} showInfo canSeeSuppliers={canSeeSuppliers} save={catalog.update} onRemoved={focusResults} />
+                )}
+                {addRelated}
+                {(canEditGroup || canChangeStatus) && <MoreMenu label="Thao tác khác">
+                  {canEditGroup && <ProductGroupEdit productId={product.id} onSaved={setSharedSaved} />}
+                  {canChangeStatus && <ProductBusinessStatus scope="sku" id={product.id}
+                    label={product.sku + ' · ' + product.name} active={product.active===false}
+                    onSaved={onBusinessStatusSaved} focusResults={focusResults} />}
+                </MoreMenu>}
+              </span>
             </div>}
           </>
         )}
         {tab === 'notes' && (catalog.readNotes ? (
           <>
             <ProductNotes productId={product.id} load={catalog.readNotes} />
-            {canWrite && product.active !== false && catalog.saveNotes && (
+            {canEditNow && catalog.saveNotes && <div className="product-detail-foot"><span className="product-detail-foot-end">
               <ProductEditDialog product={product} notes={{ load: catalog.readNotes, save: catalog.saveNotes }} onRemoved={focusResults} />
-            )}
+            </span></div>}
           </>
         ) : <p>Chưa có mô tả hoặc ghi chú.</p>)}
-        {forecastAvailable && (tab === 'ledger' || tab === 'stock') && <ForecastPreview catalog={catalog} productId={product.id} />}
+        {forecastAvailable && tab === 'ledger' && <ForecastPreview catalog={catalog} productId={product.id} />}
         {tab === 'ledger' && <LedgerEntries canExport={trialGoodsActions} canSeeCost={canManageUnits} canPrint={canPrint} canSeeReceipts={canSeeReceipts} catalog={catalog} productId={product.id} sku={product.sku} />}
         {tab === 'related' && loadRelated && (
-          <>
-            {addRelated}
-            <RelatedSkus canSeeSalePrice={canSeeSalePrice} key={product.id} productId={product.id} load={loadRelated} />
-          </>
+          <RelatedSkus canSeeSalePrice={canSeeSalePrice} key={product.id} productId={product.id} load={loadRelated} canOpen={canOpenRelated} onOpen={onOpenRelated} />
         )}
-        {tab === 'stock' && <DetailFields items={catalog.previewFacets ? [
+        {tab === 'stock' && (catalog.previewFacets ? <DetailFields items={[
           ['Tồn thực tế', actual],
           ['Khách đặt', reserved],
           ['Tồn khả dụng', quantity(product.onHand - (product.reserved ?? 0))],
-          ['Vị trí', product.location ?? '—'],
-        ] : [
-          ['Tồn thực tế', actual],
-          ['Đơn vị cơ bản', product.baseUnit?.name ?? 'Chưa gán đơn vị'],
-          ...(booked === undefined ? [] : [['Khách đặt', number.format(booked) + (product.baseUnit ? ' ' + product.baseUnit.name : '')] as const]),
-          ['Định mức tồn ít nhất', product.minStock === undefined ? '—' : number.format(product.minStock)],
-          ['Định mức tồn nhiều nhất', product.maxStock === undefined ? '—' : number.format(product.maxStock)],
-          ['Trạng thái tồn kho', stockStatus(product)],
-          ['Vị trí', product.location ?? '—'],
-        ]} costSku={canManageUnits && !catalog.previewFacets ? product.id : undefined} />}
+          ['Vị trí', locations],
+        ]} /> : <>
+          <div className="table-scroll" role="region" aria-label="Tồn kho của hàng hóa" tabIndex={0}>
+            <table className="work-table">
+              <thead><tr>
+                <th scope="col">Vị trí</th>
+                <th scope="col" className="numeric">Tồn thực tế</th>
+                {booked !== undefined && <th scope="col" className="numeric">Khách đặt</th>}
+                {forecastAvailable && <th scope="col">Dự kiến hết hàng</th>}
+                <th scope="col" className="numeric">Định mức tồn</th>
+                {canManageUnits && <th scope="col" className="numeric">Giá vốn bình quân</th>}
+                <th scope="col">Trạng thái tồn</th>
+                <th scope="col">Trạng thái</th>
+              </tr></thead>
+              <tbody><tr>
+                <td>{locations || '—'}</td>
+                <td className="numeric">{actual}</td>
+                {booked !== undefined && <td className="numeric">{number.format(booked)}</td>}
+                {forecastAvailable && <td className="product-forecast-cell"><ForecastCell catalog={catalog} productId={product.id} /></td>}
+                <td className="numeric">{limits ?? '—'}</td>
+                {canManageUnits && <td className="numeric"><StockBalanceCost id={product.id} /></td>}
+                <td>{stockStatus(product)}</td>
+                <td><span className="work-badge" data-tone={product.active === false ? 'warning' : undefined}>{product.active === false ? 'Ngừng kinh doanh' : 'Đang kinh doanh'}</span></td>
+              </tr></tbody>
+            </table>
+          </div>
+          {forecastAvailable && <p className="dialog-description">Dự kiến hết hàng tính theo 30 ngày hoàn chỉnh gần nhất.</p>}
+        </>)}
       </div>
     </section>
   );
@@ -205,11 +240,10 @@ function stockStatus(product: CatalogProduct) {
   return 'Trong định mức';
 }
 
-function DetailFields({ items, costSku }: { items: readonly (readonly [string, string])[]; costSku?: string | undefined }) {
+function DetailFields({ items }: { items: readonly (readonly [string, ReactNode])[] }) {
   return (
     <dl className="product-detail-fields">
-      {items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-      {costSku && <StockBalanceCost id={costSku} />}
+      {items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd data-empty={!value || undefined}>{value || 'Chưa có'}</dd></div>)}
     </dl>
   );
 }

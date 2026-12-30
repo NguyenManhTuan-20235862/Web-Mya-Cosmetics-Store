@@ -11,3 +11,7 @@ section.product-photo-section { margin-block: var(--mya-space-3); }
 .product-list-photo-cell { inline-size: 4rem; }
 .product-list-photo { display: block; inline-size: 36px; block-size: 36px; object-fit: contain; border-radius: var(--mya-radius-control); background: var(--mya-color-surface); }
 .product-list-photo-empty { position: relative; display: grid; place-items: center; color: var(--mya-color-text-muted); }
+
+.product-photo-icon { inline-size: 70%; block-size: 70%; fill: var(--mya-color-primary); }
+.product-thumb { flex: none; display: grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem; overflow: hidden; border-radius: var(--mya-radius-control); background: var(--mya-color-selected); }
+.product-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }

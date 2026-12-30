@@ -34,7 +34,7 @@ test('mobile booking selects a customer and shipping address, retries safely and
     return route.fulfill({ status: 201, json: booking });
   });
   await page.goto('/orders/bookings');
-  await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
+  await page.getByRole('button', { name: 'Đặt hàng', exact: true }).click();
   await page.getByRole('searchbox').fill('An');
   await page.getByRole('button', { name: 'Tìm khách' }).click();
   await expect(page.getByText(/KH002/)).toHaveCount(0);
@@ -55,8 +55,10 @@ test('mobile booking selects a customer and shipping address, retries safely and
   expect(requests[0]).toMatchObject({ customerId: customer.id, shippingAddressId: shipping.id });
   expect(requests[1]).toEqual(requests[0]);
   expect(await page.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
+  await page.getByRole('button', { name: 'Đặt hàng', exact: true }).click();
   await expect(page.getByText('Khách lẻ', { exact: true })).toBeVisible();
+  await page.getByLabel('Tìm theo SKU hoặc tên').fill('M1');
+  await page.getByRole('button', { name: 'Tìm hàng' }).click();
   await page.getByRole('button', { name: /Thêm M1/ }).click();
   await save.click();
   await expect.poll(() => requests.length).toBe(3);
@@ -72,8 +74,9 @@ for (const view of [false, true]) {
     page.on('request', req => { if (req.url().endsWith('/addresses')) addresses.push(req.url()); });
     await page.route(/\/api\/v1\/bookings(?:\?.*)?$/, route => route.fulfill({ json: { items: [booking] } }));
     await page.goto('/orders/bookings');
-    await expect(page.getByRole('article')).toContainText(view ? 'An lúc đặt' : 'Thông tin khách hàng được ẩn');
-    await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
+    await page.getByRole('button', { name: 'DH000123', exact: true }).click();
+    await expect(page.getByRole('article')).toContainText(view ? 'An lúc đặt' : 'Khách được ẩn');
+    await page.getByRole('button', { name: 'Đặt hàng', exact: true }).click();
     if (view) {
       await page.getByRole('searchbox').fill('An');
       await page.getByRole('button', { name: 'Tìm khách' }).click();

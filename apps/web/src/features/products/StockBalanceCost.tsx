@@ -12,9 +12,9 @@ export function StockBalanceCost({ id }: { id: string }) {
     },
     retry: false,
   });
-  return <div><dt>Giá vốn bình quân</dt><dd>
+  return <>
     {cost.isPending ? <span role="status">Đang tải giá vốn…</span> : cost.error
       ? <><span role="alert">{cost.error.message}</span> <button type="button" className="text-link" onClick={() => void cost.refetch()}>Thử lại</button></>
       : cost.data === null ? 'Chưa có giá vốn' : formatVndDecimal(cost.data)}
-  </dd></div>;
+  </>;
 }

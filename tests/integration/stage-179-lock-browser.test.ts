@@ -67,9 +67,10 @@ it.skipIf(!run)('179.7 AC-SET-LOCK-01/04/08 real Admin confirmation, stale visib
   const created=await call('/cashbook/vouchers',{requestId:randomUUID(),confirmed:true,accountId:cash,direction:'receipt',amountVnd:'100000',note:'Phiếu mẫu',counterparty:'Khách mẫu'});
   expect(created.status(),await created.text()).toBe(201);const voucher=await created.json();
   await sql`update cashbook_cash_entries set posted_at='2000-11-30T16:59:59Z'::timestamptz where id=${voucher.id}`.execute(db);
-  await page.goto(origin+'/cashbook?id='+voucher.id);await pwExpect(page.getByRole('heading',{name:'Phiếu '+voucher.code})).toBeVisible();
-  const edit=page.getByLabel('Đổi hạch toán KQKD');await pwExpect(edit).toHaveValue('true');await edit.selectOption('false');
-  const save=page.getByRole('button',{name:'Lưu hạch toán'});await pwExpect(save).toBeEnabled(); // Form open while unlocked.
+  await page.goto(origin+'/cashbook?id='+voucher.id);await pwExpect(page.getByRole('heading',{name:'Phiếu thu '+voucher.code})).toBeVisible();
+  await page.getByRole('button',{name:'Chỉnh sửa',exact:true}).click();
+  const editor=page.getByRole('dialog',{name:/^Sửa phiếu thu/i}),edit=editor.getByLabel('Hạch toán kết quả kinh doanh');await pwExpect(edit).toBeChecked();await edit.uncheck();
+  const save=editor.getByRole('button',{name:'Lưu',exact:true});await pwExpect(save).toBeEnabled(); // Form open while unlocked.
   await settings.goto(origin+'/settings/security');
   const toggle=settings.getByLabel('Bật khóa sổ'),date=settings.getByLabel('Ngày khóa'),lock=settings.getByRole('button',{name:'Lưu khóa sổ'});
   await toggle.check();await pwExpect(lock).toBeDisabled();await pwExpect(date).toHaveAttribute('max',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
@@ -89,19 +90,19 @@ it.skipIf(!run)('179.7 AC-SET-LOCK-01/04/08 real Admin confirmation, stale visib
   const before=await books();expect(before[0]!.length).toBeGreaterThan(0);expect(before[3]!.length).toBeGreaterThan(0);expect(before[7]!.length).toBeGreaterThan(0);
   const rejected=page.waitForResponse(r=>r.url().endsWith('/accounting')&&r.request().method()==='PATCH');await save.click();
   const response=await rejected;expect(response.status()).toBe(409);expect(await response.json()).toMatchObject({code:'PERIOD_LOCKED'});
-  await pwExpect(page.getByRole('alert').filter({hasText:lockedMessage})).toBeVisible();expect(await books()).toEqual(before);
+  await pwExpect(editor.getByRole('alert').filter({hasText:lockedMessage})).toBeVisible();expect(await books()).toEqual(before);
+  await edit.check();await editor.getByRole('button',{name:'Bỏ qua',exact:true}).click();await pwExpect(editor).toHaveCount(0);
   // Same Admin, original committed document. Real cancellation POST must reject.
-  await page.getByText('Hủy phiếu lập tay',{exact:true}).click();
-  await page.getByLabel('Lý do hủy').fill('Hủy chứng từ mẫu đã khóa');
-  await page.getByLabel('Xác nhận hủy bằng một phiếu ngược lại, giữ nguyên phiếu gốc').check();
+  await page.getByRole('button',{name:'Hủy',exact:true}).click();const voiding=page.getByRole('dialog',{name:'Hủy phiếu',exact:true});
+  await voiding.getByLabel('Lý do hủy').fill('Hủy chứng từ mẫu đã khóa');
   const cancellation=page.waitForResponse(r=>r.url().endsWith('/void')&&r.request().method()==='POST');
-  await page.getByRole('button',{name:'Xác nhận hủy'}).click();const cancel=await cancellation;
+  await voiding.getByRole('button',{name:'Đồng ý hủy'}).click();const cancel=await cancellation;
   expect(cancel.status()).toBe(409);expect(await cancel.json()).toMatchObject({code:'PERIOD_LOCKED'});
-  await pwExpect(page.getByRole('alert').filter({hasText:lockedMessage})).toHaveCount(2);expect(await books()).toEqual(before);
+  await pwExpect(voiding.getByRole('alert').filter({hasText:lockedMessage})).toBeVisible();expect(await books()).toEqual(before);
   // Retry with same idempotency request key; no side effects or duplicate reversal.
   const retry=await ctx.request.post(cancel.url(),{headers:{origin},data:cancel.request().postDataJSON()});expect(retry.status()).toBe(409);
   expect(await books()).toEqual(before);
-  await page.reload();await pwExpect(page.getByRole('heading',{name:'Phiếu '+voucher.code})).toBeVisible();await pwExpect(page.getByLabel('Đổi hạch toán KQKD')).toHaveValue('true');
+  await page.reload();await pwExpect(page.getByRole('heading',{name:'Phiếu thu '+voucher.code})).toBeVisible();await pwExpect(page.getByText('Có hạch toán',{exact:true})).toBeVisible();
   expect(await books()).toEqual(before);
  }finally{await ctx.close();}
 },120000);

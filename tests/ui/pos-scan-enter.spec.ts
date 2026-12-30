@@ -47,7 +47,7 @@ for(const width of [390,1440])test('quét liên tiếp rồi Enter thêm đúng 
 
 test('Enter không tự đoán khi có nhiều hàng, thiếu giá, không thấy hoặc lỗi',async({page})=>{
   const {lines,scan}=await open(page);
-  const alert=page.locator('.pos-find + [role=alert]');
+  const alert=page.locator('.pos-scan-error');
   await scan('mẫu');
   await expect(page.getByRole('region',{name:'Hàng có thể chọn'}).getByRole('listitem')).toHaveCount(3);
   await scan('M3');await expect(alert).toHaveText('M3 chưa có giá bán.');
@@ -66,6 +66,6 @@ test('đổi kho khi đang tra mã thì không thêm hàng của kho cũ',async(
   await scan('M2');
   await page.getByRole('combobox',{name:/^Kho/}).selectOption('wh2');
   release();
-  await expect(page.locator('.pos-find + [role=alert]')).toHaveText('Chưa thêm M2 vì hóa đơn vừa thay đổi. Hãy quét lại.');
+  await expect(page.locator('.pos-scan-error')).toHaveText('Chưa thêm M2 vì hóa đơn vừa thay đổi. Hãy quét lại.');
   await expect(lines).toHaveCount(0);
 });

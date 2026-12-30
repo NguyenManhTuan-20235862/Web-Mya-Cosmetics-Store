@@ -31,7 +31,7 @@ test('an admin navigates to attributes, searches, renames, and handles a referen
     }
   });
 
-  await page.goto('/settings/goods/units');
+  await page.goto('/settings/goods');
   await page.getByRole('link', { name: 'Thuộc tính', exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/goods\/attributes$/);
   await expect(page.getByText('Chưa có thuộc tính.')).toBeVisible();
@@ -82,6 +82,7 @@ test('an admin navigates to attributes, searches, renames, and handles a referen
   await confirm.getByRole('button', { name: 'Xóa thuộc tính' }).click();
   await expect(page.getByText('Chưa có thuộc tính.')).toBeVisible();
   await expect(create).toBeFocused();
+  await page.getByRole('article').getByRole('link', { name: 'Hàng hóa', exact: true }).click();
   await page.getByRole('link', { name: 'Đơn vị tính', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Đơn vị tính' })).toBeVisible();
 });

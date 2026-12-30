@@ -74,7 +74,7 @@ export function TableExport({ title, description, prefix, success, request, disa
             {download.error && <p role="alert" className="status-error">{download.error.message}</p>}
             <div className="actions">
               <button type="submit" className="button" disabled={download.isPending}>{download.isPending ? 'Đang tạo tệp…' : 'Tải xuống'}</button>
-              <Dialog.Close asChild><button type="button" className="button secondary" disabled={download.isPending}>Hủy</button></Dialog.Close>
+              <Dialog.Close asChild><button type="button" className="button secondary" disabled={download.isPending}>Bỏ qua</button></Dialog.Close>
             </div>
           </form>
         </Dialog.Content>

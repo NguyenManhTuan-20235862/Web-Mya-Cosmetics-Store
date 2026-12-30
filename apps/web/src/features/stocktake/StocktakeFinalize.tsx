@@ -1,9 +1,10 @@
 import { stocktakeHref } from './stocktake-navigation.js';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import * as Dialog from '@radix-ui/react-dialog';
 import { api, type components } from '@mya/api-client';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import { formatStocktakeVnd, stocktakeNumber } from './StocktakeDirectory.js';
 
@@ -17,10 +18,16 @@ const issues = {
   COST_INVALID: 'Giá vốn không áp dụng được',
 } as const;
 
-export function StocktakeFinalize({ draft, accountId }: { draft: Detail; accountId: string }) {
-  const [params]=useSearchParams();
+/** Hàng nút cuối chi tiết: Hủy và các nút phụ bên trái, Cân bằng kho cùng nhóm `end` bên phải. */
+export function StocktakeFinalize({ draft, accountId, children, end }: { draft: Detail; accountId: string; children?: ReactNode; end?: ReactNode }) {
+  const [params, setParams] = useSearchParams();
   const cache = useQueryClient();
-  const [mode, setMode] = useState<'balance' | 'cancel' | null>(null);
+  const [mode, setMode] = useState<'balance' | 'cancel' | null>(() => params.get('balance') === '1' && draft.canBalance ? 'balance' : null);
+  /** Phiếu lưu bằng nút Hoàn thành mang theo `balance=1` để mở sẵn hộp xác nhận; đóng hộp thì bỏ. */
+  function close() {
+    setMode(null);
+    if (params.has('balance')) setParams(previous => { const next = new URLSearchParams(previous); next.delete('balance'); return next; }, { replace: true });
+  }
   const [reason, setReason] = useState('');
   const [costs, setCosts] = useState<Record<string, string>>({});
   const [usedCosts, setUsedCosts] = useState<Cost[]>([]);
@@ -61,7 +68,7 @@ export function StocktakeFinalize({ draft, accountId }: { draft: Detail; account
       for (const queryKey of [['stocktakes', accountId], ['stock-balance-cost'], ['ledger'], ['products'], ['dashboard']]) {
         void cache.invalidateQueries({ queryKey });
       }
-      setMode(null);
+      close();
     },
   });
   function start(next: 'balance' | 'cancel') {
@@ -75,11 +82,14 @@ export function StocktakeFinalize({ draft, accountId }: { draft: Detail; account
   const recount = preview.data?.lines.filter(line => line.issue === 'RECOUNT' || line.issue === 'UNIT_CHANGED') ?? [];
   const costing = preview.data?.lines.filter(line => line.requiresInitialCost || line.issue === 'COST_INVALID' || Object.hasOwn(costs, line.productId)) ?? [];
   const canSubmit = !!preview.data?.canBalance && !!preview.data.previewToken && !preview.isFetching && !costDirty;
-  if (draft.status !== 'DRAFT') return null;
-  return <Dialog.Root open={mode !== null} onOpenChange={open => { if (!open && !save.isPending) setMode(null); }}>
-    <div className="actions">
-      {draft.canBalance && <button type="button" className="button" data-stocktake-balance onClick={() => start('balance')}>Cân bằng kho</button>}
-      {draft.canCancel && <button type="button" className="button secondary work-danger" data-stocktake-cancel onClick={() => start('cancel')}>Hủy phiếu tạm</button>}
+  return <Dialog.Root open={mode !== null} onOpenChange={open => { if (!open && !save.isPending) close(); }}>
+    <div className="work-detail-actions work-doc-foot">
+      {draft.canCancel && <button type="button" className="button secondary" data-stocktake-cancel onClick={() => start('cancel')}><ListToolbarIcon name="trash" /> Hủy</button>}
+      {children}
+      <div className="work-doc-foot-end">
+        {draft.canBalance && <button type="button" className="button" data-stocktake-balance onClick={() => start('balance')}><ListToolbarIcon name="check" /> Cân bằng kho</button>}
+        {end}
+      </div>
     </div>
     {mode && <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content
       className="dialog-content stocktake-confirm" onCloseAutoFocus={event => {
@@ -102,7 +112,7 @@ export function StocktakeFinalize({ draft, accountId }: { draft: Detail; account
           {preview.isError && <p className="status-error" role="alert">{preview.error.message}</p>}
           {preview.data && <>
             <p>SL lệch tăng: {stocktakeNumber.format(preview.data.totalIncrease)} · SL lệch giảm: {stocktakeNumber.format(preview.data.totalDecrease)}
-              {' · Chênh lệch ròng: '}{stocktakeNumber.format(preview.data.netDelta)}</p>
+              {' · Tổng chênh lệch: '}{stocktakeNumber.format(preview.data.netDelta)}</p>
             <p>Giá trị lệch: {preview.data.valueVnd === null ? '—' : formatStocktakeVnd(preview.data.valueVnd)}</p>
             {preview.data.reason && <p className="status-error" role="alert">{preview.data.reason}</p>}
             {preview.data.lines.some(line => line.issue) && <ul className="stocktake-issues">

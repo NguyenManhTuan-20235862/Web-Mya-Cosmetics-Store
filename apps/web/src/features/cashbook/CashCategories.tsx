@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {useMutation,useQueryClient} from '@tanstack/react-query';
 import {useCashbookRequest} from './cashbook-request.js';
 import {api,type paths} from '@mya/api-client';
+import { askConfirm } from '../../app/confirm.js';
 export type CashCategory=paths['/api/v1/cashbook/categories']['get']['responses'][200]['content']['application/json']['items'][number];
 export function CashCategories({items}:{items:CashCategory[]}){
  const request=useCashbookRequest();
@@ -15,7 +16,7 @@ export function CashCategories({items}:{items:CashCategory[]}){
  },onSuccess:async()=>{request.finish();setName('');await qc.invalidateQueries({queryKey:['cashbook']});}});
  const rows=items.filter(c=>c.manual&&!c.system);
  return <Dialog.Root onOpenChange={open=>{if(open)change.reset();}}>
-  <Dialog.Trigger asChild><button type="button" className="button secondary">Quản lý loại thu chi</button></Dialog.Trigger>
+  <Dialog.Trigger asChild><button type="button" aria-label="Quản lý loại thu chi">Quản lý</button></Dialog.Trigger>
   <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content dialog-wide">
    <Dialog.Title>Loại thu chi tự tạo</Dialog.Title>
    <Dialog.Description>Ngừng sử dụng một loại không làm đổi các phiếu đã ghi.</Dialog.Description>
@@ -31,7 +32,7 @@ export function CashCategories({items}:{items:CashCategory[]}){
     <thead><tr><th scope="col">Tên loại</th><th scope="col">Chiều</th><th scope="col">Kết quả kinh doanh</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Thao tác</span></th></tr></thead>
     <tbody>{rows.map(c=><tr key={c.id}><th scope="row">{c.name}</th><td data-label="Chiều">{c.direction==='receipt'?'Thu':'Chi'}</td><td data-label="Kết quả kinh doanh">{c.accounted?'Có tính':'Không tính'}</td>
      <td data-label="Trạng thái"><span className="work-badge" data-tone={c.active?'success':undefined}>{c.active?'Hoạt động':'Ngừng sử dụng'}</span></td>
-     <td>{c.active&&<button className="button secondary" disabled={change.isPending} type="button" aria-label={'Ngừng sử dụng '+c.name} onClick={()=>{if(window.confirm('Ngừng sử dụng '+c.name+'? Lịch sử vẫn giữ nguyên.'))change.mutate(c.id);}}>Ngừng sử dụng</button>}</td></tr>)}</tbody>
+     <td>{c.active&&<button className="button secondary" disabled={change.isPending} type="button" aria-label={'Ngừng sử dụng '+c.name} onClick={()=>void askConfirm({title:'Ngừng sử dụng '+c.name+'?',message:'Lịch sử vẫn giữ nguyên.',action:'Ngừng sử dụng',danger:true}).then(ok=>{if(ok)change.mutate(c.id);})}>Ngừng sử dụng</button>}</td></tr>)}</tbody>
    </table></div>:<p>Chưa có loại tự tạo.</p>}
    <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close></div>
   </Dialog.Content></Dialog.Portal>

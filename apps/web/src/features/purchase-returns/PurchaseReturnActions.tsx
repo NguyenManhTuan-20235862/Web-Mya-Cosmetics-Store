@@ -3,102 +3,67 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { WorkColumns } from '../../app/WorkColumns.js';
 import { TableExport } from '../products/ProductCatalogExport.js';
 import { receiptMoney } from '../receiving/receipt-workspace.js';
 import { formatReturnDate, isUncertainReturn, purchaseReturns, type ReturnColumn, type ReturnDetail, type ReturnFilters, type ReturnRow } from './purchase-return.js';
 
 export const returnColumnLabels: Record<ReturnColumn, string> = {
-  code: 'Mã trả hàng nhập', receiptCode: 'Mã nhập hàng', completedAt: 'Ngày trả', createdAt: 'Ngày tạo',
+  code: 'Mã trả hàng nhập', receiptCode: 'Mã nhập hàng', completedAt: 'Thời gian', createdAt: 'Ngày tạo',
   supplier: 'Nhà cung cấp', supplierCode: 'Mã NCC', createdByName: 'Người tạo', returnedByName: 'Người trả', note: 'Ghi chú',
-  quantityTotal: 'Tổng số lượng', itemCount: 'Số mặt hàng', status: 'Trạng thái', totalMinor: 'Giá trị trả hàng',
+  quantityTotal: 'Tổng số lượng', itemCount: 'Số mặt hàng', status: 'Trạng thái', totalMinor: 'NCC cần trả',
 };
 export const defaultReturnColumns: ReturnColumn[] = ['code', 'completedAt', 'supplier', 'status'];
 
 export function ReturnColumnEditor({ columns, admin, onSaved }: { columns: ReturnColumn[]; admin: boolean; onSaved: (data: { columns: ReturnColumn[] }) => void }) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<ReturnColumn[]>([]);
-  const once = useSubmitOnce();
-  const save = useMutation({ mutationFn: purchaseReturns.saveColumns, onSuccess: data => { onSaved(data); setOpen(false); } });
-  const allowed = (Object.keys(returnColumnLabels) as ReturnColumn[]).filter(key => key !== 'totalMinor' || admin);
-  return <Dialog.Root open={open} onOpenChange={next => {
-    if (save.isPending) return;
-    if (next) { save.reset(); setDraft([...columns]); }
-    setOpen(next);
-  }}>
-    <Dialog.Trigger asChild><button type="button" className="button secondary list-toolbar-icon-button"
-      aria-label="Cấu hình cột" title="Cấu hình cột"><ListToolbarIcon name="columns" /></button></Dialog.Trigger>
-    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
-      <Dialog.Title>Cấu hình cột phiếu trả</Dialog.Title>
-      <Dialog.Description>Chọn cột và thứ tự hiển thị cho tài khoản của bạn.</Dialog.Description>
-      <form onSubmit={event => { event.preventDefault(); if (draft.length && !save.isPending) once(() => save.mutateAsync(draft)); }}>
-        <fieldset className="receipt-column-checks dialog-form" disabled={save.isPending}>
-          <legend>Cột hiển thị</legend>
-          {allowed.map(key => <label key={key}><input type="checkbox" checked={draft.includes(key)} onChange={event =>
-            setDraft(current => event.target.checked ? [...current, key] : current.filter(column => column !== key))} /> {returnColumnLabels[key]}</label>)}
-        </fieldset>
-        <ol className="receipt-column-order" aria-label="Thứ tự cột">
-          {draft.map((key, index) => <li key={key}><span>{returnColumnLabels[key]}</span>
-            <div className="receipt-actions">{([-1, 1] as const).map(offset => <button key={offset} type="button"
-              className="button secondary" disabled={save.isPending || index + offset < 0 || index + offset >= draft.length}
-              aria-label={(offset < 0 ? 'Đưa lên: ' : 'Đưa xuống: ') + returnColumnLabels[key]} onClick={() => {
-                const next = [...draft];
-                [next[index], next[index + offset]] = [next[index + offset]!, next[index]!];
-                setDraft(next);
-              }}>{offset < 0 ? 'Lên' : 'Xuống'}</button>)}</div>
-          </li>)}
-        </ol>
-        {save.error && <p role="alert" className="status-error">{save.error.message}</p>}
-        <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Bỏ qua</button></Dialog.Close>
-          <button type="button" className="button secondary" disabled={save.isPending} onClick={() => once(() => save.mutateAsync([]))}>Khôi phục mặc định</button>
-          <button type="submit" className="button" disabled={save.isPending || !draft.length}>Lưu cột</button>
-        </div>
-      </form>
-    </Dialog.Content></Dialog.Portal>
-  </Dialog.Root>;
+  return <WorkColumns title="Cấu hình cột phiếu trả" labels={returnColumnLabels} columns={columns}
+    available={(Object.keys(returnColumnLabels) as ReturnColumn[]).filter(key => key !== 'totalMinor' || admin)}
+    onSave={async next => onSaved(await purchaseReturns.saveColumns(next ?? []))} />;
 }
 
-export function ReturnExport({ ids, filters, disabled }: { ids: string[]; filters: ReturnFilters; disabled: boolean }) {
+export function ReturnExport({ ids, filters, disabled = false }: { ids: string[]; filters: ReturnFilters; disabled?: boolean }) {
   return <TableExport title="Xuất danh sách trả hàng nhập" prefix="TraHangNhap_DanhSach" disabled={disabled}
-    description={ids.length ? 'Xuất đúng ' + ids.length + ' phiếu đã chọn.' : 'Xuất toàn bộ phiếu phù hợp bộ lọc theo cột đang bật.'}
+    description={ids.length ? 'Xuất đúng ' + ids.length + ' phiếu.' : 'Xuất toàn bộ phiếu phù hợp bộ lọc theo cột đang bật.'}
     success="Đã tạo tệp trả hàng nhập." request={format => purchaseReturns.exportFile(format, ids, filters)} />;
 }
 
-export function ReturnNoteOrCancel({ row, mode, onDone }: { row: ReturnRow; mode: 'note' | 'cancel'; onDone: () => void }) {
-  const cancel = mode === 'cancel';
+export function CancelReturn({ row, onDone }: { row: ReturnRow; onDone: () => void }) {
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState('');
+  const [reason, setReason] = useState('');
   const once = useSubmitOnce();
   const mutation = useMutation({
-    mutationFn: () => cancel ? purchaseReturns.cancel(row.id, row.version, value.trim()) : purchaseReturns.note(row.id, row.version, value.trim()),
+    mutationFn: () => purchaseReturns.cancel(row.id, row.version, reason.trim()),
     onSuccess: () => { setOpen(false); onDone(); },
   });
   return <Dialog.Root open={open} onOpenChange={next => {
     if (mutation.isPending) return;
-    if (next) { mutation.reset(); setValue(cancel ? '' : row.note); }
+    if (next) { mutation.reset(); setReason(''); }
     setOpen(next);
   }}>
-    <Dialog.Trigger asChild><button className={'button secondary' + (cancel ? ' work-danger' : '')} type="button">{cancel ? 'Hủy phiếu tạm' : 'Sửa ghi chú'}</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button className="button secondary" type="button"><ListToolbarIcon name="trash" /> Hủy</button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
-      <Dialog.Title>{cancel ? 'Hủy phiếu tạm ' : 'Sửa ghi chú '}{row.code}</Dialog.Title>
-      <Dialog.Description>{cancel ? 'Phiếu vẫn được lưu trong lịch sử. Hủy nháp không thay đổi kho hay công nợ.'
-        : 'Chỉ cập nhật ghi chú, không sửa dòng hàng hoặc dữ liệu đã ghi sổ.'}</Dialog.Description>
+      <Dialog.Title>Hủy phiếu trả hàng nhập</Dialog.Title>
+      <Dialog.Description>Bạn chắc chắn muốn hủy phiếu trả hàng nhập <strong>{row.code}</strong> không?</Dialog.Description>
       <form className="dialog-form" onSubmit={event => {
         event.preventDefault();
-        if (!mutation.isPending && (!cancel || value.trim())) once(() => mutation.mutateAsync());
+        if (!mutation.isPending && reason.trim()) once(() => mutation.mutateAsync());
       }}>
-        <label className="field">{cancel ? 'Lý do hủy' : 'Ghi chú'}<textarea required={cancel} value={value} maxLength={500} rows={4}
-          disabled={mutation.isPending} onChange={event => setValue(event.target.value)} /></label>
+        <label className="field">Lý do hủy<textarea required value={reason} maxLength={500} rows={3}
+          disabled={mutation.isPending} onChange={event => setReason(event.target.value)} /></label>
         {mutation.error && <p className="status-error" role="alert">{mutation.error.message}</p>}
         <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary" disabled={mutation.isPending}>Bỏ qua</button></Dialog.Close>
-          <button className={'button' + (cancel ? ' danger' : '')} type="submit" disabled={mutation.isPending || cancel && !value.trim()}>{cancel ? 'Xác nhận hủy' : 'Lưu ghi chú'}</button>
+          <button className="button" type="submit" disabled={mutation.isPending || !reason.trim()}>Đồng ý</button>
         </div>
       </form>
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }
 
-export function CompleteReturn({ row, onDone }: { row: ReturnRow; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
+/** Có `onClose` thì hộp mở sẵn ngay sau khi lưu tạm, không cần nút. */
+export function CompleteReturn({ row, onDone, onClose }: {
+  row: Pick<ReturnRow, 'id' | 'code' | 'version' | 'receiptCode' | 'supplier'>; onDone: () => void; onClose?: () => void;
+}) {
+  const [open, setOpen] = useState(!!onClose);
   const [retryId, setRetryId] = useState<string>();
   const once = useSubmitOnce();
   const preview = useQuery({
@@ -116,8 +81,9 @@ export function CompleteReturn({ row, onDone }: { row: ReturnRow; onDone: () => 
     if (mutation.isPending) return;
     if (next && !retryId) mutation.reset();
     setOpen(next);
+    if (!next) onClose?.();
   }}>
-    <Dialog.Trigger asChild><button type="button" className="button">Hoàn thành</button></Dialog.Trigger>
+    {!onClose && <Dialog.Trigger asChild><button type="button" className="button"><ListToolbarIcon name="check" /> Hoàn thành</button></Dialog.Trigger>}
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
       <Dialog.Title>Hoàn thành {row.code}</Dialog.Title>
       <Dialog.Description>Ghi xuất kho theo phiếu {row.receiptCode} và ghi giảm công nợ. Không tự lập phiếu thu.</Dialog.Description>
@@ -145,7 +111,7 @@ export function CompleteReturn({ row, onDone }: { row: ReturnRow; onDone: () => 
 
 export function PrintReturn({ row, admin }: { row: ReturnDetail; admin: boolean }) {
   return <Dialog.Root>
-    <Dialog.Trigger asChild><button className="button secondary" type="button">In phiếu trả</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button className="button secondary" type="button"><ListToolbarIcon name="print" /> In</button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal dialog-wide">
       <Dialog.Title>In phiếu {row.code}</Dialog.Title>
       <Dialog.Description>Xem trước bản in phiếu đã hoàn thành. In không ghi lại giao dịch.</Dialog.Description>

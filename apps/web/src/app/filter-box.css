@@ -1,0 +1,89 @@
+/* Ô bộ lọc và bảng chọn nổi, dùng chung cho cột lọc của các danh sách. */
+.filter-box {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--mya-space-2);
+  inline-size: 100%; min-inline-size: 0; min-block-size: var(--mya-size-control); padding-inline: var(--mya-space-3) var(--mya-space-2);
+  border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control);
+  background: var(--mya-color-surface); color: var(--mya-color-text); font: inherit; font-weight: 400; text-align: start; cursor: pointer;
+}
+.filter-box:is(:hover, [aria-expanded="true"]) { border-color: var(--mya-color-primary); }
+.filter-box[data-empty] { color: var(--mya-color-text-muted); }
+.filter-box-value { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-box svg { flex: none; inline-size: 1.125rem; block-size: 1.125rem; color: var(--mya-color-text-muted); }
+.filter-popover {
+  position: fixed; inset: auto; margin: 0; max-inline-size: calc(100vw - 1rem); max-block-size: calc(100dvh - 1rem); overflow: auto;
+  border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-panel); background: var(--mya-color-surface); color: var(--mya-color-text);
+  box-shadow: var(--mya-shadow-overlay); font-size: 0.875rem; line-height: 1.4286;
+}
+.filter-date { display: grid; gap: var(--mya-space-2); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.filter-date-row { display: grid; grid-template-columns: 1rem minmax(0, 1fr); align-items: center; gap: var(--mya-space-2); }
+.filter-date-row > input { inline-size: 1rem; block-size: 1rem; min-block-size: 0; margin: 0; accent-color: var(--mya-color-primary); cursor: pointer; }
+.filter-pill {
+  min-block-size: 2rem; padding: 0 var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-pill);
+  background: var(--mya-color-surface); color: var(--mya-color-text); font: inherit; white-space: nowrap; cursor: pointer;
+}
+.filter-pill:hover { border-color: var(--mya-color-primary); color: var(--mya-color-primary); }
+.filter-pill:is([aria-pressed="true"], :has(> input:checked)) { border-color: var(--mya-color-primary); background: var(--mya-color-primary); color: var(--mya-color-on-primary); font-weight: 600; }
+.filter-pills { display: flex; flex-wrap: wrap; gap: var(--mya-space-1); }
+.filter-pills > .filter-pill { position: relative; display: inline-flex; align-items: center; }
+.filter-pills input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.filter-pills > .filter-pill:has(> input:focus-visible) { outline: var(--mya-focus-width) solid var(--mya-color-focus); outline-offset: 2px; }
+.filter-presets { display: flex; flex-wrap: wrap; gap: var(--mya-space-4) var(--mya-space-5); padding: var(--mya-space-4); }
+.filter-presets > div { display: grid; justify-items: start; align-content: start; gap: var(--mya-space-2); }
+.filter-presets strong { font-weight: 600; }
+
+.filter-range { display: grid; }
+.filter-range-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-1) var(--mya-space-2); padding: var(--mya-space-3) var(--mya-space-4) 0; color: var(--mya-color-text-muted); }
+.filter-range-head input { min-block-size: 2rem; border: 0; border-radius: var(--mya-radius-badge); background: none; color: var(--mya-color-text); font: inherit; font-weight: 600; }
+.filter-range-head input::-webkit-calendar-picker-indicator { display: none; }
+.filter-range-months { display: flex; flex-wrap: wrap; gap: var(--mya-space-4) var(--mya-space-6); padding: var(--mya-space-2) var(--mya-space-4) var(--mya-space-3); }
+.filter-month { inline-size: 17.5rem; }
+.filter-month-head { display: flex; align-items: center; justify-content: space-between; padding-block-end: var(--mya-space-2); border-block-end: 1px solid var(--mya-color-border); }
+.filter-month-head button { display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: none; color: var(--mya-color-text); cursor: pointer; }
+.filter-month-head button:disabled { border-color: var(--mya-color-border); color: var(--mya-color-border); cursor: default; }
+.filter-month-head svg { inline-size: 1rem; block-size: 1rem; }
+.filter-month-days { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: var(--mya-space-1); padding-block-start: var(--mya-space-2); text-align: center; font-variant-numeric: tabular-nums; }
+.filter-month-days > * { display: grid; place-items: center; block-size: 2.25rem; }
+.filter-month-days > :is(.filter-weekday, .filter-day-out) { color: var(--mya-color-disabled-text); }
+.filter-month-days > button { justify-self: center; inline-size: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; cursor: pointer; }
+.filter-month-days > button:is(:hover, [data-between]) { background: var(--mya-color-selected); }
+.filter-month-days > button[aria-pressed="true"] { background: var(--mya-color-primary); color: var(--mya-color-on-primary); font-weight: 600; }
+.filter-range > .status-error { margin: 0; padding: 0 var(--mya-space-4) var(--mya-space-2); }
+.filter-range-foot { position: sticky; inset-block-end: 0; display: flex; align-items: center; gap: var(--mya-space-2); padding: var(--mya-space-3) var(--mya-space-4); border-block-start: 1px solid var(--mya-color-border); background: var(--mya-color-surface); }
+.filter-range-foot > .text-link { margin-inline-end: auto; }
+
+/* Nút tròn ở mép cột lọc, chỉ dùng khi cột lọc nằm cạnh bảng. */
+.filter-handle { display: none; }
+@media (width >= 75rem) {
+  .filter-handle {
+    position: relative; z-index: 4; align-self: center; flex: none; display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; margin-inline: calc(-0.875rem - var(--mya-space-3)) calc(-0.875rem);
+    padding: 0; border: 1px solid var(--mya-color-primary); border-radius: 50%; background: var(--mya-color-surface); color: var(--mya-color-primary); cursor: pointer;
+  }
+  .filter-handle[aria-expanded="false"] { margin-inline: -0.875rem; }
+  .filter-handle:is(:hover, [data-active]) { background: var(--mya-color-primary); color: var(--mya-color-on-primary); }
+  .filter-handle svg { inline-size: 1rem; block-size: 1rem; }
+}
+
+/* Danh sách có cột lọc kiểu mới. */
+.filter-page .work-filter fieldset { display: grid; gap: var(--mya-space-2); min-inline-size: 0; }
+.filter-page .work-filter legend { margin-block-end: var(--mya-space-1); font-weight: 600; }
+.filter-page .work-filter > .button { justify-self: stretch; }
+.filter-page .work-bar .button.secondary.work-create { color: var(--mya-color-primary); border-color: var(--mya-color-primary); }
+.filter-page .work-filter .field > select { inline-size: 100%; font-weight: 400; }
+/* Trình duyệt hỗ trợ thì danh sách thả xuống dùng kiểu riêng, còn lại giữ ô chọn mặc định. */
+@supports (appearance: base-select) {
+  .filter-page .work-filter select, .filter-page .work-filter select::picker(select) { appearance: base-select; }
+  .filter-page .work-filter select { display: flex; align-items: center; justify-content: space-between; }
+  .filter-page .work-filter select:is(:hover, :open) { border-color: var(--mya-color-primary); }
+  .filter-page .work-filter select::picker-icon { content: ""; inline-size: 0.375rem; block-size: 0.375rem; margin-inline-end: 0.125rem; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -0.125rem; }
+  .filter-page .work-filter select::picker(select) { margin-block: 0.25rem; padding: var(--mya-space-1); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-panel); background: var(--mya-color-surface); box-shadow: var(--mya-shadow-overlay); }
+  .filter-page .work-filter option { display: flex; align-items: center; min-block-size: 2.5rem; padding-inline: var(--mya-space-2); border-radius: var(--mya-radius-badge); font-size: 0.875rem; }
+  .filter-page .work-filter option:is(:hover, :focus, :checked) { background: var(--mya-color-selected); }
+  .filter-page .work-filter option::checkmark { order: 1; margin-inline-start: auto; color: var(--mya-color-primary); }
+}
+@media (width >= 75rem) {
+  /* Tên trang rộng bằng cột lọc, ô tìm bắt đầu thẳng mép bảng. */
+  .filter-page:has(.work-filter:not([hidden])) .work-bar h1 { inline-size: var(--mya-size-filter); margin-inline-end: var(--mya-space-1); }
+  .filter-page .work-bar > .button[aria-controls],
+  .filter-page .work-bar > .product-toolbar > .button[aria-controls] { display: none; }
+}
+.filter-page .work-table > thead > tr > th { background: var(--mya-color-selected); color: var(--mya-color-text); }

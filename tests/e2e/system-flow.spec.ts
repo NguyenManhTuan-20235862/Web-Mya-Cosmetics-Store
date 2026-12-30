@@ -1,4 +1,7 @@
 import {expect,test} from '@playwright/test';
+import {addItem,linePrice,pickCustomer} from '../ui/pos-cart.js';
+import {reportScreen} from '../ui/report-panel.js';
+import {moveShipment} from './shipment-state.js';
 import {randomUUID} from 'node:crypto';
 
 const session=process.env.MYA_SYSTEM_E2E_SESSION;
@@ -35,19 +38,18 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   expect(cashFund.id).toBeTruthy();expect(bankFund.id).toBeTruthy();
 
   await page.goto('/orders/pos');
-  await page.getByLabel('Hàng hóa (F3)',{exact:true}).fill('SYS-E2E');
-  await page.getByRole('button',{name:/SYS-E2E.*System fixture/}).click();
+  await addItem(page,'SYS-E2E',/SYS-E2E.*System fixture/);
   await page.getByLabel('Số lượng',{exact:true}).fill('2');
-  await page.getByRole('button',{name:'Ghi chú, giảm giá SYS-E2E'}).click();
-  await page.getByLabel('Giảm giá dòng SYS-E2E - loại').selectOption('PERCENT');
-  await page.getByLabel('Giảm giá dòng SYS-E2E - giá trị').fill('10');
+  await linePrice(page,'SYS-E2E',async panel=>{
+    await panel.getByRole('group',{name:'Giảm giá dòng SYS-E2E - loại'}).getByRole('button',{name:'%'}).click();
+    await panel.getByLabel('Giảm giá dòng SYS-E2E - giá trị').fill('10');
+  });
   await page.getByLabel('Giảm giá toàn phiếu - giá trị').fill('4000');
-  await page.getByLabel('Khách hàng (F4)').fill('KH-SYS-E2E');
-  await page.getByRole('button',{name:/KH-SYS-E2E.*Customer fixture/}).click();
+  await pickCustomer(page,'KH-SYS-E2E');
   await page.getByLabel('Tiền mặt khách đưa').fill('20000');
   await page.getByLabel('Ghi phải thu cho khách đã chọn').check();
   await page.getByLabel(/Xác nhận khoản tiền đã nhận/).check();
-  await page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();
+  await page.getByRole('button',{name:'Thanh toán',exact:true}).click();
   const sold=page.getByRole('status').filter({hasText:'Đã lưu HD'});
   await expect(sold).toBeVisible();
   const invoice=(await sold.textContent())?.match(/HD\d+/u)?.[0];expect(invoice).toBeTruthy();
@@ -83,8 +85,9 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   await post(depositPath,{requestId:randomUUID(),expectedVersion:depositInfo.version,confirmed:true,accountId:cashFund.id,amountVnd:'5000',note:'Fixture deposit'});
   expect(await get(depositPath)).toMatchObject({availableVnd:'5000'});
   expect(await balance()).toBe(8);
-  await page.goto('/orders/bookings');
-  await page.getByText('Lập hóa đơn giao hàng từ phiếu đặt',{exact:true}).click();
+  await page.goto('/orders/bookings?id='+booking.id);
+  await page.getByRole('link',{name:'Xử lý đơn hàng'}).click();
+  await page.getByRole('group',{name:'Cách giao'}).getByRole('button',{name:'Bán giao hàng'}).click();
   await page.getByLabel('Người nhận',{exact:true}).fill('Receiver fixture');
   await page.getByLabel('Điện thoại nhận').fill('0902000110');
   await page.getByLabel('Địa chỉ giao').fill('Address fixture');
@@ -103,12 +106,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   expect(await balance()).toBe(8);
   await page.goto('/orders/shipments');
   await page.getByRole('button',{name:delivery!,exact:true}).click();
-  const move=async(next:string)=>{
-    await page.getByLabel('Hành động').selectOption({label:next});
-    await page.getByLabel('Xác nhận cập nhật').check();
-    await page.getByRole('button',{name:'Lưu trạng thái'}).click();
-    await expect(page.locator('.work-detail-head').filter({hasText:'Vận đơn '+delivery})).toContainText(next);
-  };
+  const move=(next:string)=>moveShipment(page,delivery!,next);
   await move('Đang lấy hàng');await move('Đã lấy hàng');expect(await balance()).toBe(7);
   await move('Đang giao hàng');await move('Giao thành công');
   await page.getByRole('link',{name:'Xác nhận COD',exact:true}).click();
@@ -126,20 +124,20 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
 
   // Return from POS, cấn remaining debt first; pay only the obligation from verified 083 source.
   await page.goto('/orders/sales-returns');
-  await page.getByRole('button',{name:'Lập phiếu trả'}).click();
-  await page.getByLabel('Mã hóa đơn gốc',{exact:true}).fill(invoice!);
-  await page.getByRole('button',{name:'Tìm hóa đơn gốc'}).click();
-  await page.getByLabel('Hóa đơn nguồn').selectOption({label:invoice!});
+  await page.getByRole('link',{name:'Trả hàng',exact:true}).and(page.locator('.work-create')).click();
+  const picker=page.getByRole('dialog',{name:'Chọn hóa đơn trả hàng'});
+  await picker.getByLabel('Theo mã hóa đơn').fill(invoice!);
+  await picker.getByRole('button',{name:'Tìm kiếm'}).click();
+  await picker.getByRole('button',{name:'Chọn '+invoice}).click();
   await page.getByLabel(/Số lượng trả SYS-E2E/).fill('1');
-  await page.getByLabel('Lý do nhận trả').fill('Fixture return');
-  await page.getByLabel('Đã nhận hàng và xác nhận hàng còn bán được').check();
-  await page.getByRole('button',{name:'Ghi nhận hàng trả'}).click();
-  const returned=page.getByRole('status').filter({hasText:'Đã ghi phiếu TH'});
+  await page.getByLabel('Lý do trả hàng').fill('Fixture return');
+  await page.getByLabel('Đã nhận đủ hàng khách trả').check();
+  await page.getByRole('button',{name:/^Trả hàng \(F9\)/}).click();
+  const returned=page.getByRole('heading',{name:/^Đã ghi phiếu trả TH/});
   await expect(returned).toBeVisible();
   const returnCode=(await returned.textContent())?.match(/TH\d+/u)?.[0];expect(returnCode).toBeTruthy();
   expect(await balance()).toBe(8);
-  await page.getByRole('button',{name:'Quay lại'}).click();
-  await page.getByRole('button',{name:returnCode!,exact:true}).click();
+  await page.getByRole('link',{name:'Xem phiếu trả'}).click();
   await page.getByRole('button',{name:'Hoàn tiền',exact:true}).click();
   await page.getByLabel('Phiếu thu nguồn').selectOption(received.voucherId);
   await page.getByLabel('Quỹ thực chi').selectOption(cashFund.id);
@@ -156,6 +154,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   // The carrier fee is not merchandise value and must never inflate the refund.
   await page.goto('/orders/shipments');
   await page.getByRole('button',{name:delivery!,exact:true}).click();
+  await page.getByRole('button',{name:'Trả hàng',exact:true}).click();
   const deliveryReturn=page.getByRole('region',{name:'Trả hàng của đơn giao'});
   await deliveryReturn.getByRole('spinbutton').fill('1');
   await deliveryReturn.getByLabel('Lý do nhận trả').fill('Fixture COD return');
@@ -207,9 +206,8 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   expect((await ledger()).map((row:{kind:string;delta:number;after:number})=>[row.kind,row.delta,row.after])).toEqual([
     ['DELIVERY_RETURN',1,9],['SALES_RETURN',1,8],['PICKUP',-1,7],['POS_SALE',-2,8],['RECEIPT',10,10],
   ]);
-  await page.goto('/reports');
-  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
-  await expect(page.locator('.report-meta').getByText('Doanh thu (VND):',{exact:false})).toContainText('25.000');
+  await page.goto('/reports/daily');
+  await expect(reportScreen(page).total.first()).toContainText('25.000');
   await expect(page.getByRole('rowheader',{name:returnCode!})).toBeVisible();
   await expect(page.getByRole('rowheader',{name:dr.code})).toBeVisible();
 });

@@ -22,25 +22,24 @@ for (const width of [390,768,1440]) test('CUS-AC008/010 filter all and male, pro
   await page.goto('/customers');
   const panel=page.getByRole('complementary',{name:'Bộ lọc khách hàng'});
   if(width!==1440)await page.getByRole('button',{name:/^Bộ lọc/u}).click();
-  const gender=panel.getByLabel('Giới tính'),province=panel.getByLabel('Tỉnh/Thành phố');
-  const apply=panel.getByRole('button',{name:'Lọc',exact:true});
-  await expect(gender).toHaveValue('');
+  const gender=(name:string)=>panel.getByRole('group',{name:'Giới tính'}).getByRole('button',{name,exact:true}),province=panel.getByLabel('Tỉnh/Thành phố');
+  await expect(gender('Tất cả')).toHaveAttribute('aria-pressed','true');
   await expect(page.getByText(unknown.name,{exact:true})).toBeVisible();
-  await gender.selectOption('MALE');await apply.click();
+  await gender('Nam').click();
   await expect.poll(()=>filters.at(-1)?.gender).toBe('MALE');
   await expect(page.getByText(unknown.name,{exact:true})).toHaveCount(0);
   await expect(page.getByRole('navigation',{name:'Phân trang khách hàng'})).toContainText('trong 1 khách hàng');
-  await gender.selectOption('');await province.selectOption('01');
-  await panel.getByLabel('Phường/Xã').selectOption('00008');await apply.click();
+  await gender('Tất cả').click();await province.selectOption('01');
+  await panel.getByLabel('Phường/Xã').selectOption('00008');
   await expect.poll(()=>filters.at(-1)).toMatchObject({provinceCode:'01',wardCode:'00008',page:1});
   await expect(page.getByText(unknown.name,{exact:true})).toBeVisible();
   expect(filters.at(-1)).not.toHaveProperty('gender');
   // Province change clears old ward; never ship mismatched codes.
-  await province.selectOption('79');await expect(panel.getByLabel('Phường/Xã')).toHaveValue('');await apply.click();
+  await province.selectOption('79');await expect(panel.getByLabel('Phường/Xã')).toHaveValue('');
   await expect.poll(()=>filters.at(-1)?.provinceCode).toBe('79');expect(filters.at(-1)).not.toHaveProperty('wardCode');
-  await panel.getByRole('button',{name:'Đặt lại'}).click();
+  await panel.getByRole('button',{name:'Xóa bộ lọc'}).click();
   await expect.poll(()=>filters.at(-1)?.provinceCode).toBeUndefined();
-  await expect(gender).toHaveValue('');await expect(province).toHaveValue('');
+  await expect(gender('Tất cả')).toHaveAttribute('aria-pressed','true');await expect(province).toHaveValue('');
   await expect(page.getByText(unknown.name,{exact:true})).toBeVisible();
   expect(await page.locator('html').evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(width);
 });
@@ -56,11 +55,11 @@ test('CUS-AC008/010 hides sensitive filters and area lookup without grants', asy
   await page.goto('/customers');
   const panel=page.getByRole('complementary',{name:'Bộ lọc khách hàng'});
   // Wait for the page itself: checking the panel while the session loads would close it on desktop.
-  const toggle=page.getByRole('button',{name:/^Bộ lọc/u});
+  const toggle=page.getByRole('button',{name:/^(Ẩn|Hiện) bộ lọc$/u});
   await expect(toggle).toBeVisible();
   if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
-  await expect(panel.getByLabel('Trạng thái')).toBeVisible();
-  await expect(panel.getByLabel('Giới tính')).toHaveCount(0);
+  await expect(panel.getByRole('group',{name:'Trạng thái'})).toBeVisible();
+  await expect(panel.getByRole('group',{name:'Giới tính'})).toHaveCount(0);
   await expect(panel.getByLabel('Tỉnh/Thành phố')).toHaveCount(0);
   expect(areas).toBe(0);
 });
@@ -86,6 +85,7 @@ test('FR-AC-CUS-05 failed required-field toggle remains unchanged then successfu
   await expect(page.getByRole('status')).toContainText('Đã lưu thiết lập');
   await expect(phone).toBeChecked();
   await page.reload();await expect(phone).toBeChecked();
-  await expect(page.locator('p').filter({hasText:'Tên khách hàng'})).toContainText('Luôn bắt buộc');
+  const name=page.getByRole('checkbox',{name:'Tên khách hàng'});
+  await expect(name).toBeChecked();await expect(name).toBeDisabled();
   await expect(page.getByText(/Hạn mức công nợ/u)).toHaveCount(0);
 });

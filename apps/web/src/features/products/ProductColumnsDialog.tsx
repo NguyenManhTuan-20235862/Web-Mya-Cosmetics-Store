@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from 'react';
+import { useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
@@ -15,6 +15,8 @@ export function ProductColumnsDialog({ accountId, preferences, canSeeSalePrice, 
   preferences: UseQueryResult<ProductListColumns>;
 }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [place, setPlace] = useState<CSSProperties>({});
   const cache = useQueryClient();
   const save = useMutation({
     mutationFn: saveProductColumns,
@@ -29,18 +31,22 @@ export function ProductColumnsDialog({ accountId, preferences, canSeeSalePrice, 
   return (
     <Dialog.Root open={open} onOpenChange={next => {
       if (save.isPending) return;
-      if (next) save.reset();
+      if (next) {
+        save.reset();
+        const from = trigger.current?.getBoundingClientRect();
+        if (from) setPlace({ '--columns-top': from.bottom + 4 + 'px', '--columns-end': document.documentElement.clientWidth - from.right + 'px' } as CSSProperties);
+      }
       setOpen(next);
     }}>
       <Dialog.Trigger asChild>
-        <button type="button" className="button secondary list-toolbar-icon-button product-columns-trigger"
+        <button ref={trigger} type="button" className="button secondary list-toolbar-icon-button product-columns-trigger"
           aria-label="Hiển thị cột" title="Hiển thị cột"><ListToolbarIcon name="columns" /></button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-content">
-          <Dialog.Title>Hiển thị cột</Dialog.Title>
-          <Dialog.Description className="dialog-description">
+        <Dialog.Overlay className="dialog-overlay product-columns-overlay" />
+        <Dialog.Content className="dialog-content product-columns-panel" style={place}>
+          <Dialog.Title className="sr-only">Hiển thị cột</Dialog.Title>
+          <Dialog.Description className="sr-only">
             Giữ ít nhất một cột. Một số cột bị khóa chưa có dữ liệu.
           </Dialog.Description>
           {preferences.data ? (
@@ -55,7 +61,7 @@ export function ProductColumnsDialog({ accountId, preferences, canSeeSalePrice, 
                     onClick={() => void preferences.refetch()}>Thử lại</button>
                 </>
               ) : <p role="status">Đang tải cấu hình cột…</p>}
-              <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+              <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
             </div>
           )}
         </Dialog.Content>
@@ -76,6 +82,7 @@ function ProductColumnsForm({ initial, saving, error, onSave, canSeeSalePrice, b
   const visible = (key: string): key is VisibleProductColumn => isVisibleProductColumn(key, bookingAvailable, forecastAvailable);
   const [columns, setColumns] = useState<ProductListColumns['columns']>(() => initial.columns.some(visible)
     ? initial.columns : [...initial.columns, ...productColumnsForDisplay(initial)]);
+  const [ordering, setOrdering] = useState(false);
   const [dragging, setDragging] = useState<VisibleProductColumn | null>(null);
   const visibleCount = columns.filter(visible).length;
   const orderedVisible = columns.filter(visible);
@@ -111,7 +118,7 @@ function ProductColumnsForm({ initial, saving, error, onSave, canSeeSalePrice, b
           const available = visible(key);
           const checked = available && columns.includes(key);
           return (
-            <label key={key}>
+            <label key={key} title={available ? undefined : 'Chưa có dữ liệu'}>
               <input type="checkbox" checked={checked} disabled={!available || (checked && visibleCount === 1)}
                 onChange={event => {
                   if (!visible(key)) return;
@@ -123,7 +130,7 @@ function ProductColumnsForm({ initial, saving, error, onSave, canSeeSalePrice, b
           );
         })}
       </fieldset>
-      <fieldset className="product-column-order" disabled={saving}>
+      {ordering && <fieldset className="product-column-order" disabled={saving}>
         <legend>Thứ tự cột (kéo thả hoặc bấm mũi tên)</legend>
         <ol aria-label="Thứ tự cột đang hiển thị">
           {orderedVisible.map((key, index) => (
@@ -141,10 +148,11 @@ function ProductColumnsForm({ initial, saving, error, onSave, canSeeSalePrice, b
             </li>
           ))}
         </ol>
-      </fieldset>
+      </fieldset>}
       <div className="dialog-foot">
         {error && <p className="status-error" role="alert">{error.message}</p>}
-        <Dialog.Close asChild><button type="button" className="button secondary" disabled={saving}>Hủy</button></Dialog.Close>
+        <button type="button" className="text-link product-column-order-toggle" aria-expanded={ordering} onClick={() => setOrdering(open => !open)}>{ordering ? 'Ẩn thứ tự' : 'Đổi thứ tự cột'}</button>
+        <Dialog.Close asChild><button type="button" className="button secondary" disabled={saving}>Bỏ qua</button></Dialog.Close>
         <button type="submit" className="button" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
       </div>
     </form>

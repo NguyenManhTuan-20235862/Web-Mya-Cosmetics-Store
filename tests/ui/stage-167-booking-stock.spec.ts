@@ -31,7 +31,7 @@ for(const width of [390,768,1440])test('AC-BOOK-24/35: cảnh báo tồn thực 
     return r.fulfill({json:{id:bookingId,code:'DH167-STOCK',status:'DRAFT',version:2}});
   });
   await page.goto('/orders/bookings');
-  await page.getByRole('button',{name:'Lập phiếu đặt',exact:true}).click();
+  await page.getByRole('button',{name:'Đặt hàng',exact:true}).click();
   const lookup=page.getByLabel('Tìm theo SKU hoặc tên');
   await lookup.fill(one.sku);await page.getByRole('button',{name:'Tìm hàng'}).click();
   const addOne=page.getByRole('button',{name:new RegExp('Thêm '+one.sku)});
@@ -51,7 +51,7 @@ for(const width of [390,768,1440])test('AC-BOOK-24/35: cảnh báo tồn thực 
   await page.getByRole('button',{name:'Lưu phiếu tạm'}).click();
   await expect(page.getByRole('article')).toContainText('DH167-STOCK');
   expect(requests[0]).toMatchObject({lines:[{productId:one.id,quantity:10},{productId:ten.id,unitId:box.unitId,quantity:1}]});
-  await page.getByRole('button',{name:'Sửa phiếu',exact:true}).click();
+  await page.getByRole('button',{name:'Chỉnh sửa',exact:true}).click();
   await expect(page.getByText(firstWarning,{exact:true})).toBeVisible();
   await expect(page.getByText(secondWarning,{exact:true})).toBeVisible();
   await page.getByLabel('Số lượng sửa '+one.sku).fill('12');

@@ -68,5 +68,12 @@
 @media (48rem <= width < 75rem) {
   .booking-directory .work-frame > .work-scroll > .work-table > tbody > tr > .work-text { min-inline-size: 5.5rem; }
   .booking-directory .booking-lines > tbody > tr > .work-text { min-inline-size: 6.5rem; }
-  .booking-process .work-table > tbody > tr > .work-text { min-inline-size: 5rem; }
+  .booking-deposit .work-table > tbody > tr > .work-text { min-inline-size: 5rem; }
 }
+
+/* Chi tiết phiếu đặt: ghi chú kèm giờ giao, tab tiền cọc. */
+.booking-expected { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); color: var(--mya-color-text-muted); }
+.booking-expected > input { min-block-size: var(--mya-size-control); padding-inline: var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); color: var(--mya-color-text); font: inherit; }
+.booking-deposit { display: grid; gap: var(--mya-space-3); padding-block-end: var(--mya-space-4); }
+.booking-deposit > * { margin: 0; min-inline-size: 0; }
+.booking-deposit > form { inline-size: min(100%, 40rem); }

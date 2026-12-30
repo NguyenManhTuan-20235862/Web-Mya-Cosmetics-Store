@@ -1,4 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
+import {dateBoxes} from './filter-date.js';
+import {reportScreen} from './report-panel.js';
 
 const id=(n:number)=>'17900000-0000-4000-8000-'+String(n).padStart(12,'0');
 const at='2026-12-28T09:00:00Z',mai=id(11),lan=id(12);
@@ -24,72 +26,66 @@ async function open(page:Page,report:string,state:()=>State){
  await page.route('**/api/v1/reports/snapshots/*',r=>r.fulfill({json:retained.get(new URL(r.request().url()).pathname.split('/').at(-1)!)}));
  await page.setViewportSize({width:1440,height:900});
  await page.goto('/reports?report='+report);
- const result=page.getByRole('region',{name:'Kết quả báo cáo'}),panel=page.getByRole('complementary',{name:'Kỳ báo cáo'});
- const send=async(action:()=>Promise<unknown>)=>{
-  const [r]=await Promise.all([page.waitForResponse(x=>x.url().endsWith('/api/v1/reports/snapshots')&&x.request().method()==='POST'),action()]);
-  return r.request().postDataJSON() as Filters;
- };
- return {result,panel,send,refresh:()=>panel.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click()};
+ return reportScreen(page);
 }
 
 for(const [code,report] of [['AC-RBOOK-42','BOOKING_GOODS'],['AC-RCUST-029','CUSTOMER_SALES']] as const)
  test('179 '+code+': '+report+' keeps empty, zero, missing, error and forbidden apart',async({page})=>{
   let state:State={rows:[]};
-  const {result,send,refresh}=await open(page,report,()=>state);
-  const total=result.locator('.report-meta strong');
-  await expect(result.getByText('Không có dữ liệu trong kỳ.')).toBeVisible();
-  await expect(result.getByRole('row')).toHaveCount(0);
+  const {sheet,lines,total,refresh,send}=await open(page,report,()=>state);
+  await expect(sheet.getByText('Không có dữ liệu trong kỳ.')).toBeVisible();
+  await expect(lines).toHaveCount(0);
   state={rows:[row(2,'Giá trị không','0',['0','0'])]};await send(refresh);
-  await expect(result.getByRole('row',{name:/M-2/})).toContainText('0 ₫');
-  await expect(result.getByRole('row',{name:/M-2/})).not.toContainText('N/A');
-  await expect(total).toHaveText('0 ₫');
+  await expect(sheet.getByRole('row',{name:/M-2/})).toContainText('0 ₫');
+  await expect(sheet.getByRole('row',{name:/M-2/})).not.toContainText('N/A');
+  await expect(total).toContainText('0 ₫');
   state={rows:[row(3,'Thiếu nguồn',null,[null,null])]};await send(refresh);
-  await expect(result.getByRole('row',{name:/M-3/})).toContainText('N/A');
-  await expect(total).toHaveText('N/A');
-  state={status:500,detail:'Nguồn mẫu bị lỗi'};await send(refresh);
-  await expect(result.getByRole('alert')).toHaveText('Nguồn mẫu bị lỗi');await expect(result.getByRole('row')).toHaveCount(0);
-  state={status:403,detail:'Bạn chưa có quyền xem báo cáo.'};await send(refresh);
-  await expect(result.getByRole('alert')).toHaveText('Bạn chưa có quyền xem báo cáo.');await expect(result.getByRole('row')).toHaveCount(0);
+  await expect(sheet.getByRole('row',{name:/M-3/})).toContainText('N/A');
+  await expect(total).toContainText('N/A');await expect(total).not.toContainText('0 ₫');
+  state={status:500,detail:'Nguồn mẫu bị lỗi'};await send(refresh,500);
+  await expect(sheet.getByRole('alert')).toHaveText('Nguồn mẫu bị lỗi');await expect(sheet.getByRole('row')).toHaveCount(0);
+  state={status:403,detail:'Bạn chưa có quyền xem báo cáo.'};await send(refresh,403);
+  await expect(sheet.getByRole('alert')).toHaveText('Bạn chưa có quyền xem báo cáo.');await expect(sheet.getByRole('row')).toHaveCount(0);
  });
 
 test('179.2 AC-RBOOK-41: double-clicking a booking export sends one request',async({page})=>{
  const {result}=await open(page,'BOOKING_GOODS',()=>({rows:[row(2,'Mẫu X','200000',['200000','0'])]}));
  let sent=0,release!:()=>void;const hold=new Promise<void>(r=>{release=r;});
  await page.route('**/api/v1/reports/snapshots/*/export',async r=>{sent++;await hold;await r.fulfill({status:200,contentType:'text/csv',body:'a'});});
- await result.getByRole('button',{name:'Xuất tệp, in'}).click();
+ await result.getByRole('button',{name:'Xuất file'}).click();
  const button=result.getByRole('button',{name:'Xuất CSV'});
  // Both clicks land in one task, before React can disable the button.
  await button.evaluate(b=>{(b as HTMLButtonElement).click();(b as HTMLButtonElement).click();});
- await expect(button).toBeDisabled();
+ await expect(result.getByText('Đang tạo file…')).toBeVisible();
  const [file]=await Promise.all([page.waitForEvent('download'),release()]);
  expect(file.suggestedFilename()).toContain('.csv');
- await expect(button).toBeEnabled();
+ await result.getByRole('button',{name:'Xuất file'}).click();await expect(button).toBeEnabled();
  expect(sent).toBe(1);
 });
 
 test('179.3/4 AC-RBOOK-01, AC-RCUST-001, AC-RSUP-013/028: agreed defaults and contents only, no out-of-scope control in any of them',async({page})=>{
- const {result,panel,send}=await open(page,'BOOKING_GOODS',()=>({rows:[]}));
- const content=panel.getByRole('combobox',{name:'Nội dung',exact:true});
+ const {result,sheet,panel,send,section}=await open(page,'BOOKING_GOODS',()=>({rows:[]}));
+ const content=panel.getByLabel('Mối quan tâm');
  const closed=async()=>{
-  for(const name of ['Kênh bán','Chi nhánh','Đối tác','Đối tác giao hàng','Nhóm khách','Nhóm khách hàng','Nhóm nhà cung cấp','Loại hàng'])await expect(panel.getByLabel(name,{exact:true}),name).toHaveCount(0);
+  for(const name of ['Kênh bán','Chi nhánh','Đối tác','Đối tác giao hàng','Nhóm khách','Nhóm khách hàng','Nhóm nhà cung cấp','Loại hàng'])await expect(panel.getByText(name,{exact:true}),name).toHaveCount(0);
   await expect(panel.getByRole('checkbox',{name:/gộp/i})).toHaveCount(0);
   await expect(result.getByRole('button',{name:/thanh toán|QR|chiết khấu|thu nợ/i})).toHaveCount(0);
  };
- const defaults=async()=>{
-  await expect(panel.getByRole('combobox',{name:'Kỳ',exact:true})).toHaveValue('today');
-  await expect(result.getByRole('button',{name:'Bảng',exact:true})).toHaveAttribute('aria-pressed','true');
+ const defaults=async(time='Thời gian')=>{
+  await expect(dateBoxes(page,time).first()).toContainText('Hôm nay');
+  await expect(panel.getByRole('button',{name:'Báo cáo',exact:true})).toHaveAttribute('aria-pressed','true');
  };
- await expect(result.locator('.report-meta')).toBeVisible();
- await defaults();await closed();
- await expect(panel.getByLabel('Dự kiến giao từ')).toHaveValue('');await expect(panel.getByLabel('Dự kiến giao đến')).toHaveValue('');
+ await expect(sheet.getByRole('article')).toBeVisible();
+ await defaults('Thời gian đặt hàng');await closed();
+ await expect(dateBoxes(page,'Thời gian giao hàng').first()).toContainText('Toàn thời gian');
  for(const [group,modes] of [['Khách hàng',['CUSTOMER_SALES','CUSTOMER_PROFIT','CUSTOMER_DEBT','CUSTOMER_GOODS']],['Nhà cung cấp',['SUPPLIER_PURCHASES','SUPPLIER_DEBT','SUPPLIER_GOODS']]] as const){
-  expect((await send(()=>page.getByRole('group',{name:'Loại báo cáo'}).getByRole('button',{name:group,exact:true}).click())).report).toBe(modes[0]);
-  await expect(result.locator('.report-meta')).toBeVisible();await defaults();
+  expect((await send(()=>section(group))).report).toBe(modes[0]);
+  await expect(sheet.getByRole('article')).toBeVisible();await defaults();
   expect(await content.locator('option').evaluateAll(o=>o.map(x=>(x as HTMLOptionElement).value))).toEqual(modes);
   await closed();
   for(const mode of modes.slice(1)){
    expect((await send(()=>content.selectOption(mode))).report).toBe(mode);
-   await expect(result.locator('.report-meta')).toBeVisible();await closed();
+   await expect(sheet.getByRole('article')).toBeVisible();await closed();
   }
  }
 });
@@ -102,15 +98,13 @@ test('179.3 AC-RCUST-024: signed opening debt and a settled customer stay listed
  await expect(result.getByRole('link',{name:/thanh toán|thu nợ|QR|chiết khấu/i})).toHaveCount(0);
 });
 
-test('179 review: text typed in customer search warns that the report still counts everyone until one is chosen',async({page})=>{
- const {panel,send,refresh}=await open(page,'CUSTOMER_SALES',()=>({rows:[]}));
- const search=panel.getByRole('searchbox',{name:'Tìm khách hàng',exact:true}),hint=panel.getByRole('status');
- await expect(hint).toHaveCount(0);
+test('179 review: typing in the customer search only narrows the list; the report counts everyone until one is chosen',async({page})=>{
+ const {open:show,customer,refresh,send}=await open(page,'CUSTOMER_SALES',()=>({rows:[]}));
+ const dialog=await show('Khách hàng'),search=dialog.getByRole('searchbox',{name:'Tìm khách hàng'});
  await search.fill('dang mai');
- await expect(hint).toHaveText('1 khách khớp. Chọn khách ở ô dưới, chưa chọn thì báo cáo tính tất cả khách.');
+ await expect(dialog.getByRole('group').getByRole('button')).toHaveText(['Đặng Mai']);
+ await search.fill('không có ai');await expect(dialog.getByText('Không có khách khớp.')).toBeVisible();
+ await page.keyboard.press('Escape');
  expect(await send(refresh)).not.toHaveProperty('customerId');
- await search.fill('không có ai');await expect(hint).toHaveText('Không có khách khớp. Báo cáo đang tính tất cả khách.');
- await search.fill('KH1');await panel.getByRole('combobox',{name:'Khách hàng',exact:true}).selectOption(mai);
- await expect(hint).toHaveCount(0);
- expect(await send(refresh)).toMatchObject({customerId:mai});
+ expect(await send(()=>customer('Đặng Mai','KH1'))).toMatchObject({customerId:mai});
 });

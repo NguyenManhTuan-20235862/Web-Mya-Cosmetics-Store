@@ -55,7 +55,7 @@ test('HH30 keeps the parent expanded, opens one SKU, and exposes keyboard tabs a
   fail = false;
   await panel.getByRole('button', { name: 'Thử lại' }).press('Enter');
   await expect(panel.getByText('Mô tả riêng của B', { exact: true })).toBeVisible();
-  await expect(panel.getByText('—', { exact: true })).toHaveCount(2);
+  await expect(panel.getByText('Chưa có ghi chú', { exact: true })).toHaveCount(2);
   await notes.press('Home');
   await expect(info).toBeFocused();
   expect(await page.locator('html').evaluate(root => root.scrollWidth)).toBe(390);

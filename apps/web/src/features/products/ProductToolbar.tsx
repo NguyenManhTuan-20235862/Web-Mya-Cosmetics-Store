@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { GoodsSettingsLink } from '../attributes/GoodsSettingsNav.js';
-import { Link } from 'react-router';
 import { WorkFilterButton } from '../../app/WorkSearch.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { ProductCreateDialog } from './ProductCreateDialog.js';
@@ -50,7 +49,7 @@ export function ProductToolbar({
   const createPanelId = useId();
   const searchLabel = preview ? 'Theo mã, tên hàng' : 'Tìm theo mã, tên hoặc mã vạch';
   const advancedLabel = 'Theo mã, tên hàng';
-  const notesLabel = 'Theo mô tả, ghi chú đặt hàng';
+  const notesLabel = 'Theo ghi chú, mô tả đặt hàng';
 
   useEffect(() => {
     if (!panel) return;
@@ -150,12 +149,14 @@ export function ProductToolbar({
         </div>
       ) : (
         <div className="work-bar-actions">
-          {canManageUnits && <Link className="button secondary" to="/settings/goods/price-lists">Thiết lập giá</Link>}
+          {canCreate && <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canSeeSalePrice={canSeeSalePrice}
+            canEditPrice={canEditPrice} onCreated={onCreated} launcher={{
+            button: <button type="button" ref={createButton} className="button secondary work-create"><ListToolbarIcon name="plus" /> Tạo mới</button>,
+            restoreFocus: () => createButton.current?.focus(),
+          }} />}
           {exportAction}
           {columnsAction}
           {canManageUnits && <GoodsSettingsLink />}
-          {canCreate && <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canSeeSalePrice={canSeeSalePrice}
-            canEditPrice={canEditPrice} onCreated={onCreated} />}
         </div>
       )}
     </div>

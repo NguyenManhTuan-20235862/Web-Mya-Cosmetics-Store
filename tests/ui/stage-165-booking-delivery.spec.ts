@@ -9,13 +9,14 @@ async function setup(page:Page,canDeliver:boolean){
     customer:{id:customerId,code:'KH165',name:'Khách mẫu'},canConvert:false,canConvertDelivery:canDeliver,hasDeposit:true,...(canDeliver&&{availableDepositVnd:'7000'}),
     lines:[{productId,unitId,sku:'M1',name:'Son mẫu',unit:'Hộp',quantity:1,quantityBase:1,unitPriceVnd:'30000',netVnd:'27000'}]}]}}));
   await page.goto('/orders/bookings');
-  await expect(page.getByText('DH000165',{exact:true}).first()).toBeVisible();
+  await page.getByRole('button',{name:'DH000165',exact:true}).click();
+  await expect(page.getByRole('article',{name:'Chi tiết phiếu đặt DH000165'})).toBeVisible();
   return calls;
 }
 test('Staff có quyền lập đơn giao từ phiếu đặt, cọc được trừ mà không đọc phiếu thu cọc',async({page})=>{
   const calls=await setup(page,true);
   await page.route('**/api/v1/delivery-invoices',r=>r.fulfill({json:{id,code:'VD000165',invoiceId:unitId,invoiceCode:'HD000165'}}));
-  await page.getByText('Lập hóa đơn giao hàng từ phiếu đặt',{exact:true}).click();
+  await page.getByRole('link',{name:'Xử lý đơn hàng'}).click();
   const form=page.getByRole('region',{name:'Hóa đơn giao hàng'});
   await form.getByLabel('Người nhận',{exact:true}).fill('Người nhận mẫu');
   await form.getByLabel('Điện thoại nhận').fill('0900000001');

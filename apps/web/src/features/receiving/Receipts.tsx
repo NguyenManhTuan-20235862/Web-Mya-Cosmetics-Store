@@ -68,7 +68,7 @@ export function Receipts({ accountId, canSelectSupplier, canCreateSupplier, canV
                     <td>{row.code}</td>
                     <td>{row.supplier}</td>
                     <td>{row.note}</td>
-                    <td>{row.status === 'DRAFT' ? 'Phiếu tạm' : 'Đã nhập kho'}</td>
+                    <td>{row.status === 'DRAFT' ? 'Phiếu tạm' : 'Đã nhập hàng'}</td>
                     <td>
                       {row.status === 'DRAFT' && canComplete && row.canComplete && (
                         confirmation === row.id ? (

@@ -36,21 +36,23 @@ test('Cashbook only manually entered supplier refund is voidable, bank uses the 
  await page.route('**/api/v1/cashbook/vouchers/refund/void',r=>{calls.push(r.request().postDataJSON());rows[1]!.cancelled=true;return r.fulfill({json:{id:'reversal',code:'PC2',amountVnd:'-100',accountId:'bank'}});});
  await page.goto('/cashbook');
  await page.getByRole('button',{name:'PC1',exact:true}).click();
- await expect(page.getByText('Trả nợ nhà cung cấp: NCD1')).toBeVisible();
- await expect(page.getByText('Hủy phiếu lập tay',{exact:true})).toHaveCount(0);
+ await expect(page.getByText('Trả nợ nhà cung cấp NCD1')).toBeVisible();
+ const voidButton=page.getByRole('button',{name:'Hủy',exact:true});
+ await expect(voidButton).toHaveCount(0);
  await page.getByRole('button',{name:'PT1',exact:true}).click();
- await page.getByText('Hủy phiếu lập tay',{exact:true}).click();
- await page.getByLabel('Lý do hủy').fill('Ghi nhầm');
- await expect(page.getByRole('button',{name:'Xác nhận hủy'})).toBeDisabled();
- await page.getByLabel('Xác nhận hủy bằng một phiếu ngược lại, giữ nguyên phiếu gốc').check();
- await page.getByRole('button',{name:'Xác nhận hủy'}).click();
- await expect(page.getByText('Đã hủy bằng một phiếu ngược lại; phiếu gốc được giữ.')).toBeVisible();expect(calls).toMatchObject([{reason:'Ghi nhầm',confirmed:true}]);
+ await voidButton.click();
+ const cancel=page.getByRole('dialog',{name:'Hủy phiếu'});
+ await expect(cancel).toContainText('phiếu ngược');
+ await expect(cancel.getByRole('button',{name:'Đồng ý hủy'})).toBeDisabled();
+ await cancel.getByLabel('Lý do hủy').fill('Ghi nhầm');
+ await cancel.getByRole('button',{name:'Đồng ý hủy'}).click();
+ await expect(cancel).toHaveCount(0);expect(calls).toMatchObject([{reason:'Ghi nhầm',confirmed:true}]);
  let created:Record<string,unknown>|undefined;
  await page.route('**/api/v1/cashbook/accounts',r=>{
   if(r.request().method()==='POST'){created=r.request().postDataJSON();return r.fulfill({status:201,json:{id:'created',version:1}});}
   return r.fulfill({json:{accounts:[],warehouses:[],banks:['ACB','VCB']}});
  });
- await page.getByRole('link',{name:'Thiết lập Sổ quỹ'}).click();await page.getByRole('button',{name:'+ Thêm tài khoản'}).click();await page.getByLabel('Tên quỹ').fill('Quỹ mới');
+ await page.getByRole('link',{name:'Thiết lập Sổ quỹ'}).click();await page.getByRole('button',{name:'Thêm tài khoản'}).click();await page.getByLabel('Tên quỹ').fill('Quỹ mới');
  const bank=page.getByRole('combobox',{name:'Ngân hàng',exact:true});
  await expect(bank.locator('option')).toHaveText(['Chọn ngân hàng','ACB – Á Châu','VCB – Vietcombank (Ngoại thương)']);
  await bank.selectOption('VCB');await expect(bank).toHaveValue('VCB');

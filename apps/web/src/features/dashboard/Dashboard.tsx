@@ -10,6 +10,7 @@ import { LiveRevenue } from './LiveRevenue.js';
 import { OriginReconciliationAlert } from './OriginReconciliationAlert.js';
 import { SalesSummary } from './SalesSummary.js';
 import './dashboard.css';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 const DashboardPreview = import.meta.env.DEV ? lazy(() => import('./DashboardPreview.js').then(module => ({default: module.DashboardPreview}))) : null;
 const formatNumber = (value: number) => new Intl.NumberFormat('vi-VN').format(value);
@@ -100,9 +101,7 @@ function StocktakeActivity({ accountId }: { accountId: string }) {
       {query.data.slice(0, 5).map(row => <li key={row.id}>
         <div><Link to={'/inventory/stocktakes?draft=' + row.id}>{row.code}</Link>
           <p>{row.finalizedByName ?? row.creator} · {row.lineCount} SKU</p></div>
-        {row.finalizedAt && <time dateTime={row.finalizedAt}>{new Intl.DateTimeFormat('vi-VN', {
-          dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',
-        }).format(new Date(row.finalizedAt))}</time>}
+        {row.finalizedAt && <time dateTime={row.finalizedAt}>{dateTimeVn.format(new Date(row.finalizedAt))}</time>}
       </li>)}
     </ol> : <p>Chưa có phiếu đã cân bằng.</p>}
     <Link to="/inventory/stocktakes?status=BALANCED">Xem phiếu kiểm kho</Link>

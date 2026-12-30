@@ -5,7 +5,7 @@ import { catalogNameKey, DiscardNotice, normalizeCatalogName, useDraftDismiss, u
 import {
   deleteProductAttribute, listProductAttributes, productAttributesKey, saveProductAttribute, type ProductAttribute,
 } from './attribute-catalog.js';
-import { SettingsSidebar } from './SettingsSidebar.js';
+import { GoodsSettingsBack, SettingsSidebar } from './SettingsSidebar.js';
 import './goods-settings.css';
 import '../units/units.css';
 
@@ -65,7 +65,7 @@ export function AttributesSettings({ canManage }: { canManage: boolean }) {
     <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập" /><article className="units-page">
       <header className="page-heading units-heading">
         <div>
-          <p>Thiết lập / Hàng hóa</p>
+          <GoodsSettingsBack />
           <h1>Thuộc tính</h1>
         </div>
         {canManage && <button className="button" type="button" ref={createButton} aria-haspopup="dialog"

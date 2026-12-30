@@ -3,13 +3,16 @@ import { useRef, useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link } from 'react-router';
 import { api, type components } from '@mya/api-client';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
-import '../attributes/goods-settings.css';
+import { SettingsCard, SettingsToc } from '../attributes/SettingsRows.js';
 import './cashbook-settings.css';
 import { bankLabel, bankMatches } from './bank-names.js';
 import { useCashbookRequest } from './cashbook-request.js';
 
 export const cashbookSettingsPath = '/settings/cashbook';
+const sections = [{ id: 'tai-khoan', name: 'Quản lý tài khoản thu chi' }] as const;
+const kinds = [['BANK','Tài khoản ngân hàng'],['CASH','Quỹ tiền mặt']] as const;
 type Account = components['schemas']['CashbookSettings']['accounts'][number];
 type Editable = { kind: 'CASH' | 'BANK'; name: string; note: string; warehouseId: string;
   bankCode: string; bankNumber: string; holder: string; active: boolean; isDefault: boolean };
@@ -23,6 +26,7 @@ export function CashbookSettings() {
     if (!reply.data) throw new Error(reply.error?.detail ?? 'Không đọc được thiết lập.');
     return reply.data;
   }});
+  const [kind,setKind] = useState<Editable['kind']>('BANK');
   const [form,setForm] = useState<Editable>(empty);
   const [target,setTarget] = useState<Account>();
   const [remove,setRemove] = useState(false);
@@ -60,37 +64,42 @@ export function CashbookSettings() {
     setForm({...row,warehouseId:row.warehouseId??'',bankCode:row.bankCode??'',bankNumber:row.bankNumber??'',holder:row.holder??''});
   }
   function add(button:HTMLButtonElement) {
-    opener.current=button;mutate.reset();setMessage('');setRemove(false);setTarget(undefined);setForm(empty());setBankSearch('');setOpen(true);
+    opener.current=button;mutate.reset();setMessage('');setRemove(false);setTarget(undefined);setForm({...empty(),kind});setBankSearch('');setOpen(true);
   }
   function save(event: FormEvent) {
     event.preventDefault();setMessage('');
     if (mutate.isPending) return;
+    setKind(form.kind);
     if (!remove && target?.active && !form.active) {setConfirmInactive(true);return;}
     mutate.mutate(remove);
   }
   const banks=settings.data?.banks.filter(bank=>bank===form.bankCode||bankMatches(bank,bankSearch))??[];
+  const accounts=settings.data?.accounts.filter(row=>row.kind===kind)??[];
   return <div className="goods-settings-layout">
-    <SettingsSidebar label="Thiết lập" /><article>
-      <header className="page-heading"><p>Thiết lập / Sổ quỹ</p><h1>Thiết lập Sổ quỹ</h1>
-        <p>Quỹ ngân hàng là sổ nội bộ. Không kết nối hoặc kiểm tra số dư thực tại ngân hàng. <Link to="/cashbook">Về Sổ quỹ</Link></p></header>
+    <SettingsSidebar label="Thiết lập" /><article className="settings-cards"><h1 className="sr-only">Thiết lập Sổ quỹ</h1>
       {message && <p role="status" className="cash-settings-done">{message}</p>}
       {settings.isPending && <p role="status">Đang tải quỹ…</p>}
       {settings.error && <p role="alert" className="status-error">{settings.error.message}</p>}
       {settings.data && <>
-      <section aria-labelledby="cash-accounts"><h2 id="cash-accounts">Quản lý tài khoản thu chi</h2>
-        <p>{settings.data.accounts.filter(row=>row.kind==="BANK").length} tài khoản ngân hàng đã đăng ký</p>
-        <button ref={addButton} type="button" className="button" onClick={event=>add(event.currentTarget)}>+ Thêm tài khoản</button>
-        {!settings.data.accounts.some(row=>row.kind==='BANK') && <p>Chưa thêm tài khoản ngân hàng</p>}
-        {!settings.data.accounts.length ? <p>Chưa có quỹ.</p> : <div className="work-inset" tabIndex={0} role="region" aria-label="Danh sách quỹ"><table className="work-table" data-cards="">
-          <thead><tr><th scope="col">Số tài khoản</th><th scope="col">Ngân hàng</th><th scope="col">Chủ tài khoản</th><th scope="col">Ghi chú</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Thao tác</span></th></tr></thead>
-          <tbody>{settings.data.accounts.map(row => <tr key={row.id} data-open={target?.id===row.id||undefined}>
-            <td className="work-text" data-label="Số tài khoản"><strong>{row.name}</strong>{row.kind==='BANK'&&<><br/>{row.bankNumber}</>}{row.isDefault && <> <span className="work-badge">Mặc định</span></>}</td>
-            <td data-label="Ngân hàng">{row.kind === 'BANK' ? row.bankCode : 'Tiền mặt'}</td>
-            <td data-label="Chủ tài khoản">{row.holder||'—'}</td><td data-label="Ghi chú" className="cash-settings-note">{row.note||'—'}</td>
+      <SettingsCard id="tai-khoan" titleId="cash-accounts" title="Quản lý tài khoản thu chi"
+        note="Quản lý các tài khoản ngân hàng và quỹ tiền mặt dùng cho giao dịch thu chi của cửa hàng.">
+        <div className="settings-card-body cash-accounts-body">
+        <div className="work-tabs" role="group" aria-label="Loại quỹ">{kinds.map(([value,label])=><button key={value} type="button" aria-pressed={kind===value}
+          onClick={()=>setKind(value)}>{label} <span className="cash-accounts-count">{settings.data.accounts.filter(row=>row.kind===value).length}</span></button>)}</div>
+        <div className="cash-accounts-tools"><button ref={addButton} type="button" className="button secondary" onClick={event=>add(event.currentTarget)}><ListToolbarIcon name="plus" /> Thêm {kind==='BANK'?'tài khoản':'quỹ'}</button></div>
+        <div className="work-inset" tabIndex={0} role="region" aria-label="Danh sách quỹ"><table className="work-table" data-cards="">
+          <thead><tr>{(kind==='BANK'?['Số tài khoản','Ngân hàng','Chủ tài khoản']:['Tên quỹ','Kho']).map(label=><th key={label} scope="col">{label}</th>)}<th scope="col">Ghi chú</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Thao tác</span></th></tr></thead>
+          <tbody>{accounts.map(row => <tr key={row.id} data-open={target?.id===row.id||undefined}>
+            <td className="work-text" data-label={kind==='BANK'?'Số tài khoản':'Tên quỹ'}><strong>{row.name}</strong>{kind==='BANK'&&<><br/>{row.bankNumber}</>}{row.isDefault && <> <span className="work-badge">Mặc định</span></>}</td>
+            {kind==='BANK'?<><td data-label="Ngân hàng">{row.bankCode}</td><td data-label="Chủ tài khoản">{row.holder||'—'}</td></>
+              :<td data-label="Kho">{settings.data.warehouses.find(w=>w.id===row.warehouseId)?.name??'—'}</td>}
+            <td data-label="Ghi chú" className="cash-settings-note">{row.note||'—'}</td>
             <td data-label="Trạng thái"><span className="work-badge" data-tone={row.active?'success':undefined}>{row.active ? 'Đang hoạt động' : 'Ngừng hoạt động'}</span></td>
             <td className="numeric"><button type="button" className="text-link cash-fund-edit" aria-label={'Chỉnh sửa '+row.name} disabled={mutate.isPending} onClick={event => edit(row,event.currentTarget)}>Chỉnh sửa</button></td>
-          </tr>)}</tbody></table></div>}
-      </section>
+          </tr>)}</tbody></table>
+          {!accounts.length && <p className="cash-accounts-empty">{kind==='BANK'?'Chưa thêm tài khoản ngân hàng':'Chưa thêm quỹ tiền mặt'}</p>}</div>
+        </div>
+      </SettingsCard>
       <Dialog.Root open={open} onOpenChange={next=>{if(!mutate.isPending){setOpen(next);if(!next)setConfirmInactive(false);}}}>
       <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content dialog-wide"
         onCloseAutoFocus={event=>{event.preventDefault();const button=opener.current;if(button?.isConnected&&!button.disabled)button.focus();else addButton.current?.focus();}}>
@@ -147,5 +156,6 @@ export function CashbookSettings() {
       </Dialog.Root>
       </>}
     </article>
+    <SettingsToc sections={sections} hint={<><p><b>Quỹ ngân hàng là sổ nội bộ.</b> Không kết nối hoặc kiểm tra số dư thực tại ngân hàng.</p><Link to="/cashbook">Về Sổ quỹ</Link></>} />
   </div>;
 }

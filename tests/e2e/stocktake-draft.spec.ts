@@ -19,11 +19,12 @@ test('HH29 creates one SKU from a counted draft and reloads its blank count', as
   expect(seed.status()).toBe(201);
   await page.setViewportSize({ width: 420, height: 880 });
   await page.goto('/inventory/stocktakes');
-  await page.getByRole('link', { name: 'Lập phiếu kiểm kho' }).click();
+  await page.getByRole('link', { name: 'Kiểm kho', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Lưu tạm' })).toBeDisabled();
-  await page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' }).fill(tag);
-  await page.getByRole('button', { name: 'Tìm SKU', exact: true }).click();
-  await page.getByRole('button', { name: tag + '-A · Son A ' + tag, exact: true }).click();
+  const search = page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' });
+  await search.fill(tag);
+  await search.press('Enter');
+  await page.getByRole('list', { name: 'Kết quả tìm SKU' }).getByRole('button').filter({ hasText: tag + '-A' }).click();
   const counted = page.getByRole('spinbutton', { name: 'Thực tế ' + tag + '-A', exact: true });
   await counted.fill('0');
   await page.getByRole('textbox', { name: 'Ghi chú', exact: true }).fill('Đếm thử; giữ ghi chú');
@@ -43,7 +44,7 @@ test('HH29 creates one SKU from a counted draft and reloads its blank count', as
   await expect(blank).toHaveValue('');
   await expect(counted).toHaveValue('0');
   await expect(page.getByRole('textbox', { name: 'Ghi chú', exact: true })).toHaveValue('Đếm thử; giữ ghi chú');
-  await expect(page.getByRole('button', { name: 'Hoàn thành' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hoàn thành', exact: true })).toBeVisible();
   const response = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/api/v1/stocktakes'));
   await page.getByRole('button', { name: 'Lưu tạm' }).click();
   const saved = await response;

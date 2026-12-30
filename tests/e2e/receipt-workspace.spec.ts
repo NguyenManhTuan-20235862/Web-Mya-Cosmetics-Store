@@ -37,7 +37,7 @@ test('receipt XLSX previews all rows, skips or replaces draft lines, and saves o
   await page.goto('/warehouse/receipts/new');
   const picker = page.getByRole('searchbox', { name: 'Tìm SKU, tên hoặc mã vạch' });
   await picker.fill(skuA);
-  await page.getByRole('button', { name: new RegExp(skuA + '.*XLSX A') }).click();
+  await page.getByRole('button', { name: new RegExp('XLSX A.*' + skuA) }).click();
   await page.getByLabel('Số lượng 1', { exact: true }).fill('5');
   const openImport = async () => {
     await page.getByRole('button', { name: 'Nhập dòng từ Excel', exact: true }).click();
@@ -109,13 +109,13 @@ test('saves a real unpriced draft, completes it at explicit zero, and records in
 
   await page.getByRole('button', { name: 'Mua hàng', exact: true }).click();
   await page.getByRole('link', { name: 'Nhập hàng', exact: true }).click();
-  await page.getByRole('link', { name: 'Lập phiếu nhập', exact: true }).click();
+  await page.locator('.work-bar').getByRole('link', { name: 'Nhập hàng', exact: true }).click();
   const search = page.getByRole('searchbox', { name: 'Tìm SKU, tên hoặc mã vạch' });
   await expect(search).toBeVisible();
   await page.getByRole('link', { name: 'Quay lại', exact: true }).press('F3');
   await expect(search).toBeFocused();
   await search.fill(sku);
-  await page.getByRole('button', { name: new RegExp(sku + '.*' + productName) }).click();
+  await page.getByRole('button', { name: new RegExp(productName + '.*' + sku) }).click();
   await expect(page.getByLabel('Đơn giá 1 (₫)', { exact: true })).toHaveValue('');
   await page.getByLabel('Số lượng 1', { exact: true }).fill('2');
   await page.getByRole('textbox', { name: 'Ghi chú phiếu', exact: true }).fill('Giữ nháp ' + tag);
@@ -132,13 +132,12 @@ test('saves a real unpriced draft, completes it at explicit zero, and records in
   expect(await (await page.request.get(ledgerPath)).json()).toEqual([]);
 
   const details = page.getByRole('region', { name: 'Chi tiết phiếu nhập' });
-  await details.getByRole('link', { name: 'Sửa phiếu tạm', exact: true }).click();
+  await details.getByRole('link', { name: 'Mở phiếu', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Ghi chú phiếu', exact: true })).toHaveValue('Giữ nháp ' + tag);
   await expect(page.getByLabel('Số lượng 1', { exact: true })).toHaveValue('2');
   await page.getByLabel('Đơn giá 1 (₫)', { exact: true }).fill('0');
-  await page.getByRole('button', { name: 'Chọn nhà cung cấp', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Tìm nhà cung cấp', exact: true }).fill(supplier.code);
-  await page.getByRole('button', { name: supplierName + ' · ' + supplier.code, exact: true }).click();
+  await page.getByRole('button', { name: new RegExp(supplierName) }).click();
   const editing = page.waitForResponse(response => response.url().endsWith(readPath) && response.request().method() === 'PATCH');
   await page.getByRole('button', { name: 'Lưu tạm', exact: true }).click();
   const edited = await editing;
@@ -152,7 +151,7 @@ test('saves a real unpriced draft, completes it at explicit zero, and records in
   await confirm.getByRole('button', { name: 'Xác nhận nhập kho', exact: true }).click();
   const posted = await posting;
   expect(posted.ok(), await posted.text()).toBe(true);
-  await expect(details.getByText('Đã nhập kho', { exact: true })).toBeVisible();
+  await expect(details.getByText('Đã nhập hàng', { exact: true })).toBeVisible();
   expect(await (await page.request.get(readPath)).json()).toMatchObject({
     status: 'COMPLETED', supplier: supplierName, totalMinor: '0', paidMinor: '0', lines: [{ lineTotalMinor: '0' }],
   });
@@ -167,13 +166,13 @@ test('saves a real unpriced draft, completes it at explicit zero, and records in
 
   await page.getByRole('button', { name: 'Đánh dấu ' + draft.code, exact: true }).click();
   await expect(page.getByRole('button', { name: 'Bỏ đánh dấu ' + draft.code, exact: true })).toBeVisible();
-  const markedOnly = page.getByRole('checkbox', { name: 'Chỉ phiếu đánh dấu' });
+  const markedOnly = page.getByRole('button', { name: 'Chỉ phiếu đánh dấu' });
   await markedOnly.click();
-  await expect(markedOnly).toBeChecked();
+  await expect(markedOnly).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveURL(/starred=1/u);
   await expect(page.getByRole('button', { name: draft.code, exact: true })).toBeVisible();
   await page.getByRole('checkbox', { name: 'Chọn ' + draft.code, exact: true }).check();
-  await page.getByRole('button', { name: 'Xuất file', exact: true }).click();
+  await page.locator('.work-bar').getByRole('button', { name: 'Xuất file', exact: true }).click();
   const exporter = page.getByRole('dialog', { name: 'Xuất danh sách phiếu nhập' });
   await exporter.getByLabel('Định dạng').selectOption('csv');
   const downloadEvent = page.waitForEvent('download');

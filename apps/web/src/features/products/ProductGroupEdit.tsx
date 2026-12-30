@@ -1,4 +1,5 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
+import { focusMoreMenu } from '../../app/MoreMenu.js';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
@@ -28,13 +29,13 @@ function pathName(row: Options, items: Options[]) {
   return path.join(' / ');
 }
 
-export function ProductGroupEdit({ productId }: { productId: string }) {
+export function ProductGroupEdit({ productId, onSaved }: { productId: string; onSaved: (quantity: number | undefined) => void }) {
   const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   const [reviewed, setReviewed] = useState<Preview | null>(null);
   const [draft, setDraft] = useState<Changes>({});
   const [applyAll, setApplyAll] = useState(false);
   const applyHint = useId();
-  const [saved, setSaved] = useState<number>();
   const cache = useQueryClient();
   const source = useQuery({
     queryKey: key(productId), retry: false,
@@ -56,7 +57,7 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
     },
     onSuccess: value => {
       setOpen(false);
-      setSaved(value.updatedSkus);
+      onSaved(value.updatedSkus);
       void cache.invalidateQueries({ queryKey: ['products'] });
       void cache.invalidateQueries({ queryKey: ['product-notes'] });
       void cache.invalidateQueries({ queryKey: ['product-copy-source'] });
@@ -83,7 +84,7 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
       setReviewed(null);
       setDraft({});
       setApplyAll(false);
-      setSaved(undefined);
+      onSaved(undefined);
       update.reset();
       void source.refetch();
     }
@@ -92,10 +93,10 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
 
   return <>
     <Dialog.Root open={open} onOpenChange={onOpen}>
-      <Dialog.Trigger asChild><button className="button secondary" type="button">Sửa thông tin chung</button></Dialog.Trigger>
+      <Dialog.Trigger asChild><button ref={opener} className="button secondary" type="button">Sửa thông tin chung</button></Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-content dialog-wide">
+        <Dialog.Content className="dialog-content dialog-wide" onCloseAutoFocus={event=>focusMoreMenu(opener.current,event)}>
           <Dialog.Title>{reviewed ? 'Xác nhận áp dụng thông tin chung' : 'Sửa thông tin chung'}</Dialog.Title>
           <Dialog.Description>{reviewed ? 'Kiểm tra SKU và thay đổi trước khi áp dụng.' : 'Các trường này dùng chung cho mọi SKU trong nhóm.'}</Dialog.Description>
           {!reviewed ? <form className="form-fields dialog-form product-form" onSubmit={guide}>
@@ -123,7 +124,7 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
             {source.isError && <p className="status-error" role="alert">Không tải được danh sách SKU mới nhất.</p>}
             <div className="dialog-foot">
               {!applyAll && entries.length > 0 && <p className="dialog-foot-note">Tích “Áp dụng cho cả nhóm” để xem trước.</p>}
-              <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+              <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
               <button type="submit" className="button" disabled={!applyAll || !entries.length || source.isFetching || source.isError}>Xem trước</button>
             </div>
           </form> : <div className="dialog-form">
@@ -154,7 +155,6 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
-    {saved !== undefined && <p role="status">{saved ? 'Đã cập nhật ' + saved + ' SKU.' : 'Không có thay đổi mới.'}</p>}
   </>;
 }
 

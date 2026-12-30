@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
+import {reportScreen} from './report-panel.js';
 
 const id=(n:number)=>'37000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const at='2026-12-20T08:00:00Z';
@@ -42,49 +43,42 @@ test('172.3 AC-RGOODS-016 AC-RGOODS-018: equal Top ranks retain order, money hov
   await page.route('**/api/v1/reports/snapshots/*',route=>route.fulfill({json:snapshot()}));
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/reports?report=GOODS_SALES');
-  const money=page.getByRole('region',{name:'Biểu đồ Top 10'}),quantity=page.getByRole('region',{name:'Top 10 số lượng'});
-  const top=async()=>{
-    await page.getByRole('button',{name:'Top 10',exact:true}).click();
-    await expect(money).toBeVisible();await expect(quantity).toBeVisible();
-    await expect(page.getByRole('button',{name:'Xuất Excel'})).toHaveCount(0);
-    await expect(page.getByRole('button',{name:'Chuẩn bị bản in'})).toHaveCount(0);
-  };
-  const refresh=async()=>{
-    const before=inputs.length;
-    await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
-    await expect.poll(()=>inputs.length).toBe(before+1);
-    await top();
-  };
-  await top();
+  const {panel,result,view,refresh,send,pick}=reportScreen(page);
+  const money=result.getByRole('region',{name:'Biểu đồ Top 10'}),quantity=result.getByRole('region',{name:'Top 10 số lượng'});
+  await expect(result.getByRole('rowheader',{name:'TOP172-D'})).toBeVisible();
+  await view('Biểu đồ');
+  await expect(money).toBeVisible();await expect(quantity).toBeVisible();
+  await expect(result.getByRole('button',{name:'Xuất file'})).toHaveCount(0);
+  await expect(result.getByRole('button',{name:'In báo cáo'})).toHaveCount(0);
   const original=['TOP172-D · Chai D (Chai): 30.000 ₫','TOP172-B · Chai B (Chai): 20.000 ₫','TOP172-A · Chai A (Chai): 20.000 ₫','TOP172-C · Chai C (Chai): 10.000 ₫'];
   const moneyLabels=()=>money.getByRole('button');
   await expect(moneyLabels()).toHaveCount(4);
   for(const [i,label] of original.entries())await expect(moneyLabels().nth(i)).toHaveAccessibleName(label);
-  await expect(quantity.getByRole('listitem')).toHaveText(['TOP172-D · Chai D: 3 Chai','TOP172-A · Chai A: 2 Chai','TOP172-B · Chai B: 2 Chai','TOP172-C · Chai C: 1 Chai']);
+  const amounts=async(...labels:string[])=>{
+    await expect(quantity.getByRole('button')).toHaveCount(labels.length);
+    for(const [i,label] of labels.entries())await expect(quantity.getByRole('button').nth(i)).toHaveAccessibleName(label);
+  };
+  await amounts('TOP172-D · Chai D: 3 Chai','TOP172-A · Chai A: 2 Chai','TOP172-B · Chai B: 2 Chai','TOP172-C · Chai C: 1 Chai');
   await money.getByRole('button',{name:original[2]}).hover();
   await expect(money.locator('[aria-live=polite]')).toHaveText(original[2]);
-  await refresh();
+  await view('Báo cáo');await send(refresh);await view('Biểu đồ');
   for(const [i,label] of original.entries())await expect(moneyLabels().nth(i)).toHaveAccessibleName(label);
-  await expect(quantity.getByRole('listitem')).toHaveText(['TOP172-D · Chai D: 3 Chai','TOP172-A · Chai A: 2 Chai','TOP172-B · Chai B: 2 Chai','TOP172-C · Chai C: 1 Chai']);
-  await page.getByText('Nhóm hàng (gồm nhóm con)',{exact:true}).click();
-  await page.getByRole('checkbox',{name:'Nhóm con thử',exact:true}).check();
-  await refresh();
+  await amounts('TOP172-D · Chai D: 3 Chai','TOP172-A · Chai A: 2 Chai','TOP172-B · Chai B: 2 Chai','TOP172-C · Chai C: 1 Chai');
+  await send(()=>pick('Nhóm hàng','Nhóm con thử'));
   expect(inputs.at(-1)).toMatchObject({report:'GOODS_SALES',categoryIds:[child],groupBy:'SKU'});
   await expect(moneyLabels()).toHaveCount(2);
   await expect(moneyLabels().nth(0)).toHaveAccessibleName(original[1]);
   await expect(moneyLabels().nth(1)).toHaveAccessibleName(original[2]);
-  await expect(quantity.getByRole('listitem')).toHaveText(['TOP172-A · Chai A: 2 Chai','TOP172-B · Chai B: 2 Chai']);
-  await page.getByLabel('Gộp theo').selectOption('GROUP');
-  await refresh();
+  await amounts('TOP172-A · Chai A: 2 Chai','TOP172-B · Chai B: 2 Chai');
+  await send(()=>panel.getByRole('checkbox',{name:'Gộp theo nhóm hàng'}).check());
   expect(inputs.at(-1)).toMatchObject({categoryIds:[child],groupBy:'GROUP'});
   await expect(moneyLabels()).toHaveCount(1);
   await expect(moneyLabels().nth(0)).toHaveAccessibleName('Nhóm con thử (Chai): 40.000 ₫');
-  await expect(quantity.getByRole('listitem')).toHaveText(['Nhóm con thử: 4 Chai']);
-  await page.getByRole('checkbox',{name:'Nhóm con thử',exact:true}).uncheck();
-  await refresh();
+  await amounts('Nhóm con thử: 4 Chai');
+  await send(()=>pick('Nhóm hàng'));
   await expect(moneyLabels()).toHaveCount(3);
   await expect(money.getByRole('button',{name:'Chưa nhóm (Chai): 30.000 ₫'})).toBeVisible();
-  await expect(quantity.getByRole('listitem')).toHaveText(['Nhóm con thử: 4 Chai','Chưa nhóm: 3 Chai','Nhóm cha thử: 1 Chai']);
+  await amounts('Nhóm con thử: 4 Chai','Chưa nhóm: 3 Chai','Nhóm cha thử: 1 Chai');
 });
 
 test('172.3 AC-RSALES-029 DEC-CXL-001: both completed returns on one invoice have no cancellation action',async({page})=>{
@@ -103,12 +97,13 @@ test('172.3 AC-RSALES-029 DEC-CXL-001: both completed returns on one invoice hav
   for(const row of rows){
     await page.getByRole('button',{name:row.code,exact:true}).click();
     const detail=page.getByRole('region',{name:'Chi tiết phiếu trả'});
-    await expect(detail.getByRole('button',{name:'Sao chép phiếu trả'})).toBeVisible();
+    await expect(detail.getByRole('link',{name:'Sao chép'})).toBeVisible();
     await expect(detail.getByText(row.invoiceCode,{exact:true}).first()).toBeVisible();
     await expect(detail.getByRole('button',{name:/hủy phiếu|hủy chứng từ|xóa phiếu/i})).toHaveCount(0);
     await expect(detail.getByRole('link',{name:/hủy phiếu|hủy chứng từ|xóa phiếu/i})).toHaveCount(0);
     await detail.getByRole('button',{name:'Hoàn tiền',exact:true}).click();
-    await expect(detail.getByRole('region',{name:'Xác nhận khoản đã hoàn'})).toContainText('Còn phải hoàn');
+    // Đã hoàn đủ thì không còn form ghi hoàn tiền.
+    await expect(detail.getByRole('region',{name:'Xác nhận khoản đã hoàn'})).toHaveCount(0);
     await expect(detail.getByRole('region',{name:'Phiếu chi hoàn tiền'})).toContainText(row.payments[0]!.code);
     await expect(detail.getByRole('button',{name:'Ghi phiếu chi'})).toHaveCount(0);
     await expect(detail.getByRole('button',{name:/hủy phiếu|hủy chứng từ|xóa phiếu/i})).toHaveCount(0);

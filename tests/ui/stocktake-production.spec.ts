@@ -17,7 +17,7 @@ test('production frontend hides the route if the connected API has disabled stoc
   await page.goto('/inventory/stocktakes');
   await expect(page.getByRole('navigation', { name: 'Quản lý' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Quản lý' }).getByRole('link', { name: 'Kiểm kho', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Kiểm kho', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Phiếu kiểm kho', exact: true })).toHaveCount(0);
 });
 
 test('production frontend displays a scoped mobile list, persists a favorite and hides staff-only unavailable controls', async ({ page }) => {
@@ -47,18 +47,18 @@ test('production frontend displays a scoped mobile list, persists a favorite and
   }] } }));
 
   await page.goto('/inventory/stocktakes');
-  await expect(page.getByRole('heading', { name: 'Kiểm kho', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Lập phiếu kiểm kho' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Phiếu kiểm kho', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Kiểm kho', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Xuất file' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Đánh dấu ' + draft.code, exact: true }).click();
   await expect(page.getByRole('button', { name: 'Bỏ đánh dấu ' + draft.code, exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('link', { name: draft.code, exact: true }).click();
   await expect(page.locator('.work-detail-head').filter({ hasText: draft.code }).getByText('Đã cân bằng')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'In phiếu' })).toHaveCount(0);
-  await page.getByRole('searchbox', { name: 'Tìm hàng trong phiếu' }).fill('không tồn tại');
-  await expect(page.getByText('Không có hàng khớp với nội dung tìm.')).toBeVisible();
-  await expect(page.getByText('Chênh lệch ròng', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Thiết lập cột' }).click();
+  await expect(page.getByRole('button', { name: 'In', exact: true })).toHaveCount(0);
+  await page.getByRole('searchbox', { name: 'Tìm tên hàng trong phiếu' }).fill('không tồn tại');
+  await expect(page.getByText('Không tìm thấy hàng phù hợp.')).toBeVisible();
+  await expect(page.getByText('Số lượng chênh lệch', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cấu hình cột' }).click();
   await expect(page.getByRole('checkbox', { name: 'Giá trị lệch', exact: true })).toHaveCount(0);
   await page.getByRole('checkbox', { name: 'SL thực tế', exact: true }).check();
   await page.getByRole('button', { name: 'Lưu cột', exact: true }).click();

@@ -76,7 +76,7 @@ export function PosPriceComparison({warehouseId,priceListId,listName,lines,docum
       {comparison&&<dl className="work-totals pos-price-totals"><div><dt>Tổng cũ</dt><dd>{old?formatVnd(String(old.net)):'—'}</dd></div>
         <div><dt>Tổng mới</dt><dd>{totals?formatVnd(String(totals.net)):'—'}</dd></div></dl>}
       <p className="work-hint">Nếu đã nhập tiền khách đưa, cần xác nhận lại số tiền trước khi ghi nhận.</p>
-      <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+      <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
         <button type="button" className="button" disabled={!old||!totals||prices.isFetching||prices.isError||invalid.length>0} onClick={()=>confirm(nextLines,nextDocument)}>Xác nhận đổi bảng giá</button></div>
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
