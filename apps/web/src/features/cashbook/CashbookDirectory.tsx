@@ -1,32 +1,41 @@
-import {CashCategories} from './CashCategories.js';
-import {TableExport} from '../products/ProductCatalogExport.js';
-import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
-import { CashbookReconciliation } from './CashbookReconciliation.js';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect,useId,useState } from 'react';
-import { isDirectoryLink,vietnamMonth } from '../../shared/directory-defaults.js';
+import {useEffect,useId,useState} from 'react';
+import {keepPreviousData,useQuery} from '@tanstack/react-query';
+import {Link,useSearchParams} from 'react-router';
+import {api,type components} from '@mya/api-client';
+import {FilterDate} from '../../app/FilterDate.js';
 import {ListPagination} from '../../app/ListPagination.js';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {WorkFilterButton,WorkRetry,WorkSearch} from '../../app/WorkSearch.js';
+import {useWorkList,WorkListColumns,WorkListNotices,WorkTable,type WorkColumnMap} from '../../app/WorkTable.js';
+import {isDirectoryLink,vietnamMonth} from '../../shared/directory-defaults.js';
+import {FilterGroup} from '../products/CatalogFilters.js';
+import {TableExport} from '../products/ProductCatalogExport.js';
+import {periodGroups,periodRange,type ReportPeriod} from '../reports/report-periods.js';
+import {CashCategories} from './CashCategories.js';
+import {CashPartyFilter,type CashParty} from './CashPartyFilter.js';
+import {useCashReconciliation} from './CashbookReconciliation.js';
+import {CashVoucherView,dateTime,sourceNames,statusOf} from './CashVoucherView.js';
+import {useCashVoucherForm} from './CashbookWorkflow.js';
+import {formatVnd} from './cashbook-request.js';
 import './cashbook-directory.css';
-import { Link,useSearchParams } from 'react-router';
-import { api,type components } from '@mya/api-client';
-import {CheckList} from '../../app/CheckList.js';
-import {peopleOptions,useWorkList,WorkListColumns,WorkListNotices,WorkTable,type WorkColumnMap} from '../../app/WorkTable.js';
-import { CashbookMovementForm, CashbookVoidForm } from './CashbookWorkflow.js';
-import {CashbookAccounting} from './CashbookAccounting.js';
-import { formatVnd } from './cashbook-request.js';
 
-export const cashbookPath = '/cashbook';
-const sourceNames: Record<string,string> = { CUSTOMER_DEBT_RECEIPT:'Thu nợ khách hàng',SUPPLIER_PAYMENT:'Trả nợ nhà cung cấp',SUPPLIER_REFUND:'Nhận tiền NCC hoàn', POS_INVOICE:'Hóa đơn POS',POS_RETURN:'Trả hàng POS',QUICK_RETURN:'Trả nhanh',PURCHASE_RECEIPT:'Phiếu nhập',MANUAL:'Lập tay',TRANSFER:'Chuyển quỹ',REVERSAL:'Đảo phiếu',DEPOSIT:'Cọc Phiếu đặt',DEPOSIT_REFUND:'Hoàn cọc Phiếu đặt',DELIVERY_SALES_REFUND:'Hoàn hàng giao',DELIVERY_INVOICE_PAYMENT:'Thu hóa đơn giao hàng',DELIVERY_INVOICE_REFUND:'Hoàn tiền hủy hóa đơn giao hàng',DELIVERY_COD:'Thu COD vận đơn',DELIVERY_COD_FEE:'Phí hãng đã trừ' };
-const dateTime = new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
-const filters = {q:'',from:'',to:'',accountId:'',direction:'',status:'' as ''|'POSTED'|'CANCELLED',categories:[] as string[],creatorIds:[] as string[],note:'',starred:false,accounted:'' as ''|'true'|'false'};
-const sizes = [20,50,100] as const;
+export const cashbookPath='/cashbook';
 type Voucher=components['schemas']['CashVoucher'];
+const everything={q:'',note:'',period:'' as ReportPeriod|'',from:'',to:'',accountId:'',direction:'' as ''|'receipt'|'expense',status:'' as ''|'POSTED'|'CANCELLED',
+  categories:[] as string[],creatorIds:[] as string[],party:undefined as CashParty|undefined,starred:false,accounted:'' as ''|'true'|'false'};
+type Filters=typeof everything;
+const panelKeys=['period','from','to','direction','status','categories','creatorIds','party','starred','accounted'] as const;
+const initial=():Filters=>({...everything,period:'month',...vietnamMonth(),status:'POSTED'});
+/** Liên kết từ trang khác thì chỉ lọc đúng điều kiện trong đường dẫn. */
+function linked(params:URLSearchParams):Filters {
+  if(!isDirectoryLink(params))return initial();
+  const state=params.get('state')??params.get('status'),from=params.get('from')??'',to=params.get('to')??'';
+  return {...everything,q:params.get('q')??'',from,to,period:from||to?'custom':'',accountId:params.get('accountId')??'',status:state==='POSTED'||state==='CANCELLED'?state:''};
+}
+const sizes=[20,50,100] as const;
 // API trả độ lớn tiền chi; Sổ quỹ hiện tiền chi là số âm (CASH-D013).
 const outflow=(vnd:string)=>String(-BigInt(vnd));
-const fallback=['code','postedAt','accountName','categoryName','amountVnd'];
-const statusOf=(row:Voucher)=>row.cancelled?{label:'Đã hủy',tone:'error'}:row.sourceKind==='REVERSAL'?{label:'Phiếu đảo'}:{label:'Đã ghi sổ',tone:'success'};
+const fallback=['code','postedAt','categoryName','counterparty','amountVnd'];
 const defs:WorkColumnMap<Voucher>={
   code:{label:'Mã phiếu',kind:'code',cell:row=>row.code},
   postedAt:{label:'Thời gian',kind:'code',cell:row=>dateTime.format(new Date(row.postedAt))},
@@ -36,143 +45,145 @@ const defs:WorkColumnMap<Voucher>={
   accounted:{label:'Hạch toán KQKD',cell:row=>row.accounted?'Có':'Không'},
   sourceKind:{label:'Nguồn',cell:row=>sourceNames[row.sourceKind]??row.sourceKind},
   sourceCode:{label:'Mã chứng từ gốc',kind:'code',cell:row=>row.sourceCode??'—'},
-  note:{label:'Diễn giải',kind:'text',cell:row=>row.note||'—'},
+  note:{label:'Ghi chú',kind:'text',cell:row=>row.note||'—'},
   creatorName:{label:'Người tạo',cell:row=>row.creatorName??'—'},
   cancelled:{label:'Trạng thái',cell:row=><span><span className="work-badge" data-tone={statusOf(row).tone}>{statusOf(row).label}</span></span>},
-  amountVnd:{label:'Giá trị',kind:'numeric',cell:row=><span className="work-aside" data-income={BigInt(row.amountVnd)>0n||undefined}>{BigInt(row.amountVnd)>0n&&'+'}{formatVnd(row.amountVnd)}</span>},
+  amountVnd:{label:'Giá trị',kind:'numeric',cell:row=><span className="cash-amount" data-income={BigInt(row.amountVnd)>0n||undefined}>{formatVnd(row.amountVnd)}</span>},
 };
-function initialCashFilters(params:URLSearchParams):typeof filters {
-  if(!isDirectoryLink(params)) return {...filters,...vietnamMonth(),status:'POSTED'};
-  const state=params.get('state')??params.get('status');
-  return {...filters,q:params.get('q')??'',from:params.get('from')??'',to:params.get('to')??'',accountId:params.get('accountId')??'',
-    status:state==='POSTED'||state==='CANCELLED'?state:''};
+const titles={CASH:'Sổ quỹ tiền mặt',BANK:'Sổ quỹ ngân hàng',ALL:'Tổng quỹ'} as const;
+/** Hai ô đánh dấu trên một điều kiện của máy chủ: chọn cả hai hay không chọn ô nào đều là tất cả. */
+function Pair<Value extends string>({label,options,value,onChange}:{label:string;options:readonly (readonly [Value,string])[];value:Value|'';onChange:(value:Value|'')=>void}) {
+  const [both,setBoth]=useState(false);
+  return <fieldset><legend>{label}</legend>{options.map(([key,name])=>{const checked=value===key||!value&&both;return <label key={key} className="work-choice"><input type="checkbox" checked={checked} onChange={()=>{
+    const other=options.find(option=>option[0]!==key)![0],otherOn=value===other||!value&&both;
+    setBoth(!checked&&otherOn);onChange(checked?otherOn?other:'':otherOn?'':key);
+  }}/> {name}</label>;})}</fieldset>;
 }
+
 export function CashbookDirectory() {
   const [params]=useSearchParams();
-  const [query,setQuery] = useState(()=>initialCashFilters(params));
+  const base=initial(),[query,setQuery]=useState(()=>linked(params));
   const [awaitCashDefault,setAwaitCashDefault]=useState(()=>!isDirectoryLink(params));
+  const [page,setPage]=useState(1),[size,setSize]=useState(20),[id,select]=useState<string|undefined>(params.get('id')??undefined);
+  const [resets,setResets]=useState(0);
   const categories=useQuery({queryKey:['cashbook','categories'],queryFn:async()=>{const r=await api.GET('/api/v1/cashbook/categories');if(!r.data)throw Error(r.error?.detail??'Không tải loại thu chi.');return r.data.items;}});
-  const filterQuery={...(query.q&&{q:query.q}),...(query.from&&{from:query.from}),...(query.to&&{to:query.to}),...(query.accountId&&{accountId:query.accountId}),...(query.direction&&{direction:query.direction==='receipt'?'receipt' as const:'expense' as const}),...(query.status&&{status:query.status}),...(query.categories.length&&{categories:query.categories.join(',')}),...(query.creatorIds.length&&{creatorIds:query.creatorIds}),...(query.note&&{note:query.note}),...(query.starred&&{starred:true}),...(query.accounted&&{accounted:query.accounted==='true'})};
+  const filterQuery={...(query.q&&{q:query.q}),...(query.from&&{from:query.from}),...(query.to&&{to:query.to}),...(query.accountId&&{accountId:query.accountId}),...(query.direction&&{direction:query.direction}),...(query.status&&{status:query.status}),
+    ...(query.categories.length&&{categories:query.categories.join(',')}),...(query.creatorIds.length&&{creatorIds:query.creatorIds}),...(query.note&&{note:query.note}),...(query.starred&&{starred:true}),...(query.accounted&&{accounted:query.accounted==='true'}),...(query.party&&{otherPartyId:query.party.id})};
   const table=useWorkList({directory:'CASHBOOK',defs,fallback,scope:JSON.stringify(filterQuery),listKey:'cashbook'});
-  const [page,setPage] = useState(1);
-  const [size,setSize] = useState(20);
-  const [id,select] = useState<string|undefined>(params.get('id')??undefined);
-  const list = useQuery({queryKey:['cashbook','vouchers',query,page,size],placeholderData:(previous,last)=>{
-    const before=last?.queryKey[2] as typeof filters|undefined;
-    return before&&before.accountId===query.accountId&&before.from===query.from&&before.to===query.to?previous:undefined;
-  },queryFn:async () => {
-    const reply = await api.GET('/api/v1/cashbook/vouchers',{params:{query:{
-      page,pageSize:size,...filterQuery,
-    }}});
-    if (!reply.data) throw new Error(reply.error?.detail ?? 'Không đọc được Sổ quỹ.');
-    return reply.data;
-  }});
+  // Bốn số đầu trang phụ thuộc quỹ và kỳ; đổi hai thứ đó thì không giữ số cũ trên màn.
+  const scope=[query.accountId,query.from,query.to].join('|');
+  const list=useQuery({queryKey:['cashbook','vouchers',scope,filterQuery,page,size],
+    placeholderData:(previous,last)=>last?.queryKey[2]===scope?keepPreviousData(previous):undefined,
+    queryFn:async()=>{
+      const reply=await api.GET('/api/v1/cashbook/vouchers',{params:{query:{page,pageSize:size,...filterQuery}}});
+      if(!reply.data)throw new Error(reply.error?.detail??'Không đọc được Sổ quỹ.');
+      return reply.data;
+    }});
   // Resolve the cash fund once from the server's real active-warehouse designation. A
   // deep link or explicit clear/selection must never be replaced by a late response.
+  const funds=list.data?.funds??[];
+  const cashFund=list.data&&(list.data.defaultCashAccountId??(list.data.defaultCashAccountId===undefined?funds.find(f=>f.kind==='CASH'&&f.active)?.id:null));
   useEffect(()=>{
     if(!awaitCashDefault||!list.data||list.isFetching)return;
-    const cash=list.data.defaultCashAccountId??(list.data.defaultCashAccountId===undefined?list.data.funds.find(f=>f.kind==='CASH'&&f.active)?.id:null);
-    if(cash)setQuery(current=>({...current,accountId:cash}));
+    if(cashFund)setQuery(current=>({...current,accountId:cashFund}));
     setAwaitCashDefault(false);
-  },[awaitCashDefault,list.data,list.isFetching]);
-  const detail = useQuery({queryKey:['cashbook','detail',id],enabled:!!id,queryFn:async () => {
-    const reply = await api.GET('/api/v1/cashbook/vouchers/{id}',{params:{path:{id:id!}}});
-    if (!reply.data) throw new Error(reply.error?.detail ?? 'Không đọc được phiếu.');
+  },[awaitCashDefault,cashFund,list.data,list.isFetching]);
+  const detail=useQuery({queryKey:['cashbook','detail',id],enabled:!!id,queryFn:async()=>{
+    const reply=await api.GET('/api/v1/cashbook/vouchers/{id}',{params:{path:{id:id!}}});
+    if(!reply.data)throw new Error(reply.error?.detail??'Không đọc được phiếu.');
     return reply.data;
   }});
-  function change<Key extends keyof typeof filters>(key: Key,value: (typeof filters)[Key]) {
-    if(key==='accountId')setAwaitCashDefault(false);
-    setQuery(current=>({...current,[key]:value}));setPage(1);select(undefined);
+  // Danh sách quỹ không đổi theo bộ lọc, nên giữ bản cuối để cột lọc và hộp lập phiếu không chớp khi tải lại.
+  const [known,setKnown]=useState(funds);
+  if(list.data&&list.data.funds!==known)setKnown(list.data.funds);
+  function change(next:Partial<Filters>) {
+    if('accountId' in next)setAwaitCashDefault(false);
+    setQuery(current=>({...current,...next}));setPage(1);select(undefined);
   }
-  const panel=useId();
+  const reset=(next:Partial<Filters>)=>{setResets(n=>n+1);change(next);};
+  const reconciliation=useCashReconciliation();
+  const form=useCashVoucherForm({funds:known.filter(f=>f.active),categories:categories.data??[],fundId:query.accountId});
+  const panel=useId(),group=useId();
   const [open,setOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
-  const used=[query.from,query.to,query.accountId,query.direction,query.status,query.categories.length,query.creatorIds.length,query.note,query.starred,query.accounted].filter(Boolean).length;
-  const items=list.data?.items??[];
-  const totals=list.data?.totals;
+  const used=panelKeys.filter(key=>key!=='from'&&key!=='to'&&JSON.stringify(query[key])!==JSON.stringify(base[key])).length;
+  const fund=known.find(f=>f.id===query.accountId);
+  const kind=awaitCashDefault?'CASH':fund?.kind??'ALL';
+  const ofKind=(wanted:'CASH'|'BANK')=>known.filter(f=>f.kind===wanted);
+  const firstOf=(wanted:'CASH'|'BANK')=>wanted==='CASH'&&cashFund||(ofKind(wanted).find(f=>f.active)??ofKind(wanted)[0])?.id;
+  const choices=kind==='ALL'?[]:ofKind(kind);
+  const items=list.data?.items??[],totals=list.data?.totals;
   const day=(value:string)=>value.split('-').reverse().join('/');
   // Bộ lọc mở sẵn dễ làm người tìm mã tưởng phiếu không tồn tại, nên nói rõ đang tìm ở đâu.
-  const narrowed=[list.data?.funds.find(f=>f.id===query.accountId)?.name,query.from&&'từ '+day(query.from),query.to&&'đến '+day(query.to),
-    query.status&&(query.status==='POSTED'?'phiếu đã ghi sổ':'phiếu đã hủy')].filter(Boolean).join(', ');
-  const voucher=detail.data;
-  const view=<section className="work-detail" aria-label="Chi tiết phiếu">
-    {detail.isPending && <p role="status">Đang tải chi tiết…</p>}
-    {detail.error && <p role="alert">{detail.error.message}</p>}
-    {voucher && <>
-      <div className="work-detail-head"><h2>Phiếu {voucher.code}</h2>
-        <span className="work-badge" data-tone={statusOf(voucher).tone}>{statusOf(voucher).label}</span></div>
-      <p>{sourceNames[voucher.sourceKind]??voucher.sourceKind}{voucher.sourceCode&&': '+voucher.sourceCode}</p>
-      <dl className="work-facts">
-        <div><dt>Giá trị</dt><dd><strong>{formatVnd(voucher.amountVnd)}</strong></dd></div>
-        <div><dt>Loại thu chi</dt><dd>{voucher.categoryName}</dd></div>
-        <div><dt>Hạch toán KQKD</dt><dd>{voucher.accounted?'Có':'Không'}</dd></div>
-        <div><dt>Quỹ</dt><dd>{voucher.accountName}</dd></div>
-        <div><dt>Thời gian</dt><dd>{dateTime.format(new Date(voucher.postedAt))}</dd></div>
-        {voucher.counterparty && <div><dt>Người nộp/nhận</dt><dd>{voucher.counterparty}</dd></div>}
-        {voucher.note && <div><dt>Diễn giải</dt><dd>{voucher.note}</dd></div>}
-      </dl>
-      {voucher.canEditAccounting&&<CashbookAccounting key={voucher.id+':'+voucher.accountingVersion} id={voucher.id} accounted={voucher.accounted} version={voucher.accountingVersion}/>}
-      {!voucher.hasAccountSnapshot && <p className="work-hint">Tên quỹ trên chứng từ cũ được đối chiếu theo danh mục hiện tại.</p>}
-      {voucher.cancelled && <p>Đã hủy bằng một phiếu ngược lại; phiếu gốc được giữ.</p>}
-      <PrintSnapshotLinks kind={BigInt(voucher.amountVnd)>0n?'CASH_RECEIPT':'CASH_PAYMENT'} id={voucher.id} />
-      {!voucher.cancelled && ['MANUAL','TRANSFER','SUPPLIER_REFUND','CUSTOMER_DEBT_RECEIPT'].includes(voucher.sourceKind) && <CashbookVoidForm key={voucher.id} id={voucher.sourceKind==='TRANSFER'?voucher.sourceId:voucher.id} transfer={voucher.sourceKind==='TRANSFER'} />}
-    </>}
+  const narrowed=[fund?.name,query.from&&'từ '+day(query.from),query.to&&'đến '+day(query.to),
+    query.status&&(query.status==='POSTED'?'phiếu đã thanh toán':'phiếu đã hủy')].filter(Boolean).join(', ');
+  const view=<section className="work-detail work-doc" aria-label="Chi tiết phiếu">
+    {detail.isPending&&<p role="status">Đang tải chi tiết…</p>}
+    {detail.error&&<WorkRetry onRetry={()=>void detail.refetch()}>{detail.error.message}</WorkRetry>}
+    {detail.data&&!detail.error&&<CashVoucherView key={detail.data.id} voucher={detail.data} onOpen={select}/>}
   </section>;
-  return <div className="work-page">
-    <header className="work-bar"><h1>Sổ quỹ</h1>
-      <WorkFilterButton open={open} count={used} controls={panel} onToggle={()=>setOpen(!open)} />
-      <WorkSearch label="Tìm mã phiếu" placeholder="Tìm theo mã phiếu" value={query.q} onChange={value=>change('q',value.slice(0,80))} onSearch={()=>{}} />
+  return <div className="work-page filter-page cash-page">
+    <header className="work-bar"><h1>{titles[kind]}</h1>
+      <WorkFilterButton open={open} count={used} controls={panel} onToggle={()=>setOpen(!open)}/>
+      <WorkSearch label="Tìm mã phiếu" placeholder="Theo mã phiếu" value={query.q} onChange={q=>change({q:q.slice(0,80)})}
+        fields={[{name:'q',label:'Theo mã phiếu',value:query.q},{name:'note',label:'Theo ghi chú',value:query.note}]}
+        onSearch={values=>change({q:(values.q??'').trim().slice(0,80),...('note' in values&&{note:values.note!.trim().slice(0,80)})})}/>
       <div className="work-bar-actions">
-        <Link className="button secondary list-toolbar-icon-button" to="/settings/cashbook" aria-label="Thiết lập Sổ quỹ" title="Thiết lập Sổ quỹ"><ListToolbarIcon name="settings" /></Link>
-        {list.data&&!awaitCashDefault&&<TableExport title="Xuất Sổ quỹ" description={table.ids.size?'Xuất '+table.ids.size+' phiếu đã chọn.':'Xuất toàn bộ kết quả lọc, tối đa 50.000 dòng.'} prefix="SoQuy" success="Đã tạo tệp Sổ quỹ." disabled={list.isFetching||list.isError||!list.data.total} request={format=>api.POST('/api/v1/cashbook/vouchers/export',{parseAs:'blob',body:table.ids.size?{scope:'selected',format,ids:[...table.ids],filters:filterQuery}:{scope:'filtered',format,filters:filterQuery}})}/>}
+        {form.triggers}
+        {list.data&&!awaitCashDefault&&<TableExport title="Xuất Sổ quỹ" description={table.ids.size?'Xuất '+table.ids.size+' phiếu đã chọn.':'Xuất toàn bộ kết quả lọc, tối đa 50.000 dòng.'} prefix="SoQuy" success="Đã tạo tệp Sổ quỹ." disabled={list.isFetching||list.isError||!list.data.total}
+          request={format=>api.POST('/api/v1/cashbook/vouchers/export',{parseAs:'blob',body:table.ids.size?{scope:'selected',format,ids:[...table.ids],filters:filterQuery}:{scope:'filtered',format,filters:filterQuery}})}/>}
         <WorkListColumns list={table} defs={defs} title="Cấu hình cột Sổ quỹ"/>
+        <Link className="button secondary list-toolbar-icon-button" to="/settings/cashbook" aria-label="Thiết lập Sổ quỹ" title="Thiết lập Sổ quỹ"><ListToolbarIcon name="settings"/></Link>
       </div>
     </header>
-    <div className="cash-tools">
-      {list.data&&categories.data&&<><CashbookMovementForm categories={categories.data} funds={list.data.funds.filter(f=>f.active)}/><CashCategories items={categories.data}/></>}
-      {categories.error&&<p role="alert">{categories.error.message}</p>}
-      <CashbookReconciliation />
-    </div>
+    {list.data&&!known.some(f=>f.active)&&<p className="cash-report">Chưa có quỹ đang hoạt động. <Link className="text-link" to="/settings/cashbook">Thiết lập quỹ</Link> trước khi ghi phiếu.</p>}
+    {categories.error&&<p className="cash-report" role="alert">{categories.error.message} <button type="button" className="text-link" onClick={()=>void categories.refetch()}>Tải lại</button></p>}
+    {form.notice}{form.dialog}{reconciliation.result}
     {id&&!list.isPending&&!items.some(row=>row.id===id)&&<div className="work-external">{view}</div>}
     <div className="work-body">
       <aside className="work-filter" id={panel} hidden={!open} aria-label="Bộ lọc sổ quỹ">
-        <label className="field">Quỹ <select value={query.accountId} onChange={e=>change('accountId',e.target.value)}>
-          <option value="">Tổng quỹ</option>{list.data?.funds.map(f=><option key={f.id} value={f.id}>{f.name}{!f.active?' (đã ngừng)':''}</option>)}
-        </select></label>
-        <label className="field">Từ ngày <input type="date" value={query.from} onChange={e=>change('from',e.target.value)}/></label>
-        <label className="field">Đến ngày <input type="date" value={query.to} min={query.from||undefined} onChange={e=>change('to',e.target.value)}/></label>
-        <label className="field">Hướng tiền <select value={query.direction} onChange={e=>change('direction',e.target.value)}>
-          <option value="">Tất cả</option><option value="receipt">Thu</option><option value="expense">Chi</option>
-        </select></label>
-        <label className="field">Trạng thái <select value={query.status} onChange={e=>change('status',e.target.value as typeof query.status)}>
-          <option value="">Tất cả</option><option value="POSTED">Đã ghi sổ</option><option value="CANCELLED">Đã hủy</option>
-        </select></label>
-        <label className="field">Hạch toán KQKD<select value={query.accounted} onChange={e=>change('accounted',e.target.value as typeof query.accounted)}><option value="">Tất cả</option><option value="true">Có</option><option value="false">Không</option></select></label>
-        <CheckList label="Loại thu chi" options={(categories.data??[]).map(c=>({id:c.id,label:c.name+(c.active?'':' (ngừng)')}))} value={query.categories} onChange={value=>change('categories',value)}/>
-        <CheckList label="Người tạo" options={peopleOptions(list.data?.creators)} value={query.creatorIds} onChange={value=>change('creatorIds',value)}/>
-        <label className="field">Diễn giải<input value={query.note} maxLength={100} onChange={e=>change('note',e.target.value)}/></label>
-        <label className="work-choice"><input type="checkbox" checked={query.starred} onChange={e=>change('starred',e.target.checked)}/> Chỉ phiếu đánh dấu</label>
-        {(used>0||query.q)&&<button type="button" className="text-link" onClick={()=>{setAwaitCashDefault(false);setQuery(filters);setPage(1);select(undefined);}}>Xóa bộ lọc</button>}
-        <p className="work-hint">Số dư là số theo sổ, không phải số dư xác minh tại ngân hàng.</p>
+        <fieldset><legend>Quỹ tiền</legend>{([['CASH','Tiền mặt'],['BANK','Ngân hàng'],['ALL','Tổng quỹ']] as const).map(([value,name])=>{
+          const target=value==='ALL'?'':firstOf(value);
+          return <label key={value} className="work-choice"><input type="radio" name={group} checked={kind===value} disabled={!list.data&&!known.length||target===undefined} onChange={()=>change({accountId:target??''})}/> {name}{target===undefined&&known.length>0&&<span className="work-hint">Chưa có</span>}</label>;})}</fieldset>
+        {(kind==='BANK'||choices.length>1)&&<div className="work-filter-group"><div className="catalog-heading"><label htmlFor={group+'-fund'}>Tài khoản</label><Link className="text-link" to="/settings/cashbook">Thêm</Link></div>
+          <div className="field"><select id={group+'-fund'} value={query.accountId} onChange={e=>change({accountId:e.target.value})}>{choices.map(f=><option key={f.id} value={f.id}>{f.name}{f.active?'':' (đã ngừng)'}</option>)}</select></div></div>}
+        <FilterDate label="Thời gian" groups={periodGroups} preset={query.period} from={query.from} to={query.to}
+          isValid={(from,to)=>(!!from||!!to)&&(!from||!to||from<=to)}
+          onPreset={key=>change(key?{period:key as ReportPeriod,...periodRange(key as Exclude<ReportPeriod,'custom'>)}:{period:'',from:'',to:''})}
+          onRange={(from,to)=>change({from,to,period:'custom'})}/>
+        <Pair key={'direction'+resets} label="Loại chứng từ" options={[['receipt','Phiếu thu'],['expense','Phiếu chi']]} value={query.direction} onChange={direction=>change({direction})}/>
+        <FilterGroup label="Loại thu chi" choices={(categories.data??[]).map(c=>({id:c.id,name:c.name+(c.active?'':' (ngừng)')}))} selected={query.categories} limit={50} onApply={categories=>change({categories})}
+          action={categories.data&&<CashCategories items={categories.data}/>}/>
+        <Pair key={'status'+resets} label="Trạng thái" options={[['POSTED','Đã thanh toán'],['CANCELLED','Đã hủy']]} value={query.status} onChange={status=>change({status})}/>
+        <fieldset><legend>Hạch toán kết quả kinh doanh</legend><div className="filter-pills">{([['','Tất cả'],['true','Có'],['false','Không']] as const).map(([value,name])=>
+          <button key={value} type="button" className="filter-pill" aria-pressed={query.accounted===value} onClick={()=>change({accounted:value})}>{name}</button>)}</div></fieldset>
+        <FilterGroup label="Người tạo" choices={(list.data?.creators??[]).map(x=>({id:x.id,name:x.name+(x.active?'':' (đã ngừng)')}))} selected={query.creatorIds} onApply={creatorIds=>change({creatorIds})}/>
+        <CashPartyFilter value={query.party} onChange={party=>change({party})}/>
+        <label className="work-choice cash-starred"><input type="checkbox" checked={query.starred} onChange={e=>change({starred:e.target.checked})}/> Chỉ phiếu đánh dấu</label>
+        {used>0&&<button type="button" className="button secondary" onClick={()=>reset({...base,q:query.q,note:query.note,accountId:query.accountId})}>Xóa bộ lọc</button>}
       </aside>
+      <button type="button" className="filter-handle" aria-label={open?'Ẩn bộ lọc':'Hiện bộ lọc'} title={open?'Ẩn bộ lọc':'Hiện bộ lọc'} aria-expanded={open} aria-controls={panel} data-active={!open&&used>0||undefined}
+        onClick={()=>setOpen(!open)}><ListToolbarIcon name={open?'chevronLeft':'chevronRight'}/></button>
       <section className="work-frame" aria-label="Danh sách phiếu thu chi" aria-busy={list.isFetching}>
         {(list.isPending||awaitCashDefault&&!list.error)?<p className="work-state" role="status">Đang tải phiếu…</p>:
           list.error||!list.data?<WorkRetry onRetry={()=>void list.refetch()}>{list.error?.message??'Không đọc được Sổ quỹ.'}</WorkRetry>:<>
+          <div className="cash-strip">{reconciliation.button}
+            <dl aria-label="Số theo quỹ và kỳ">
+              <div><dt>Quỹ đầu kỳ</dt><dd>{formatVnd(totals!.openingVnd)}</dd></div>
+              <div data-tone="in"><dt>Tổng thu</dt><dd>{formatVnd(totals!.receivedVnd)}</dd></div>
+              <div data-tone="out"><dt>Tổng chi</dt><dd>{formatVnd(outflow(totals!.paidVnd))}</dd></div>
+              <div data-main title="Số theo sổ, không phải số dư xác minh tại ngân hàng"><dt>Tồn quỹ theo sổ</dt><dd>{formatVnd(totals!.balanceVnd)}</dd></div></dl></div>
           <WorkListNotices list={table} itemLabel="phiếu"/>
-          <dl className="work-strip" aria-label="Số theo quỹ và kỳ">
-            <div><dt>Đầu kỳ</dt><dd>{formatVnd(totals!.openingVnd)}</dd></div>
-            <div><dt>Thu ròng trong kỳ</dt><dd>{formatVnd(totals!.receivedVnd)}</dd></div>
-            <div><dt>Chi ròng trong kỳ</dt><dd>{formatVnd(outflow(totals!.paidVnd))}</dd></div>
-            <div data-main><dt>Cuối kỳ</dt><dd>{formatVnd(totals!.balanceVnd)}</dd></div></dl>
+          {query.note&&<div className="work-notice"><span>Đang tìm trong ghi chú: {query.note}</span><button type="button" className="button secondary" onClick={()=>change({note:''})}>Bỏ tìm nâng cao</button></div>}
           {list.isPlaceholderData?<p className="work-state" role="status">Đang tải phiếu…</p>:<>
           <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu thu chi">
-            <WorkTable list={table} defs={defs} rows={items} selectable opened={id} onOpen={select} detail={()=>view}
+            <WorkTable list={table} defs={defs} rows={items} selectable starred={query.starred} onStarred={starred=>change({starred})} opened={id} onOpen={select} detail={()=>view}
               totalLabel={list.data.filteredTotals&&'Theo bộ lọc: thu '+formatVnd(list.data.filteredTotals.receivedVnd)+', chi '+formatVnd(outflow(list.data.filteredTotals.paidVnd))}
               totals={list.data.filteredTotals&&{amountVnd:formatVnd(list.data.filteredTotals.netVnd)}}/>
             {!items.length&&<div className="work-state"><p>Không có phiếu khớp bộ lọc.</p>
-              {query.q&&used>0&&<><p>{narrowed?'Đang tìm trong: '+narrowed+'.':'Đang dùng thêm bộ lọc khác.'}</p>
-                <button type="button" className="button secondary" onClick={()=>{setAwaitCashDefault(false);setQuery({...filters,q:query.q});setPage(1);select(undefined);}}>Tìm trong tất cả phiếu</button></>}</div>}</div>
+              {query.q&&(used>0||!!narrowed)&&<><p>{narrowed?'Đang tìm trong: '+narrowed+'.':'Đang dùng thêm bộ lọc khác.'}</p>
+                <button type="button" className="button secondary" onClick={()=>reset({...everything,q:query.q})}>Tìm trong tất cả phiếu</button></>}</div>}</div>
           <ListPagination label="Phân trang sổ quỹ" itemLabel="phiếu" page={page} pageSize={size} pageSizes={sizes} total={list.data.total}
-            pageCount={Math.max(1,Math.ceil(list.data.total/size))} onPage={next=>{setPage(next);select(undefined);}} onPageSize={next=>{setSize(next);setPage(1);select(undefined);}} />
+            pageCount={Math.max(1,Math.ceil(list.data.total/size))} onPage={next=>{setPage(next);select(undefined);}} onPageSize={next=>{setSize(next);setPage(1);select(undefined);}}/>
           </>}
         </>}
       </section>

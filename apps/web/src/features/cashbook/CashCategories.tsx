@@ -15,7 +15,7 @@ export function CashCategories({items}:{items:CashCategory[]}){
  },onSuccess:async()=>{request.finish();setName('');await qc.invalidateQueries({queryKey:['cashbook']});}});
  const rows=items.filter(c=>c.manual&&!c.system);
  return <Dialog.Root onOpenChange={open=>{if(open)change.reset();}}>
-  <Dialog.Trigger asChild><button type="button" className="button secondary">Quản lý loại thu chi</button></Dialog.Trigger>
+  <Dialog.Trigger asChild><button type="button" aria-label="Quản lý loại thu chi">Quản lý</button></Dialog.Trigger>
   <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content dialog-wide">
    <Dialog.Title>Loại thu chi tự tạo</Dialog.Title>
    <Dialog.Description>Ngừng sử dụng một loại không làm đổi các phiếu đã ghi.</Dialog.Description>

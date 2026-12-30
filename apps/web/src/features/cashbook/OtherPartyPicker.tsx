@@ -45,7 +45,7 @@ export function OtherPartyPicker({name,onChoose}:{name:string;onChoose:(party:Pa
   if(save.isPending)return;
   setOpen(value);if(value){setQ('');setMode('search');save.reset();}
  }}>
-  <Dialog.Trigger asChild><button type="button" className="button secondary">Chọn hoặc thêm người nộp/nhận khác</button></Dialog.Trigger>
+  <Dialog.Trigger asChild><button type="button" className="text-link">Chọn từ danh bạ</button></Dialog.Trigger>
   <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content dialog-wide">
    <Dialog.Title>{mode==='search'?'Danh bạ người nộp/nhận khác':mode==='create'?'Thêm người nộp/nhận khác':'Đổi tên người nộp/nhận'}</Dialog.Title>
    <Dialog.Description>Thêm người vào danh bạ không lập phiếu. Đổi tên chỉ áp dụng với phiếu mới.</Dialog.Description>
