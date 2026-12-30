@@ -18,10 +18,11 @@ import { allowedColumns, columnLabels, columnValue, defaultColumns, isMoneyColum
 import { SupplierReceiptHistory } from './SupplierReceiptHistory.js';
 import '../../app/filter-box.css';
 import './suppliers.css';
+import { dateVn } from '../../shared/date-time.js';
 
 export const suppliersPath = '/purchase/suppliers';
 
-const dateFormat = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
+const dateFormat = dateVn;
 const dateText = (value: string | null) => value ? dateFormat.format(new Date(value)) : '—';
 const pageSizes = [10, 20, 50, 100] as const;
 const noRanges = { grossMinVnd: '', grossMaxVnd: '', debtMinVnd: '', debtMaxVnd: '' };

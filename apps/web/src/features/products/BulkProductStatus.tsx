@@ -71,7 +71,7 @@ export function BulkProductStatus({ids,pageQuery,canSeeInactive,onDone,focusResu
               </ul></>}
             <div className="dialog-foot">
               {problem&&<p role="alert" className="status-error">{problem.message}</p>}
-              <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Hủy</button></Dialog.Close>
+              <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Bỏ qua</button></Dialog.Close>
               {stale ? <button type="button" className="button" onClick={async()=>{
                 if(!draft)return;
                 const input=draft;

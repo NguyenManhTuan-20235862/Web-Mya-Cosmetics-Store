@@ -83,7 +83,7 @@ export function ProductDeleteAction({id,onDeleted,focusResults}:{
               }}>Kiểm tra lại</button>
                 :<button type="submit" className="button" disabled={!query.data?.version||typed.trim()!==query.data.sku||
                   query.isFetching||query.isError||mutation.isPending}>{mutation.isPending?'Đang xóa…':'Xóa vĩnh viễn'}</button>}
-              <Dialog.Close asChild><button className="button secondary" type="button" disabled={mutation.isPending}>Hủy</button></Dialog.Close>
+              <Dialog.Close asChild><button className="button secondary" type="button" disabled={mutation.isPending}>Bỏ qua</button></Dialog.Close>
             </div>
           </form>
         </Dialog.Content>

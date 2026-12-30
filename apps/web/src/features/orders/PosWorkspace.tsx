@@ -30,13 +30,15 @@ import {storeProfilePath} from '../store-profile/store-profile-path.js';
 import {ProductCreateDialog} from '../products/ProductCreateDialog.js';
 import {productCatalog,type CatalogProduct} from '../products/product-catalog.js';
 import './pos.css';
+import { dateTimeVn } from '../../shared/date-time.js';
+import { askConfirm } from '../../app/confirm.js';
 
 export const posWorkspacePath='/orders/pos';
 type Item=paths['/api/v1/pos/items']['get']['responses'][200]['content']['application/json']['items'][number];
 type Customer={id:string;code:string;name:string};
 type Line=PosLine;
 const catalogSize=30;
-const clock=new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'});
+const clock=dateTimeVn;
 const money=(value:bigint)=>formatVnd(value,'');
 const count=new Intl.NumberFormat('vi-VN');
 const belowUnitCost=(price:string,cost:string)=>{const [whole='0',fraction='']=cost.split('.');return BigInt(price)*1000000n<BigInt(whole)*1000000n+BigInt(fraction.padEnd(6,'0'));};
@@ -128,8 +130,12 @@ function PosCarts({initial,kind,processing,target,canBook=false,canFindBookings=
     const tab=makeTab(nextId.current++,next,data,returning);
     setCarts(current=>[...current,tab]);setActive(tab.id);
   }
+  async function askClose(id:number) {
+    if(locked)return;
+    if(!dirty.current.has(id)||await askConfirm({title:'Bỏ nội dung tab này?',message:'Hàng, khách và khoản thanh toán chưa ghi sẽ mất.',action:'Bỏ nội dung',danger:true}))close(id);
+  }
   function close(id:number) {
-    if(locked||dirty.current.has(id)&&!window.confirm('Bỏ nội dung tab này? Hàng, khách và khoản thanh toán chưa ghi sẽ mất.'))return;
+    if(locked)return;
     dirty.current.delete(id);
     const remaining=carts.filter(cart=>cart.id!==id);
     if(!remaining.length){const replacement=makeTab(nextId.current++,'invoice');setCarts([replacement]);setActive(replacement.id);return;}
@@ -145,7 +151,7 @@ function PosCarts({initial,kind,processing,target,canBook=false,canFindBookings=
           <button type="button" aria-pressed={active===id}
             disabled={locked&&active!==id} onClick={()=>setActive(id)}>{type==='return'?<ListToolbarIcon name="undo"/>:(data||type==='booking')&&<ListToolbarIcon name="bag"/>}{label}</button>
           <button type="button" className="pos-tab-close" disabled={locked} aria-label={'Đóng '+(type==='invoice'&&!data?label.toLocaleLowerCase('vi'):label)}
-            onClick={()=>close(id)}><ListToolbarIcon name="close" /></button>
+            onClick={()=>void askClose(id)}><ListToolbarIcon name="close" /></button>
         </span>)}
         <button type="button" className="pos-top-icon pos-tab-add" disabled={locked} aria-label="Thêm hóa đơn" title="Thêm hóa đơn"
           onClick={()=>newCart('invoice')}><ListToolbarIcon name="plus" /></button>
@@ -252,7 +258,7 @@ function PosCart({booking=false,canViewCustomers=false,seed,active,initial,count
   useEffect(()=>{
     if(!active||priceTarget!==undefined||stockTarget!==undefined)return;
     const shortcut=(event:KeyboardEvent)=>{
-      if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!['F3','F4','F6'].includes(event.key))return;
+      if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!['F3','F4','F6'].includes(event.key)||document.querySelector('[role="alertdialog"]'))return;
       event.preventDefault();
       if(event.key==='F6'){setManual(value=>!value);return;}
       (event.key==='F3'?productInput.current:customerInput.current??unpick.current)?.focus();
@@ -368,10 +374,10 @@ function PosCart({booking=false,canViewCustomers=false,seed,active,initial,count
       setScanError('Chưa thêm được '+code+'. '+(error instanceof Error&&!(error instanceof TypeError)?error.message:'Kiểm tra kết nối rồi thử lại.'));
     }
   }
-  function changeSource(kind:'warehouse'|'price',value:string) {
+  async function changeSource(kind:'warehouse'|'price',value:string) {
     cartVersion.current++;
     if(kind==='price'&&lines.length){setPriceTarget(value);return;}
-    if(kind==='warehouse'&&lines.length&&!window.confirm('Đổi kho sẽ xóa các dòng đang chọn. Bạn có muốn tiếp tục?'))return;
+    if(kind==='warehouse'&&lines.length&&!await askConfirm({title:'Đổi kho?',message:'Các dòng đang chọn sẽ bị xóa khỏi giỏ.',action:'Đổi kho',danger:true}))return;
     setLines([]);setDocumentDiscount(noDiscount);setNotice('');
     if(kind==='warehouse') warehouse(value); else {priceList(value);setStrictPriceList(false);}
   }
@@ -382,7 +388,7 @@ function PosCart({booking=false,canViewCustomers=false,seed,active,initial,count
   const stockValid=lines.every(l=>(demand.get(l.productId)??0)<=l.onHand);
   const found=items.data?.items,foundTotal=items.data?.total??0,pages=Math.max(1,Math.ceil(foundTotal/catalogSize));
   const catalog=found&&<>
-    {found.length===0&&<p className="work-hint">Không tìm thấy hàng.</p>}
+    {found.length===0&&<p className="work-hint">Không tìm thấy hàng phù hợp.</p>}
     <ul>{found.map(i=><li key={lineKey(i)}><button type="button" className="pos-item" disabled={i.unitPriceVnd===null} onClick={()=>pick(i)}>
       <PosPhoto key={i.primaryImageId} id={i.primaryImageId}/>
       <span className="pos-item-code">{i.sku}</span> <span className="pos-item-name">{i.name}</span>{' '}
@@ -477,10 +483,10 @@ function PosCart({booking=false,canViewCustomers=false,seed,active,initial,count
       <fieldset className="pos-head" disabled={locked}><legend className="sr-only">Khách hàng</legend>
         <div className="pos-meta"><ListToolbarIcon name="user" /><SellerSelect value={sellerId} change={setSellerId} disabled={locked}/><PosClock/></div>
         <div className="pos-meta">
-          <label className="pos-source"><ListToolbarIcon name="tag" /><span>Bảng giá</span><select ref={priceInput} value={priceListId} onChange={e=>changeSource('price',e.target.value)}><option value="">Bảng giá chung</option>
+          <label className="pos-source"><ListToolbarIcon name="tag" /><span>Bảng giá</span><select ref={priceInput} value={priceListId} onChange={e=>void changeSource('price',e.target.value)}><option value="">Bảng giá chung</option>
             {options.data?.priceLists.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           {/* Cửa hàng có một kho thì không cần chọn. */}
-          {(options.data?.warehouses.length??0)>1&&<label className="pos-source"><span>Kho</span><select value={picked} onChange={e=>changeSource('warehouse',e.target.value)}>{options.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}
+          {(options.data?.warehouses.length??0)>1&&<label className="pos-source"><span>Kho</span><select value={picked} onChange={e=>void changeSource('warehouse',e.target.value)}>{options.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}
         </div>
         <div className="pos-customer">
           {booking&&!canViewCustomers?<p className="work-hint">Đặt hàng cho Khách lẻ. Cần quyền xem khách hàng để chọn khách.</p>:customer?<div className="pos-chosen"><ListToolbarIcon name="user" />{canEditCustomer?<button type="button" className="pos-customer-name" title={'Sửa khách '+customer.code+' · '+customer.name} onClick={()=>setEditingCustomer(true)}>{customer.name}</button>:<strong title={customer.code+' · '+customer.name}>{customer.name}</strong>}<span className="work-hint">{customer.code}</span>

@@ -12,5 +12,5 @@
 .store-logo-previews { display: flex; gap: var(--mya-space-3); flex-wrap: wrap; }
 .store-logo-preview, .store-logo-placeholder { width: 92px; height: 92px; border: 1px solid var(--mya-color-border);
   border-radius: var(--mya-radius-panel); background: var(--mya-color-surface); object-fit: contain; }
-.store-logo-placeholder { display: grid; place-items: center; color: var(--mya-color-primary); font-weight: 700; }
+.store-logo-placeholder { display: grid; place-items: center; color: var(--mya-color-primary); font-weight: 600; }
 .store-profile-confirm { padding: var(--mya-space-3); background: var(--mya-color-row-hover); }

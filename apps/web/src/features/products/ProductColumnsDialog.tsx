@@ -61,7 +61,7 @@ export function ProductColumnsDialog({ accountId, preferences, canSeeSalePrice, 
                     onClick={() => void preferences.refetch()}>Thử lại</button>
                 </>
               ) : <p role="status">Đang tải cấu hình cột…</p>}
-              <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+              <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
             </div>
           )}
         </Dialog.Content>

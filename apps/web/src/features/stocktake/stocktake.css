@@ -56,7 +56,6 @@
 
 /* Danh sách phiếu */
 .stocktake-directory .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) { cursor: pointer; }
-@media (width >= 48rem) { .stocktake-directory .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) > :is(th, td) { block-size: 3rem; } }
 @media (width >= 48rem) { .stocktake-starred-filter { display: none; } }
 
 /* Lập phiếu: ô tìm */
@@ -85,7 +84,7 @@
 .stocktake-options > h2 { font-size: 1rem; font-weight: 600; }
 .stocktake-options > .stocktake-tabs { margin-block-end: var(--mya-space-2); padding-inline: 0; }
 .stocktake-options > :is(label, [role="group"]) { display: flex; align-items: center; justify-content: space-between; gap: var(--mya-space-3); min-block-size: 2.75rem; }
-.stocktake-options input[role="switch"] { appearance: none; position: relative; flex: none; inline-size: 2.5rem; block-size: 1.375rem; margin: 0; border-radius: 1rem; background: var(--mya-color-text-muted); cursor: pointer; transition: background-color 120ms; }
+.stocktake-options input[role="switch"] { appearance: none; position: relative; flex: none; inline-size: 2.5rem; block-size: 1.375rem; margin: 0; border-radius: var(--mya-radius-pill); background: var(--mya-color-text-muted); cursor: pointer; transition: background-color 120ms; }
 .stocktake-options input[role="switch"]::before { content: ""; position: absolute; inset: 0.1875rem auto auto 0.1875rem; inline-size: 1rem; block-size: 1rem; border-radius: 50%; background: var(--mya-color-surface); transition: transform 120ms; }
 .stocktake-options input[role="switch"]:checked { background: var(--mya-color-primary); }
 .stocktake-options input[role="switch"]:checked::before { transform: translateX(1.125rem); }

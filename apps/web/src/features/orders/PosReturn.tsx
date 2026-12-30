@@ -16,6 +16,7 @@ import {useReturnAction} from './return-action-error.js';
 import type {SourceKind} from './sales-labels.js';
 import {returnedValue} from './SalesDiscountControl.js';
 import {SalesRefund} from './SalesRefund.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 /** Hóa đơn gốc của phiếu trả; `copyId` là phiếu trả tại quầy được sao chép. */
 export type ReturnSource={id:string;kind:SourceKind;copyId?:string};
@@ -30,7 +31,7 @@ type Source=paths['/api/v1/sales-returns/exchange-source']['get']['responses'][2
 type Invoice=paths['/api/v1/invoices/{id}']['get']['responses'][200]['content']['application/json'];
 type Pick=paths['/api/v1/sales-returns/exchange-items']['get']['responses'][200]['content']['application/json']['items'][number];
 type Selected=Pick&{qty:string;refund:string;sellable:boolean};
-const stamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const stamp=dateTimeVn;
 const validQty=(value:string)=>/^[1-9]\d*$/u.test(value)&&Number(value)<=2147483647;
 const validMoney=(value:string)=>/^(0|[1-9]\d{0,17})$/u.test(value);
 const itemKey=(item:Pick)=>item.productId+'/'+item.unitId;
@@ -46,7 +47,7 @@ function useKeys(active:boolean,keys:Record<string,()=>void>) {
     if(!active)return;
     const listen=(event:KeyboardEvent)=>{
       const run=current.current[event.key];
-      if(!run||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||document.querySelector('[role="dialog"][data-state="open"]'))return;
+      if(!run||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||document.querySelector(':is([role="dialog"],[role="alertdialog"])[data-state="open"]'))return;
       event.preventDefault();run();
     };
     document.addEventListener('keydown',listen);
@@ -80,7 +81,7 @@ function Finder({label,term,change,choices,message,disabled,input,onPick,onEnter
       <button type="button" className="pos-item" disabled={x.disabled} onClick={()=>{onPick(x.key);input.current?.focus();input.current?.select();setOpen(false);}}>
         <span className="pos-item-photo" aria-hidden="true"><ListToolbarIcon name="parcel"/></span>
         <span className="pos-item-code">{x.code}</span> <span className="pos-item-name">{x.name}</span> {x.price&&<span className="pos-item-price">{x.price}</span>} {x.stock&&<span className="pos-item-stock">{x.stock}</span>}</button></li>)}</ul>
-      :<p className="work-hint">Không tìm thấy hàng.</p>:<p role="status" className="work-hint">{message}</p>}</section>}
+      :<p className="work-hint">Không tìm thấy hàng phù hợp.</p>:<p role="status" className="work-hint">{message}</p>}</section>}
   </div></div>;
 }
 
@@ -241,7 +242,7 @@ function ReturnForm({source,origin,invoice,copied,admin,canPrint,active,find,loc
   if(swapped)return <Done title={'Đã ghi phiếu trả '+swapped.returnCode+' và hóa đơn đổi '+swapped.invoiceCode} returnId={swapped.returnId} onClose={onClose}>
     {BigInt(swapped.refundDueVnd)>0n&&<p>{swapped.refundVoucherId?'Đã trả khách '+money(swapped.refundDueVnd)+' · Phiếu chi '+swapped.refundVoucherCode:'Chờ Admin hoàn tiền '+money(swapped.refundDueVnd)+'.'}</p>}
     {BigInt(swapped.additionalVnd)>0n&&<p>Khách đã trả thêm {money(swapped.additionalVnd)}.</p>}
-    {canPrint&&<><p className="work-hint">{printSnapshotNote}</p><PrintSnapshotLinks kind={exchange.variables?.sourceKind==='DELIVERY'?'DELIVERY_SALES_RETURN':'SALES_RETURN'} id={swapped.returnId} formats={['A4','K80']} title="Phiếu trả" label="Bản in phiếu trả"/><PrintSnapshotLinks kind="POS_INVOICE" id={swapped.invoiceId} formats={['A4','K80']} title="Hóa đơn đổi" label="Bản in hóa đơn đổi"/></>}
+    {canPrint&&<div className="work-section delivery-prints"><p className="work-hint">{printSnapshotNote}</p><PrintSnapshotLinks kind={exchange.variables?.sourceKind==='DELIVERY'?'DELIVERY_SALES_RETURN':'SALES_RETURN'} id={swapped.returnId} formats={['A4','K80']} title="Phiếu trả" label="Bản in phiếu trả"/><PrintSnapshotLinks kind="POS_INVOICE" id={swapped.invoiceId} formats={['A4','K80']} title="Hóa đơn đổi" label="Bản in hóa đơn đổi"/></div>}
   </Done>;
   if(returned)return <Done title={'Đã ghi phiếu trả '+returned.code} returnId={returned.id} onClose={onClose}>
     <p>{BigInt(returned.debtOffsetVnd)>0n&&'Đã trừ nợ '+money(returned.debtOffsetVnd)+' · '}Cần trả khách {money(returned.refundDueVnd)}</p>

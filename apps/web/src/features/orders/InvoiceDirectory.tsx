@@ -22,9 +22,10 @@ import {AreaFilter,useProvinces} from '../customers/AreaFilter.js';
 import {documentStatuses,documentTones,paymentMethods,type SourceKind} from './sales-labels.js';
 import {returnLink} from './return-link.js';
 import './invoice-directory.css';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 export const invoiceWorkspacePath='/orders/invoices';
-const stamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const stamp=dateTimeVn;
 type Invoice=paths['/api/v1/invoices']['get']['responses'][200]['content']['application/json']['items'][number];
 const fallback=['code','completedAt','customerName','sellerName','totalVnd'];
 type InvoiceDetail=paths['/api/v1/invoices/{id}']['get']['responses'][200]['content']['application/json'];
@@ -50,7 +51,7 @@ export function InvoiceDirectory({canReturn=false,canSettings=false,canSell=true
   const [page,setPage]=useState(1);
   const [pageSize,setSize]=useState<10|20|50|100>(20);
   const [id,select]=useState<string|undefined>(params.get('id')??undefined);
-  const {period,from,to,sellerId,note,sourceKind,starred,hasReturn,provinceCode,wardCode,statuses,shipmentStates,creatorIds,paymentMethods:methods,priceListIds,...terms}=filters;
+  const {code,bookingCode,product,customer,from,to,sellerId,note,sourceKind,starred,hasReturn,provinceCode,wardCode,statuses,shipmentStates,creatorIds,paymentMethods:methods,priceListIds}=filters,terms={code,bookingCode,product,customer};
   const query={...terms,...(sellerId&&{sellerId}),...(from&&{from}),...(to&&{to}),...(note&&{note}),...(sourceKind&&{sourceKind}),...(starred&&{starred}),
     ...(hasReturn&&{hasReturn:hasReturn==='yes'}),...(provinceCode&&{provinceCode}),...(wardCode&&{wardCode}),...(statuses.length&&{statuses}),...(shipmentStates.length&&{shipmentStates}),
     ...(creatorIds.length&&{creatorIds}),...(methods.length&&{paymentMethods:methods}),...(priceListIds.length&&{priceListIds})};
@@ -66,7 +67,7 @@ export function InvoiceDirectory({canReturn=false,canSettings=false,canSell=true
     completedAt:{label:'Thời gian',kind:'code',cell:x=>stamp.format(new Date(x.completedAt))},
     customerCode:{label:'Mã KH',kind:'code',cell:x=>x.customerCode??'—'},
     customerName:{label:'Khách hàng',kind:'text',cell:x=>x.customerName??'Khách lẻ'},
-    sellerName:{label:'Người bán',kind:'text',cell:x=>x.sellerName??'Chưa ghi nhận'},
+    sellerName:{label:'Người bán',kind:'text',cell:x=>x.sellerName??'—'},
     createdByName:{label:'Người tạo',kind:'text',cell:x=>x.createdByName},
     sourceKind:{label:'Loại hóa đơn',cell:x=>invoiceKinds[x.sourceKind]},
     status:{label:'Trạng thái',cell:x=><span className="work-badge" data-tone={documentTones[x.status]}>{documentStatuses[x.status]}</span>},

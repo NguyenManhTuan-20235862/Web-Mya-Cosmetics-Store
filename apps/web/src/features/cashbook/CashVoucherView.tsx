@@ -6,10 +6,11 @@ import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {DiscardNotice,useDraftDismiss} from '../attributes/catalog-form.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {formatVnd,useCashbookRequest} from './cashbook-request.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 type Voucher=components['schemas']['CashVoucher'];
 export const sourceNames:Record<string,string>={CUSTOMER_DEBT_RECEIPT:'Thu nợ khách hàng',SUPPLIER_PAYMENT:'Trả nợ nhà cung cấp',SUPPLIER_REFUND:'Nhận tiền NCC hoàn',POS_INVOICE:'Hóa đơn POS',POS_RETURN:'Trả hàng POS',QUICK_RETURN:'Trả nhanh',PURCHASE_RECEIPT:'Phiếu nhập',MANUAL:'Lập tay',TRANSFER:'Chuyển quỹ',REVERSAL:'Đảo phiếu',DEPOSIT:'Cọc Phiếu đặt',DEPOSIT_REFUND:'Hoàn cọc Phiếu đặt',DELIVERY_SALES_REFUND:'Hoàn hàng giao',DELIVERY_INVOICE_PAYMENT:'Thu hóa đơn giao hàng',DELIVERY_INVOICE_REFUND:'Hoàn tiền hủy hóa đơn giao hàng',DELIVERY_COD:'Thu COD vận đơn',DELIVERY_COD_FEE:'Phí hãng đã trừ'};
-export const dateTime=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
+export const dateTime=dateTimeVn;
 export const statusOf=(row:Voucher)=>row.cancelled?{label:'Đã hủy',tone:'error'}:row.sourceKind==='REVERSAL'?{label:'Phiếu đảo'}:{label:'Đã thanh toán',tone:'success'};
 const incoming=(row:Voucher)=>BigInt(row.amountVnd)>0n;
 const nameOf=(row:Voucher)=>incoming(row)?'phiếu thu':'phiếu chi';

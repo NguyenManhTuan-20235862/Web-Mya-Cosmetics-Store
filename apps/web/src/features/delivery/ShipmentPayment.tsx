@@ -5,6 +5,7 @@ import {CodAccount,CodConfirm,CodTable,CodTotals,useCodSettlement} from './cod-s
 import {batchLimit,useShipmentBatch} from './shipment-batch.js';
 import {ShipmentPopup} from './ShipmentPopup.js';
 import type {Detail} from './Shipments.js';
+import { askConfirm } from '../../app/confirm.js';
 
 const title='Thanh toán COD';
 const payable=(s:Detail)=>s.state==='DELIVERED'&&BigInt(s.codRemainingVnd)>0n;
@@ -28,13 +29,13 @@ function PaymentForm({shipments,close}:{shipments:Detail[];close:()=>void}) {
     if(!r.data)throw new Error(r.error?.detail??'Không tải được tài khoản nhận.');
     return r.data;
   }});
-  function leave() {
+  async function leave() {
     if(cod.pending)return;
-    if(!cod.attempt||window.confirm('Chưa rõ khoản COD này đã ghi hay chưa. Đóng lại và kiểm tra trong Sổ quỹ?'))close();
+    if(!cod.attempt||await askConfirm({title:'Đóng khi chưa rõ kết quả?',message:'Chưa rõ khoản COD này đã ghi hay chưa. Đóng lại rồi kiểm tra trong Sổ quỹ.',action:'Đóng'}))close();
   }
   if(cod.message)return <ShipmentPopup title={title} close={close}><p role="status" className="cod-done">{cod.message}</p>
     <div className="dialog-foot"><button type="button" className="button" onClick={close}>Đóng</button></div></ShipmentPopup>;
-  return <ShipmentPopup title={title} size="dialog-table" close={leave}>
+  return <ShipmentPopup title={title} size="dialog-table" close={()=>void leave()}>
     <fieldset className="shipment-popup-body" disabled={cod.locked}>
       <div className="work-fields"><CodAccount cod={cod} accounts={options.data?.accounts}/></div>
       {options.error&&<p role="alert">{options.error.message} <button type="button" className="text-link" onClick={()=>void options.refetch()}>Thử lại</button></p>}
@@ -46,7 +47,7 @@ function PaymentForm({shipments,close}:{shipments:Detail[];close:()=>void}) {
       <p className="work-hint">Số tiền điền sẵn theo COD còn lại. Sửa theo số đã thực vào quỹ và phí hãng đã trừ.</p>
     </fieldset>
     <div className="dialog-foot">{cod.error&&<p role="alert">{cod.error}</p>}
-      <button type="button" className="button secondary" disabled={cod.pending} onClick={leave}>Bỏ qua</button>
+      <button type="button" className="button secondary" disabled={cod.pending} onClick={()=>void leave()}>Bỏ qua</button>
       <button type="button" className="button" disabled={cod.pending||(!cod.attempt&&!cod.valid)} onClick={()=>void cod.send()}>{cod.attempt?'Kiểm tra lại yêu cầu':cod.pending?'Đang ghi…':'Tạo phiếu thu'}</button></div>
   </ShipmentPopup>;
 }

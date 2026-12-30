@@ -14,15 +14,16 @@ import {
   formatProductPrice, summarizeStock, type CatalogProduct, type ProductCatalog, type ProductCatalogGroup, type ProductCopySource,
 } from './product-catalog.js';
 import { productColumnLabels, type VisibleProductColumn } from './product-list-columns.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 const stockNumber = new Intl.NumberFormat('vi-VN');
-const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+const date = dateTimeVn;
 const previewColumns = ['sku', 'name', 'salePrice', 'costPrice', 'stock', 'reserved', 'createdAt', 'expectedOut', 'status'] as const;
 const numericColumns = ['salePrice', 'costPrice', 'stock', 'reserved'];
 type TableColumn = typeof previewColumns[number] | 'barcode' | 'minStock' | 'maxStock' | 'category' | 'brand' | 'location' | 'image';
 
 function createdTime(value: string) {
-  return <time dateTime={value}>{date.format(new Date(value)).replace(/^(\S+) (\S+)$/u, '$2 $1')}</time>;
+  return <time dateTime={value}>{date.format(new Date(value))}</time>;
 }
 
 type ProductTableProps = {

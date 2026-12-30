@@ -215,7 +215,7 @@ export function AddRelatedSkuDialog({ primary = false, product, isGrouped, canSe
             <ProductPhotoEditor key={photoDraft} onChange={setImages} onBusy={setPhotosBusy} />
             <div className="dialog-foot">
               {add.error && <p role="alert" className="status-error">{add.error.message}</p>}
-              <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+              <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
               <button type="submit" className="button" disabled={saveDisabled}>{add.isPending ? 'Đang lưu…' : 'Lưu SKU mới'}</button>
               {isGrouped && <button type="submit" className="button secondary" value="continue" disabled={saveDisabled}>Lưu &amp; Thêm cùng loại</button>}
             </div>

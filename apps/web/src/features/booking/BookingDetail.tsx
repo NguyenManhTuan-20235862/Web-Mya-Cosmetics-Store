@@ -13,13 +13,14 @@ import { BookingDelivery } from './BookingDelivery.js';
 import { BookingDepositPanel } from './BookingDepositPanel.js';
 import { BookingEditor } from './BookingEditor.js';
 import { BookingLifecycle } from './BookingLifecycle.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 export type Booking = components['schemas']['BookingListItem'];
 export const statuses = { DRAFT: 'Phiếu tạm', OPEN: 'Phiếu đặt mở', CANCELLED: 'Đã hủy', COMPLETED: 'Đã lập hóa đơn', MERGED: 'Đã gộp', FINISHED: 'Đã kết thúc' } as const;
 export const tones = { DRAFT: undefined, OPEN: 'info', CANCELLED: 'error', COMPLETED: 'success', MERGED: undefined, FINISHED: undefined } as const;
 export type BookingRights = { accountId: string; canCreate: boolean; canCancel: boolean; canViewCustomers: boolean; canReadContact: boolean; canCreateCustomer: boolean;
-  /** Được vào trang Bán hàng để lập và xử lý phiếu. */ canSell: boolean; canSnapshotPrint: boolean; canSettings: boolean; canExport: boolean; staff: boolean; canCollect: boolean };
-const stamp = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+  /** Được vào trang Bán hàng để lập và xử lý phiếu. */ canSell: boolean; canSnapshotPrint: boolean; canViewProducts: boolean; canViewInactive: boolean; canSettings: boolean; canExport: boolean; staff: boolean; canCollect: boolean };
+const stamp = dateTimeVn;
 export const when = (value: string | null | undefined) => value ? stamp.format(new Date(value)) : '—';
 const localTime = (value: string | null | undefined) => value ? new Date(Date.parse(value) + 7 * 3600_000).toISOString().slice(0, 16) : '';
 
@@ -106,7 +107,8 @@ function BookingEnd({ booking, can, gross, net, warehouses, onChanged, onEdit, o
   });
   const busy = act.isPending, process = booking.canConvert || booking.canConvertDelivery;
   return <>
-    <SalesLines discounts showStopped={booking.status === 'OPEN'} lines={booking.lines.map(line => ({ ...line, id: line.id ?? line.productId, unitName: line.unit }))} />
+    <SalesLines discounts showStopped={booking.status === 'OPEN'} canViewProducts={can.canViewProducts} includeInactive={can.canViewInactive}
+      lines={booking.lines.map(line => ({ ...line, id: line.id ?? line.productId, unitName: line.unit, ...(line.active === false && !can.canViewInactive && { currentSku: null }) }))} />
     <div className="work-doc-summary">
       <form id={form} className="work-doc-note" onSubmit={event => { event.preventDefault(); if (editable && changed && !busy) act.mutate('save'); }}>
         <textarea aria-label="Ghi chú phiếu đặt" placeholder={editable ? 'Ghi chú' : 'Chưa có ghi chú'} maxLength={500} readOnly={!editable} disabled={busy} value={note} onChange={event => setNote(event.target.value)} />

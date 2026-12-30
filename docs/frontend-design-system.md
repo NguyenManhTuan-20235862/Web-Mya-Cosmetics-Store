@@ -38,14 +38,14 @@ Dùng `--mya-font-ui: "Inter Variable", Inter, "Segoe UI", system-ui, sans-serif
 
 | Vai trò | Cỡ chữ / dòng / đậm |
 |---|---|
-| Tiêu đề trang | 22 px / 30 px / 700 |
+| Tiêu đề trang | 22 px / 30 px / 600 |
 | Tiêu đề phần hoặc hộp thoại | 18 px / 24 px / 600 |
 | Nội dung, bảng và trường nhập | 14 px / 20 px / 400 |
 | Nút, điều hướng đang chọn và nhãn trường | 14 px / 20 px / 600 |
 | Tiêu đề cột và nhãn trạng thái | 12 px / 16 px / 600 |
 | Chú thích | 12 px / 16 px / 400 |
 
-Căn phải cột số lượng, đơn giá và thành tiền, dùng `font-variant-numeric: tabular-nums`. Trình bày số, tiền VND và ngày theo locale `vi-VN`. Giữ độ chính xác của số lượng và tiền theo hợp đồng API. Kiểm tra dấu tiếng Việt và khả năng phóng to chữ trong trình duyệt.
+Căn phải cột số lượng, đơn giá và thành tiền, dùng `font-variant-numeric: tabular-nums`. Trình bày số và tiền VND theo locale `vi-VN`. Ngày giờ viết ngày trước, giờ sau, năm bốn chữ số (`28/12/2026 14:40`), lấy từ `apps/web/src/shared/date-time.ts`. Độ đậm cao nhất là 600, không dùng chữ nghiêng. Giữ độ chính xác của số lượng và tiền theo hợp đồng API. Kiểm tra dấu tiếng Việt và khả năng phóng to chữ trong trình duyệt.
 
 ## 3. Kích thước, bố cục và chuyển động
 
@@ -53,14 +53,16 @@ Căn phải cột số lượng, đơn giá và thành tiền, dùng `font-varia
 |---|---|---|
 | `--mya-space-1` đến `--mya-space-6` | 4, 8, 12, 16, 20, 24 px | Khoảng cách và padding thường gặp theo thứ tự |
 | `--mya-radius-control` / `--mya-radius-panel` / `--mya-radius-dialog` / `--mya-radius-badge` | 8 / 10 / 12 / 6 px | Ô nhập, panel, hộp thoại và nhãn trạng thái |
+| `--mya-radius-pill` / `--mya-radius-mark` | 24 / 2 px | Nút chọn dạng viên thuốc, công tắc; ô màu và thanh nhỏ trong biểu đồ |
 | `--mya-size-header` | 52 px | Chiều cao header |
 | `--mya-border-width` | 1 px | Đường viền thường |
 | `--mya-focus-width` / `--mya-focus-offset` | 3 / 3 px | Viền focus và khoảng cách với control |
 | `--mya-size-control` / `--mya-size-action-prominent` | 36 / 44 px tối thiểu | Control thường và nút chính của form |
-| `--mya-size-table-header` / `--mya-size-table-row` | 40 / 44 px tối thiểu | Đầu bảng và hàng dữ liệu. Hàng giãn khi nội dung xuống dòng. |
+| `--mya-size-table-header` / `--mya-size-table-row` | 40 / 46 px tối thiểu | Đầu bảng và hàng dữ liệu của mọi danh sách. Bảng con trong chi tiết thấp hơn, 42 px. Hàng giãn khi nội dung xuống dòng. |
 | `--mya-size-icon` / `--mya-size-icon-emphasis` | 16 / 20 px | Icon trong bảng và icon ở nút hoặc điều hướng |
 | `--mya-size-content` / `--mya-size-filter` | 92 / 14 rem | Chiều rộng tối đa của khung nội dung và chiều rộng bộ lọc bên trái danh sách khi đủ chỗ |
 | `--mya-shadow-overlay` | `0 8px 24px rgb(15 23 42 / 12%)` | Hộp thoại, popover và menu nổi |
+| `--mya-shadow-bar` / `--mya-shadow-sheet` / `--mya-color-overlay` | xem `tokens.css` | Thanh bám đáy, trang giấy của báo cáo, lớp phủ sau hộp thoại |
 | `--mya-motion-fast` / `--mya-motion-standard` | 120 / 180 ms | Đổi trạng thái và mở panel. Dùng `ease-out`. |
 
 Màn đăng nhập gồm màn chào của Store (`login.css`) và trang Keycloak (`infra/keycloak/themes/mya`), dùng chung bố cục: kệ hàng một bên, biểu mẫu một bên, từ 960 px. Hẹp hơn thì kệ thành dải trên đầu. Đổi bố cục hoặc hình thì sửa cả hai nơi.
@@ -86,20 +88,25 @@ Màn đăng nhập gồm màn chào của Store (`login.css`) và trang Keycloak
 
 ### Hai mẫu trang làm việc
 
-Kiểu dùng chung nằm ở `apps/web/src/styles/work-page.css`. Trang mẫu là Nhà cung cấp (danh sách) và Lập phiếu nhập (form). Hàng hóa, Nhập hàng, Trả hàng nhập, Kiểm kho, Thiết lập giá, Hóa đơn, Trả hàng bán, Phiếu đặt, Vận đơn, Quản lý giao hàng, COD, Khách hàng, Nhân viên, Sổ quỹ và Báo cáo dùng cùng hai mẫu này. `.work-page` phải là con trực tiếp của `.content` thì trang mới vừa khít màn hình.
+Kiểu dùng chung nằm ở `apps/web/src/styles/work-page.css`. Trang mẫu là Nhà cung cấp (danh sách) và Lập phiếu nhập (form). Hàng hóa, Nhập hàng, Trả hàng nhập, Kiểm kho, Thiết lập giá, Hóa đơn, Trả hàng, Đặt hàng, Vận đơn, Quản lý giao hàng, COD, Khách hàng, Nhân viên, Sổ quỹ và Báo cáo dùng cùng hai mẫu này. `.work-page` phải là con trực tiếp của `.content` thì trang mới vừa khít màn hình.
 
 - **Danh sách:** `.work-page` gồm `.work-bar` (tên trang, nút Bộ lọc, ô tìm, thao tác, nút tạo) và `.work-body`. Bên trong là `.work-filter` ẩn hiện được và `.work-frame` chứa bảng. `.work-table` giữ tiêu đề cột và hàng tổng `.work-total` khi cuộn. Phân trang dùng `ListPagination` ở đáy khung; API không trả tổng số dòng thì dùng `ListStepper`, bỏ `pageSize` khi API trả số dòng cố định. Bộ lọc mở sẵn từ `75rem`. Ô tìm kèm tìm nâng cao, nút Bộ lọc và khối báo lỗi có nút thử lại lấy từ `apps/web/src/app/WorkSearch.tsx`.
 - **Chi tiết trong bảng:** ô `.work-detail-cell` nằm ngay dưới dòng, có vạch xanh 3 px bên trái, tab ở trên, nút thao tác ở dưới. Phần chi tiết chứng từ dùng `.work-detail`: `.work-facts` cho thông tin (người bán và nút sửa là một mục trong khối này, lấy từ `SellerEdit`), `.work-inset` bọc bảng con, `.work-totals` cho tổng, `.work-detail-actions` cho nút. Nút hủy thêm `.work-danger` để đứng cuối và có chữ đỏ.
-- **Khối dùng chung khác:** `.work-badge` cho trạng thái (`data-tone="success"`, `"info"`, `"warning"` cho việc còn chờ xử lý, hoặc `"error"`), `.work-strip` cho dải số tổng, `.work-tabs` cho tab trong chi tiết, `.work-fold` cho phần thu gọn. Form dùng `.work-form` với lưới ô `.work-fields`; ô chiếm cả hàng thêm `.work-wide`. Nút của bộ lọc phải bấm mới áp dụng nằm trong `.work-filter-actions`, bám đáy cột lọc.
+- **Khối dùng chung khác:** `.work-badge` cho trạng thái (`data-tone="success"`, `"info"`, `"warning"` cho việc còn chờ xử lý, hoặc `"error"`), `.work-strip` cho dải số tổng, `.work-tabs` cho tab trong chi tiết, `.work-fold` cho phần thu gọn. Form dùng `.work-form` với lưới ô `.work-fields`; ô chiếm cả hàng thêm `.work-wide`. Bộ lọc danh sách áp dụng ngay khi chọn; thời gian dùng `app/FilterDate.tsx`, lựa chọn ít dùng `.filter-pills`.
 - **Trang thiết lập:** dùng `.goods-settings-layout` cùng `SettingsSidebar`. Trang con của hàng hóa (đơn vị tính, thuộc tính, nhóm hàng, thương hiệu, vị trí) cũng nằm trong menu này. Mục Giao hàng và Sổ quỹ chỉ hiện khi phiên có quyền Sổ quỹ.
 - **Cột bảng:** `.numeric` cho số, `.work-code` cho mã và ngày giờ (không ngắt dòng), `.work-text` cho tên dài (giữ đủ rộng trên điện thoại).
-- **Danh sách bán hàng:** Phiếu đặt, Hóa đơn, Trả hàng bán, Vận đơn, Sổ quỹ và Khách hàng dùng chung `app/WorkTable.tsx`: cột lưu theo tài khoản, dấu sao, chọn dòng, hàng tổng và chi tiết bung. Màn chỉ khai báo các cột vẽ được; cột máy chủ có mà màn chưa có dữ liệu thì không đưa vào hộp chọn. Hộp cột là `app/WorkColumns.tsx`. Đổi bộ lọc thì bỏ các dòng đang chọn.
+- **Danh sách bán hàng:** Đặt hàng, Hóa đơn, Trả hàng, Vận đơn, Sổ quỹ và Khách hàng dùng chung `app/WorkTable.tsx`: cột lưu theo tài khoản, dấu sao, chọn dòng, hàng tổng và chi tiết bung. Màn chỉ khai báo các cột vẽ được; cột máy chủ có mà màn chưa có dữ liệu thì không đưa vào hộp chọn. Hộp cột là `app/WorkColumns.tsx`. Đổi bộ lọc thì bỏ các dòng đang chọn.
 - **Lọc nhiều giá trị:** dùng `app/CheckList.tsx` (`.work-picks`), không dùng `select multiple`. Từ 9 lựa chọn có ô tìm. Hai người trùng tên mới gắn thêm mã ngắn.
 - **Bảng trên điện thoại:** bảng danh sách thêm `data-cards` và `data-label` cho từng ô. Dưới `48rem` mỗi dòng thành một thẻ hai cột, tên cột nằm trên giá trị, không phải vuốt ngang. Bảng Hàng hóa có mỗi SKU một `tbody` nên thêm kiểu riêng trong `product-list.css`, giữ ô **Chọn cả trang** ở đầu. Bảng con trong chi tiết chứng từ và nhà cung cấp cũng dùng `data-cards`; dòng hàng lấy tên làm tiêu đề bằng `.work-wide.work-line-name`. Thẻ chứng từ có mã làm tiêu đề, trạng thái hoặc số tiền (`.work-aside`) nằm cạnh mã. Thẻ người (Khách hàng, Nhân viên) lấy tên làm tiêu đề bằng `lead` của `WorkTable` hoặc lớp `.work-lead`. Cột tên dài thêm `.work-wide` để chiếm trọn hàng.
 - **Hộp thoại có form:** `.dialog-wide` (48 rem) cho form dài, `.dialog-table` (63 rem) cho hộp có bảng rộng. Hàng nút dùng `.dialog-foot`: bám đáy hộp, nút chính ở ngoài cùng bên phải, lỗi lưu hiện ngay trên nút; nút lưu rồi làm tiếp có `value="continue"` thì nằm bên trái. Form hàng hóa thêm `.product-form` để chia hai cột từ `48rem`, theo thứ tự thông tin chính, giá, tồn, đơn vị, ảnh. Nút đóng không lưu ghi **Bỏ qua**; nút xác nhận hủy, xóa hoặc ngừng dùng `.button.danger`. Có nội dung chưa lưu thì hỏi bằng `DiscardNotice`, lúc đó hàng nút tự ẩn. Nút chính bị khóa vì thiếu dữ liệu thì ghi còn thiếu gì ở `.dialog-foot-note`. Ô chọn tệp dùng `.file-button`, tên tệp đặt cạnh nút trong `.file-row`, không để chữ mặc định của trình duyệt.
 - **Trang lỗi:** `app/RouteError.tsx` thay trang lỗi mặc định khi một màn không vẽ được, có nút Tải lại trang.
 - **Ô tiền:** dùng `app/MoneyInput.tsx`, hiện dấu chấm phân nhóm khi gõ; giá trị gửi đi chỉ có chữ số, phần lẻ dùng dấu chấm thập phân. Ô không nhận số âm nhưng cần báo lỗi thì thêm `signed inputMode="numeric"`, vì mặc định ô bỏ qua dấu trừ.
 - **Trang đăng nhập:** giao diện Keycloak `mya` ở `infra/keycloak/themes/mya`, kế thừa `keycloak.v2`. Các trang hai lớp cũng ở đây và chỉ dùng hai tên gọi: **mã trên điện thoại** và **mã khôi phục**. CSS ghi lại giá trị token vì trang này không nạp được CSS của Store; `tests/unit/login-theme.test.ts` kiểm hai bên khớp nhau.
+- **Hỏi trước khi làm:** gọi `askConfirm` trong `app/confirm.tsx`, không dùng `window.confirm`. Tiêu đề là câu hỏi, nút hành động ghi đúng việc sẽ làm, nút thoát là **Bỏ qua** và nhận focus đầu tiên. Màn đang lập phiếu giữ cú bấm liên kết bằng `holdLink`. Đóng tab trình duyệt vẫn dùng `beforeunload`.
+- **Chữ trên nút thoát:** **Bỏ qua** khi hộp đang nhập hoặc hỏi, **Đóng** khi chỉ xem. **Hủy** chỉ dùng cho hủy chứng từ.
+- **Ô trống:** trong bảng ghi "—". Trong hồ sơ dạng nhãn và giá trị ghi "Chưa có".
+- **Bản PDF:** `PrintSnapshotLinks` chỉ hiện câu nhắc về số dư khi đã có PDF; chưa có thì ghi "Chưa có bản PDF đã lưu" kèm Kiểm tra lại.
+- **Danh sách trong Thiết lập:** Quản lý người dùng và Lịch sử thao tác dùng `.work-bar`, hàng lọc ngang `.settings-filters` nằm trên bảng vì cột trái đã là menu Thiết lập. Đổi lọc là áp dụng ngay.
 - **Hỏi lại thao tác bảo mật:** dùng `features/security/ConfirmDialog.tsx`, không dùng hộp của trình duyệt. Tên khối kèm nhãn trạng thái đang lưu; lời hỏi nêu tác động và việc phải nhập lại mật khẩu.
 - **Lập phiếu:** bảng hàng bên trái, cột thông tin và tổng tiền bên phải, nút lưu ở đáy cột. Dưới `64rem` xếp một cột, tổng tiền và nút lưu bám đáy màn hình. Dưới `48rem` mỗi dòng hàng thành một thẻ. Kiểu riêng của mẫu này nằm ở `features/receiving/receipt-entry.css`. Lập phiếu nhập có ô Tiền trả NCC; **Hoàn thành** lưu phiếu tạm trước rồi mở hộp xác nhận nhập kho, đóng hộp thì phiếu tạm vẫn còn.
 - **Thiết lập:** `.goods-settings-layout` gồm menu trái, `article` ở giữa và mục lục bên phải khi trang dài. Menu chia bốn nhóm Hàng hóa, Giao dịch, Cửa hàng, Hệ thống, khai báo ở `SettingsSidebar.tsx`. Ô tìm thiết lập nằm đầu menu trái; đang tìm thì kết quả thay danh sách trang. Dưới `64rem` menu thành một hàng cuộn ngang, cuộn sẵn tới trang đang mở.
@@ -107,9 +114,9 @@ Kiểu dùng chung nằm ở `apps/web/src/styles/work-page.css`. Trang mẫu l�
 - **Chi tiết hồ sơ và phiếu:** ô tìm dòng chỉ hiện khi phiếu có từ hai dòng. Hồ sơ nhà cung cấp gom các mục trống thành một câu "Chưa có: …".
 - **Hàng hóa:** kiểu riêng nằm ở `features/products/product-list.css`. Cột tồn có thước nhỏ khi SKU đặt định mức ít nhất; vạch trắng là mức đó. Thước xám khi đủ, cam khi chạm định mức, đỏ khi hết. Số tồn luôn đi kèm thước.
 - **Bán hàng (POS):** `features/orders/pos.css`. Màn chiếm toàn bộ cửa sổ, không có menu chung. Giỏ hàng bên trái, thanh toán bên phải; danh mục hàng ở giữa khi Bán thường hoặc Bán giao hàng. Bán nhanh chọn hàng từ danh sách thả dưới ô tìm. Ô hàng có ảnh, tồn và lượng khách đặt (khi có quyền). Lọc nhóm hàng và chuyển trang chỉ có trên danh mục; Bán nhanh luôn tìm trong toàn bộ hàng. Mỗi dòng trong giỏ có ô ghi chú. Ô tìm cao `44px`, ô số lượng `40px`, nút ghi nhận `56px`, tổng tiền cỡ `38px`. Dưới `85rem` hai cột bên thu hẹp, dưới `64rem` xếp dọc và nút ghi nhận bám đáy. Form Bán giao hàng (`features/delivery/delivery.css`) dùng chung với phần xử lý phiếu đặt.
-- **Báo cáo:** bảy loại báo cáo trên thanh đầu trang và `?report=` trên URL; dưới `48rem` thành một hàng vuốt ngang. Mở màn, đổi nội dung hoặc đổi kỳ thì tự lập; các ô lọc còn lại chờ nút **Lập / Làm mới báo cáo**, trong lúc đó đầu khung nhắc "Bộ lọc đã đổi". Đầu báo cáo luôn ghi bộ lọc của bản đang xem, cảnh báo làm đổi cách đọc số và phần Tổng hợp; các ghi chú còn lại gập trong Cách tính. Hướng giấy và nút xuất, in nằm sau nút **Xuất tệp, in**. Tên hai cột đầu đổi theo báo cáo; cột Mã đứng yên khi cuộn ngang. Biểu đồ chỉ để trục 0 ở giữa khi có số âm.
-- **Trả hàng bán:** ba nút Trả nhanh, Đổi hàng (F7) và Lập phiếu trả mở form thay vùng danh sách, dùng khung Lập phiếu; kiểu riêng ở `features/orders/return-entry.css`. Quay về danh sách thì form giữ nội dung và focus về nút đã mở. Giao dịch chưa rõ kết quả hiện thông báo ở cả danh sách. Số khách trả thêm hoặc được hoàn là số nổi duy nhất ở chân form.
-- **Lập phiếu đặt:** mở từ nút Lập phiếu đặt trong danh sách, hàng bên trái, khách và thông tin phiếu bên phải. Kiểu riêng ở `features/booking/booking-customer.css`.
+- **Báo cáo:** mỗi loại báo cáo là một trang con `/reports/...`, chọn nội dung ở **Mối quan tâm** trong cột lọc. Đổi lọc thì tự lập lại; **Làm mới** lập lại bằng số mới nhất. Các pill **Báo cáo** và **Biểu đồ** đổi cách xem. Đầu báo cáo luôn ghi bộ lọc của bản đang xem và cảnh báo làm đổi cách đọc số. Tên hai cột đầu đổi theo báo cáo; cột Mã đứng yên khi cuộn ngang. Biểu đồ chỉ để trục 0 ở giữa khi có số âm.
+- **Trả hàng:** nút **Trả hàng** mở hộp chọn hóa đơn rồi lập phiếu trong màn Bán hàng, mỗi phiếu một tab. Tài khoản không có quyền Bán hàng dùng `PosReturnDesk` ngay tại trang Trả hàng.
+- **Đặt hàng:** nút **Đặt hàng** mở màn Bán hàng ở chế độ đặt hàng; tài khoản không có quyền Bán hàng dùng form riêng, kiểu ở `features/booking/booking-customer.css`.
 - **Tổng quan:** `features/dashboard/dashboard.css`. Trang cuộn tự nhiên: chỉ số bán hàng, chỉ số tồn kho, biểu đồ và xếp hạng bên trái, hoạt động gần đây ở cột phải từ `75rem`. Cột âm và cột dương của biểu đồ dùng cùng một thang.
 - Từ `48rem` và khi màn đủ cao, trang vừa khít màn hình, chỉ vùng bảng cuộn. Dưới mốc đó cả trang cuộn.
 

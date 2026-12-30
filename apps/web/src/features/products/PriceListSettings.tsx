@@ -17,6 +17,7 @@ import { ProductPriceDialog } from './ProductPriceDialog.js';
 
 import '../receiving/receipt-workspace.css';
 import './price-lists.css';
+import { dateVn } from '../../shared/date-time.js';
 
 export const priceSettingsPath = '/settings/goods/price-lists';
 type List = components['schemas']['SalePriceList'];
@@ -33,7 +34,7 @@ const pageSizes = [10, 20, 50, 100] as const;
 const matrixKey = ['price-matrix'];
 const itemsKey = ['price-list-items'];
 const preferences = ['price-matrix-columns'];
-const time = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const time = dateVn;
 const rowKey = (row: Pick<Item, 'productId' | 'unitId'>) => row.productId + ':' + row.unitId;
 const priceIn = (row: Row, id: string) => row.prices.find(price => price.listId === id)?.priceVnd ?? null;
 /** Dòng phải luôn nhận ra được là hàng nào: giữ ít nhất Mã hàng hoặc Tên hàng. */

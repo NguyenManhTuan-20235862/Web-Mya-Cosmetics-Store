@@ -124,7 +124,7 @@ export function ProductGroupEdit({ productId, onSaved }: { productId: string; on
             {source.isError && <p className="status-error" role="alert">Không tải được danh sách SKU mới nhất.</p>}
             <div className="dialog-foot">
               {!applyAll && entries.length > 0 && <p className="dialog-foot-note">Tích “Áp dụng cho cả nhóm” để xem trước.</p>}
-              <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+              <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
               <button type="submit" className="button" disabled={!applyAll || !entries.length || source.isFetching || source.isError}>Xem trước</button>
             </div>
           </form> : <div className="dialog-form">

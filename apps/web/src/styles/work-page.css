@@ -1,7 +1,7 @@
 /* Trang làm việc: hàng công cụ ở trên, nội dung lấp phần còn lại. */
 .work-page { display: flex; flex-direction: column; gap: var(--mya-space-3); min-inline-size: 0; font-size: 0.875rem; line-height: 1.4286; }
 .work-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); }
-.work-bar h1 { margin-inline-end: var(--mya-space-2); font-size: 1.375rem; line-height: 1.3636; font-weight: 700; }
+.work-bar h1 { margin-inline-end: var(--mya-space-2); font-size: 1.375rem; line-height: 1.3636; font-weight: 600; }
 .work-bar .button, .work-notice .button { gap: var(--mya-space-2); }
 .work-bar .list-toolbar-icon-button { inline-size: var(--mya-size-control); padding-inline: 0; }
 .work-bar .button[aria-expanded="true"] { background: var(--mya-color-selected); color: var(--mya-color-primary); }
@@ -11,6 +11,7 @@
   padding-inline: calc(var(--mya-size-icon) + var(--mya-space-5)) var(--mya-space-3);
 }
 .work-bar .list-search[data-advanced] input[type="search"] { padding-inline-end: calc(var(--mya-size-control) + var(--mya-space-2)); }
+.list-search .list-toolbar-popover .field > input { padding-inline: var(--mya-space-3); }
 .work-bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); margin-inline-start: auto; }
 .work-count {
   min-inline-size: 1.25rem;
@@ -73,6 +74,7 @@
   text-align: start;
   vertical-align: middle;
 }
+.work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) > :is(th, td) { block-size: var(--mya-size-table-row); }
 .work-table > thead { position: sticky; inset-block-start: 0; z-index: 1; }
 .work-table > thead > tr > :is(th, td) { background: var(--mya-color-table-header); }
 .work-table > thead > tr > th {
@@ -238,8 +240,9 @@
   .work-text { min-inline-size: 12rem; }
   .seller-edit .work-fold > summary { min-block-size: var(--mya-size-action-prominent); }
   .work-inset .work-table { min-inline-size: 42rem; }
-  .work-bar-actions { flex: 1 1 100%; margin-inline-start: 0; }
-  .work-bar-actions > .button:not(.list-toolbar-icon-button, .work-export) { flex: 1 1 auto; }
+  .work-bar-actions { flex: 1 1 100%; gap: var(--mya-space-2) var(--mya-space-1); margin-inline-start: 0; }
+  .work-bar-actions > .button:not(.list-toolbar-icon-button, .work-export) { flex: 1 1 auto; gap: var(--mya-space-1); padding-inline: var(--mya-space-2); }
+  .work-bar-actions > .button:not(.work-create, .list-toolbar-icon-button, .work-export) > svg { display: none; }
   /* Màn hẹp chỉ giữ biểu tượng của nút xuất, để cả hàng nút gọn trong một dòng. */
   .work-bar-actions .work-export { inline-size: var(--mya-size-action-prominent); padding-inline: 0; }
   /* Nút trùng với lối vào đã có trên header. */
@@ -317,7 +320,7 @@
 .work-doc-facts > div + div { margin-inline-start: var(--mya-space-3); padding-inline-start: var(--mya-space-3); border-inline-start: 1px solid var(--mya-color-border); }
 .work-doc-facts dt { flex: none; color: var(--mya-color-text-muted); }
 .work-doc-facts dd { margin: 0; overflow-wrap: anywhere; }
-.work-doc-lines .work-table > thead > tr:first-child > th { background: var(--mya-color-table-header); }
+.work-detail .work-inset > .work-table > thead > tr:first-child > th { background: var(--mya-color-table-header); color: var(--mya-color-text-muted); }
 .work-doc-lines .work-doc-find > td { padding-block: var(--mya-space-2); background: var(--mya-color-surface); }
 .work-doc-find input { inline-size: 100%; min-inline-size: 8rem; max-inline-size: 20rem; min-block-size: var(--mya-size-control); padding-inline: var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; font-weight: 400; }
 .work-doc-lines .text-link { text-decoration: none; }
@@ -333,6 +336,7 @@
 .work-doc-foot > .button.secondary:hover, .work-doc-foot > .stocktake-disclosure > .button.secondary:hover { background: var(--mya-color-selected); text-decoration: none; }
 @media (width < 48rem) {
   .work-doc-summary { grid-template-columns: minmax(0, 1fr); }
+  .work-doc-facts > .seller-edit:not(:has(details[open])) { align-items: center; }
   .work-doc-facts { display: grid; }
   .work-doc-facts > div + div { margin: 0; padding: 0; border: 0; }
   .work-doc-lines > .work-table[data-cards] > thead > .work-doc-find:not(.work-total) { display: grid; }

@@ -255,7 +255,7 @@ export function ProductEditDialog({ product, save, notes, onRemoved, showInfo = 
               {showInfo && <ExistingProductPhotos productId={product.id} onChange={setImageIds} onBusy={setPhotoBusy} />}
               <div className="dialog-foot">
                 {formError && <p className="status-error" role="alert">{formError}</p>}
-                <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+                <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
                 <button type="submit" className="button" disabled={!dirty || photoBusy || Boolean(unitDraft.error)}>{update.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
               </div>
             </fieldset>

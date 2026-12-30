@@ -13,7 +13,7 @@
 /* Màn cao đúng bằng cửa sổ phải nhường chỗ cho dòng báo, không để đáy bị cắt. */
 .content:has(> .trial-banner + :is(.pos, .work-page)) { display: flex; flex-direction: column; }
 .trial-banner + :is(.pos, .work-page) { flex: 1 1 auto; block-size: auto; min-block-size: 0; }
-.mark { display: grid; width: 2.25rem; aspect-ratio: 1; place-items: center; border-radius: var(--mya-radius-control); background: var(--mya-color-primary); color: var(--mya-color-on-primary); font-weight: 700; }
+.mark { display: grid; width: 2.25rem; aspect-ratio: 1; place-items: center; border-radius: var(--mya-radius-control); background: var(--mya-color-primary); color: var(--mya-color-on-primary); font-weight: 600; }
 .app-header { position: relative; z-index: 9; margin: 0; border-bottom: var(--mya-border-width) solid var(--mya-color-border); background: var(--mya-color-nav); }
 .app-header-inner,
 .content {
@@ -32,7 +32,7 @@
   margin-inline-end: var(--mya-space-1);
   white-space: nowrap;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--mya-color-text);
   text-decoration: none;
 }

@@ -3,6 +3,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {employeeData} from './EmployeeDirectory.js';
+import { askConfirm } from '../../app/confirm.js';
 
 type Row=components['schemas']['EmployeeDetail'];
 type Command=components['schemas']['EmployeeStatusInput'];
@@ -32,9 +33,10 @@ export function EmployeeStatus({row,accountId,children}:{row:Row;accountId:strin
     }
   }
   async function save() {
-    if(busy||pendingAccount||(!command&&!window.confirm(status==='ACTIVE'?
-      'Kích hoạt lại hồ sơ? Tài khoản vẫn khóa cho tới khi được rà quyền và mở riêng.':
-      'Ngừng hoạt động? Phiên đăng nhập sẽ bị thu hồi, chứng từ cũ vẫn giữ nguyên.')))return;
+    if(busy||pendingAccount)return;
+    if(!command&&!await askConfirm(status==='ACTIVE'
+      ?{title:'Kích hoạt lại hồ sơ?',message:'Tài khoản vẫn khóa cho tới khi được rà quyền và mở riêng.',action:'Kích hoạt lại'}
+      :{title:'Ngừng hoạt động nhân viên này?',message:'Phiên đăng nhập sẽ bị thu hồi, chứng từ cũ vẫn giữ nguyên.',action:'Ngừng hoạt động',danger:true}))return;
     const body=command??{status,expectedVersion:row.version,requestId:crypto.randomUUID()};
     setBusy(true);setError('');
     try {

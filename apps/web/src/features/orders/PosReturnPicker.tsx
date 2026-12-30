@@ -5,9 +5,10 @@ import {api} from '@mya/api-client';
 import {ListPagination} from '../../app/ListPagination.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import type {ReturnSource} from './PosReturn.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 const none={code:'',customer:'',product:'',from:'',to:''};
-const stamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const stamp=dateTimeVn;
 
 /** Hộp chọn hóa đơn gốc để lập phiếu trả; Admin có thêm lối trả nhanh không cần hóa đơn. */
 export function PosReturnPicker({admin,canDelivery,close,pick}:{admin:boolean;/** Được xem vận đơn thì chọn được cả hóa đơn giao hàng. */canDelivery:boolean;close:()=>void;pick:(source:ReturnSource|'quick')=>void}) {
@@ -39,7 +40,7 @@ export function PosReturnPicker({admin,canDelivery,close,pick}:{admin:boolean;/*
             <div className="work-inset" role="region" tabIndex={0} aria-label="Hóa đơn có thể trả"><table className="work-table" data-cards="">
               <thead><tr><th scope="col">Mã hóa đơn</th><th scope="col">Thời gian</th><th scope="col">Người bán</th><th scope="col">Khách hàng</th><th scope="col" className="numeric">Tổng cộng</th><th scope="col"><span className="sr-only">Chọn</span></th></tr></thead>
               <tbody>{items.map(x=><tr key={x.id}><td className="work-code work-lead" data-label="Mã hóa đơn">{x.code}{x.sourceKind==='DELIVERY'&&<span className="work-hint">Giao hàng</span>}</td><td data-label="Thời gian">{stamp.format(new Date(x.completedAt))}</td>
-                <td className="work-text" data-label="Người bán">{x.sellerName??'Chưa ghi nhận'}</td><td className="work-text" data-label="Khách hàng">{x.customerName??'Khách lẻ'}</td><td className="numeric" data-label="Tổng cộng">{formatVnd(x.totalVnd)}</td>
+                <td className="work-text" data-label="Người bán">{x.sellerName??'—'}</td><td className="work-text" data-label="Khách hàng">{x.customerName??'Khách lẻ'}</td><td className="numeric" data-label="Tổng cộng">{formatVnd(x.totalVnd)}</td>
                 <td><button type="button" className="button secondary" aria-label={'Chọn '+x.code} onClick={()=>pick({id:x.id,kind:x.sourceKind})}>Chọn</button></td></tr>)}</tbody></table></div>
             {!items.length&&<p className="work-state">Không có hóa đơn hoàn thành khớp điều kiện.</p>}
             <ListPagination label="Phân trang hóa đơn có thể trả" itemLabel="hóa đơn" page={page} pageSize={10} pageSizes={[10]} total={list.data.total} pageCount={Math.max(1,Math.ceil(list.data.total/10))} onPage={setPage} onPageSize={()=>{}}/>

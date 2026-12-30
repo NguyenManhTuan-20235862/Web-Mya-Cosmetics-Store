@@ -4,8 +4,9 @@ import { api } from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import { formatVnd,useCashbookRequest } from '../cashbook/cashbook-request.js';
 import {BookingTender,cashDifference} from './BookingTender.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
-const depositStamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const depositStamp=dateTimeVn;
 
 type Mode='receive'|'refund'|'cancel-refund'|'cancel-keep';
 export function BookingDepositPanel({id,version,gross,disabled,allowActions=true,onChanged}:{

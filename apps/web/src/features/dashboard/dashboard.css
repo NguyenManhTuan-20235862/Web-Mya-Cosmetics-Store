@@ -18,7 +18,7 @@
 }
 
 .dashboard-heading { margin: 0; }
-.dashboard-heading h1 { margin: 0; font-size: 1.375rem; line-height: 1.3636; font-weight: 700; }
+.dashboard-heading h1 { margin: 0; font-size: 1.375rem; line-height: 1.3636; font-weight: 600; }
 .dashboard-heading p { margin: var(--mya-space-1) 0 0; color: var(--mya-color-text-muted); }
 .dashboard-date {
   display: flex;
@@ -105,7 +105,7 @@
   width: var(--mya-space-2);
   height: var(--mya-space-2);
   margin-block-start: var(--mya-space-1);
-  border-radius: 2px;
+  border-radius: var(--mya-radius-mark);
   background: var(--mya-color-primary);
 }
 .dashboard-revenue-peak > * { grid-column: 2; }
@@ -183,7 +183,7 @@
   width: 100%;
   max-width: 2.25rem;
   background: color-mix(in srgb, var(--mya-color-primary) 67%, var(--mya-color-surface));
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--mya-radius-mark) var(--mya-radius-mark) 0 0;
 }
 .dashboard-chart-bar[data-peak="true"],
 .dashboard-chart-bar:hover { background: var(--mya-color-primary); }
@@ -455,9 +455,12 @@
 
 @media (min-width: 75rem) {
   .dashboard-live:has(> .dashboard-live-feed) { grid-template-columns: minmax(0, 1fr) clamp(20rem, 25vw, 23rem); grid-auto-flow: dense; align-items: start; }
-  .dashboard-live > * { grid-column: 1 / -1; }
-  .dashboard-live:has(> .dashboard-live-feed) > :is([aria-labelledby="live-revenue"], .dashboard-rankings) { grid-column: 1; grid-row: auto; }
-  .dashboard-live > .dashboard-live-feed { grid-column: 2; grid-row: span 2; }
+  .dashboard-live > * { grid-column: 1 / -1; grid-row: auto; }
+  .dashboard-live:has(> .dashboard-live-feed) { align-items: stretch; }
+  .dashboard-live:has(> .dashboard-live-feed) > [aria-labelledby="live-revenue"] { grid-column: 1; grid-row: auto; }
+  /* Cột hoạt động cao bằng biểu đồ, phần dài hơn cuộn bên trong. */
+  .dashboard-live > .dashboard-live-feed { grid-column: 2; display: flex; flex-direction: column; min-block-size: 24rem; }
+  .dashboard-live-feed > .dashboard-live-activity { flex: 1 1 0; min-block-size: 0; max-block-size: none; }
 }
 
 .dashboard-origin-alert {

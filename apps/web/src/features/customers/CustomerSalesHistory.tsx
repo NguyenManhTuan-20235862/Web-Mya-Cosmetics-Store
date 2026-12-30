@@ -8,8 +8,9 @@ import { WorkRetry } from '../../app/WorkSearch.js';
 import { formatVnd } from '../../shared/vnd-format.js';
 import { documentStatuses, documentTones } from '../orders/sales-labels.js';
 import { SalesLines } from '../orders/SalesLines.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
-const stamp = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const stamp = dateTimeVn;
 const time = (value: string) => stamp.format(new Date(value));
 const money = (value: string | null | undefined) => value == null ? '—' : formatVnd(value);
 const pageSize = 10;
@@ -80,13 +81,13 @@ export function CustomerSalesHistory({ customer, accountId, canViewInvoices, can
       load={async (page, signal) => {
         const answer = await api.GET('/api/v1/invoices', { params: { query: query(page) }, signal });
         if (!answer.data) throw new Error(answer.error?.detail ?? 'Không tải được hóa đơn của khách.');
-        return { total: answer.data.total, items: own(answer.data.items).map(row => ({ id: row.id, code: row.code, completedAt: row.completedAt, seller: row.sellerName ?? 'Chưa ghi nhận', totalVnd: row.totalVnd, status: row.status })) };
+        return { total: answer.data.total, items: own(answer.data.items).map(row => ({ id: row.id, code: row.code, completedAt: row.completedAt, seller: row.sellerName ?? '—', totalVnd: row.totalVnd, status: row.status })) };
       }} link={row => <InvoicePopup id={row.id} code={row.code} />} />}
     {canViewReturns && <Documents title="Phiếu trả hàng" codeLabel="Mã trả hàng" totalLabel="Giá trị trả" empty="Chưa có phiếu trả hàng." queryKey={['customer-returns', accountId, customer.id, customer.code]}
       load={async (page, signal) => {
         const answer = await api.GET('/api/v1/sales-returns', { params: { query: query(page) }, signal });
         if (!answer.data) throw new Error(answer.error?.detail ?? 'Không tải được phiếu trả của khách.');
-        return { total: answer.data.total, items: own(answer.data.items).map(row => ({ id: row.id, code: row.code, completedAt: row.completedAt, seller: row.sellerName ?? 'Chưa ghi nhận',
+        return { total: answer.data.total, items: own(answer.data.items).map(row => ({ id: row.id, code: row.code, completedAt: row.completedAt, seller: row.sellerName ?? '—',
           totalVnd: row.returnValueVnd === '0' ? '0' : '-' + row.returnValueVnd, status: row.status })) };
       }} link={row => <Link className="text-link" to={'/orders/sales-returns?id=' + row.id}>{row.code}</Link>} />}
     {(canViewInvoices || canViewReturns) && <p className="work-hint">Tìm theo mã {customer.code} ghi trên chứng từ. Chứng từ lập khi khách còn dùng mã khác không hiện ở đây.</p>}

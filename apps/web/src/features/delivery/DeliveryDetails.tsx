@@ -11,10 +11,11 @@ import {deliveryOverviewPath} from './DeliveryOverview.js';
 import {DeliveryPeriodFilter,DeliveryRefresh,money,whole,useDeliveryOverview,useDeliveryRange} from './DeliveryPeriodFilter.js';
 import {labels,shipmentTone,stateOrder,type ShipmentState} from './shipment-states.js';
 import './delivery.css';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 const sizes=[10,20,50,100] as const;
 const shown=stateOrder.slice(0,8),others=stateOrder.slice(8);
-const clock=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const clock=dateTimeVn;
 
 export function DeliveryDetails() {
   const {range,change,search,params}=useDeliveryRange(),navigate=useNavigate();

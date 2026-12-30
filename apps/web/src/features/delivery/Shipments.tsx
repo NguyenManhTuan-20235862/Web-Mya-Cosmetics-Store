@@ -32,6 +32,7 @@ import {ShipmentPayment} from './ShipmentPayment.js';
 import {ShipmentReplace} from './ShipmentReplace.js';
 import {ShipmentReturn} from './ShipmentReturn.js';
 import {alertLabels,labels,shipmentTone} from './shipment-states.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 export const shipmentsPath='/orders/shipments';
 export type Detail=paths['/api/v1/shipments/{id}']['get']['responses'][200]['content']['application/json'];
@@ -41,7 +42,7 @@ type Shipment=paths['/api/v1/shipments']['get']['responses'][200]['content']['ap
 const sizes=[10,20,50,100] as const;
 const fallback=['code','invoiceCode','state','createdAt','codVnd','shippingVnd','sellerName','assigneeName'];
 const vnd=(value:string|undefined)=>value===undefined?'—':formatVnd(value);
-const clock=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const clock=dateTimeVn;
 const Status=({state}:{state:State})=><span className="work-badge" data-tone={shipmentTone(state)}>{labels[state]}</span>;
 const defs:WorkColumnMap<Shipment>={
   code:{label:'Mã vận đơn',kind:'code',cell:r=>r.code},
@@ -49,7 +50,7 @@ const defs:WorkColumnMap<Shipment>={
   invoiceCode:{label:'Mã hóa đơn',kind:'code',cell:r=>r.invoiceCode},
   state:{label:'Trạng thái giao',cell:r=><Status state={r.state}/>},
   invoiceStatus:{label:'Trạng thái hóa đơn',cell:r=>documentStatuses[r.invoiceStatus]},
-  sellerName:{label:'Người bán',kind:'text',cell:r=>r.sellerName??'Chưa ghi nhận'},
+  sellerName:{label:'Người bán',kind:'text',cell:r=>r.sellerName??'—'},
   assigneeName:{label:'Người giao',kind:'text',cell:r=>r.assigneeName??'—'},
   creatorName:{label:'Người tạo',kind:'text',cell:r=>r.creatorName??'—'},
   province:{label:'Tỉnh/Thành phố',kind:'text',cell:r=>r.province??'—'},
@@ -133,7 +134,7 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
           request={format=>api.POST('/api/v1/shipments/export',{parseAs:'blob',body:picked
             ?{format,scope:'selected',ids:[...table.ids]}:{format,scope:'filtered',filters:query}})}/>}
         <WorkListColumns list={table} defs={defs} title="Cấu hình cột vận đơn"/>
-        {admin&&<Link className="button secondary list-toolbar-icon-button" to="/settings/delivery" aria-label="Thiết lập Giao hàng" title="Thiết lập Giao hàng"><ListToolbarIcon name="settings"/></Link>}
+        {admin&&<Link className="button secondary list-toolbar-icon-button work-wide-only" to="/settings/delivery" aria-label="Thiết lập Giao hàng" title="Thiết lập Giao hàng"><ListToolbarIcon name="settings"/></Link>}
       </div>
     </header>
     {id&&!list.isPending&&!items.some(r=>r.id===id)&&<div className="work-external">{view}</div>}

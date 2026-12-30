@@ -4,9 +4,10 @@ import { useId, useState, type FormEvent } from 'react';
 import { api, type components } from '@mya/api-client';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { DiscardNotice, useDraftDismiss } from '../attributes/catalog-form.js';
+import { dateVn } from '../../shared/date-time.js';
 
 type Address = components['schemas']['CustomerAddress'];
-const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
+const date = dateVn;
 type EditableAddress = { purpose: 'SHIPPING' | 'PROFILE'; address?: Address | undefined };
 export function CustomerAreaFields({ initialProvince = '', initialWard = '', required = true }: {
   initialProvince?: string; initialWard?: string; required?: boolean;

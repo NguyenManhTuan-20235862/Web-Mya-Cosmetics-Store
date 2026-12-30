@@ -95,7 +95,7 @@ function ReturnLines({ row, access }: { row: ReturnDetail; access: ReturnAccess 
         <td className="numeric" data-label="Số lượng">{line.quantity}{line.quantityBase !== line.quantity && <small className="receipt-line-note">= {line.quantityBase} đơn vị cơ bản</small>}</td>
         {access.admin && <><td className="numeric" data-label="Giá trả lại">{unitCost(line.netMinor, line.quantity)}</td>
           <td className="numeric" data-label="Thành tiền"><strong>{receiptMoney(line.netMinor)}</strong></td></>}
-      </tr>)}{!visible.length && <tr><td colSpan={access.admin ? 5 : 3} className="work-wide">{row.lines.length ? 'Không có hàng khớp với nội dung tìm.' : 'Không có dòng hàng để hiển thị.'}</td></tr>}</tbody>
+      </tr>)}{!visible.length && <tr><td colSpan={access.admin ? 5 : 3} className="work-wide">{row.lines.length ? 'Không tìm thấy hàng phù hợp.' : 'Không có dòng hàng để hiển thị.'}</td></tr>}</tbody>
     </table>
   </div>;
 }

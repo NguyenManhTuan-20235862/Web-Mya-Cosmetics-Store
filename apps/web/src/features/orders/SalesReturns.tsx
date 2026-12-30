@@ -26,11 +26,12 @@ import {TableExport} from '../products/ProductCatalogExport.js';
 import {useDocumentNote} from '../receiving/ReceiptDirectory.js';
 import {periodGroups,periodRange,type ReportPeriod} from '../reports/report-periods.js';
 import {paymentMethods,type SourceKind} from './sales-labels.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 export const salesReturnsPath='/orders/sales-returns';
 type Return=components['schemas']['SalesReturnHead'];
 type ReturnDetail=components['schemas']['SalesReturnDetail'];
-const stamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const stamp=dateTimeVn;
 const money=(value:string|null)=>value===null?'Chưa đối chiếu':formatVnd(value);
 const invoiceKinds:Record<SourceKind,string>={POS:'Không giao hàng',DELIVERY:'Giao hàng'};
 const refundStates={pending:'Chờ hoàn tiền',done:'Đã trả'} as const;
@@ -43,7 +44,7 @@ const Status=({row}:{row:Return})=><span className="work-badge" data-tone={row.p
 const defs:WorkColumnMap<Return>={
   code:{label:'Mã trả hàng',kind:'code',cell:x=>x.code},
   invoiceCode:{label:'Mã hóa đơn',kind:'code',cell:x=>x.invoiceCode||'—'},
-  sellerName:{label:'Người bán',kind:'text',cell:x=>x.sellerName??'Chưa ghi nhận'},
+  sellerName:{label:'Người bán',kind:'text',cell:x=>x.sellerName??'—'},
   completedAt:{label:'Thời gian',kind:'code',cell:x=>stamp.format(new Date(x.completedAt))},
   customerCode:{label:'Mã KH',kind:'code',cell:x=>x.customerCode??'—'},
   customerName:{label:'Khách hàng',kind:'text',cell:x=>x.customerName??'Khách lẻ'},
@@ -56,7 +57,7 @@ const defs:WorkColumnMap<Return>={
 };
 const panelKeys=['period','from','to','sellerId','sourceKind','starred','refund','creatorIds'] as const;
 
-type Props={admin?:boolean;canCreate?:boolean;canPrint?:boolean;/** Được mở trang Bán hàng; không thì lập phiếu trả ngay tại trang này. */canSell?:boolean;canDelivery?:boolean;canViewCustomers?:boolean};
+type Props={admin?:boolean;canCreate?:boolean;canPrint?:boolean;/** Được mở trang Bán hàng; không thì lập phiếu trả ngay tại trang này. */canSell?:boolean;canDelivery?:boolean;canViewCustomers?:boolean;canViewProducts?:boolean;canViewInactive?:boolean};
 export function SalesReturns(props:Props) {
   const {admin=true,canCreate=true,canPrint=true,canDelivery=true}=props;
   const [params,setParams]=useSearchParams(),target=canCreate?returnTarget(params):undefined;
@@ -64,7 +65,7 @@ export function SalesReturns(props:Props) {
   return <ReturnDirectory {...props}/>;
 }
 
-function ReturnDirectory({admin=true,canCreate=true,canPrint=true,canSell=true,canViewCustomers=false}:Props) {
+function ReturnDirectory({admin=true,canCreate=true,canPrint=true,canSell=true,canViewCustomers=false,canViewProducts=false,canViewInactive=false}:Props) {
   const [params]=useSearchParams(),base=initial();
   const [filters,update]=useState(()=>{
     const code=params.get('code')?.slice(0,100);
@@ -75,7 +76,7 @@ function ReturnDirectory({admin=true,canCreate=true,canPrint=true,canSell=true,c
   const [id,select]=useState<string|undefined>(params.get('id')??undefined);
   function go(n:number){setPage(n);select(undefined);}
   function change(next:Partial<typeof filters>){update({...filters,...next});go(1);}
-  const {period:_,from,to,sellerId,note,sourceKind,starred,refund,creatorIds,...terms}=filters;
+  const {from,to,sellerId,note,sourceKind,starred,refund,creatorIds,code,invoiceCode,product,customer}=filters,terms={code,invoiceCode,product,customer};
   const query={...terms,...(sellerId&&{sellerId}),...(from&&{from}),...(to&&{to}),...(note&&{note}),...(sourceKind&&{sourceKind}),...(starred&&{starred}),...(refund&&{pendingRefund:refund==='pending'}),...(creatorIds.length&&{creatorIds})};
   const table=useWorkList({directory:'RETURN',defs,fallback,scope:JSON.stringify(query),listKey:'sales-returns'});
   const choices=useQuery({queryKey:['sales-return-filter-options'],retry:false,queryFn:async({signal})=>{
@@ -102,7 +103,7 @@ function ReturnDirectory({admin=true,canCreate=true,canPrint=true,canSell=true,c
   const view=<section className="work-detail work-doc" aria-label="Chi tiết phiếu trả">
     {detail.isPending&&<p role="status">Đang tải chi tiết…</p>}
     {detail.error&&<WorkRetry onRetry={()=>void detail.refetch()}>{detail.error.message}</WorkRetry>}
-    {detail.data&&!detail.error&&<ReturnDocument key={detail.data.id} doc={detail.data} admin={admin} canCreate={canCreate} canPrint={canPrint} canSell={canSell} canViewCustomers={canViewCustomers}/>}
+    {detail.data&&!detail.error&&<ReturnDocument key={detail.data.id} doc={detail.data} admin={admin} canCreate={canCreate} canPrint={canPrint} canSell={canSell} canViewCustomers={canViewCustomers} canViewProducts={canViewProducts} canViewInactive={canViewInactive}/>}
   </section>;
   return <div className="work-page filter-page receipt-directory">
     <header className="work-bar"><h1>Trả hàng</h1>
@@ -162,7 +163,7 @@ function ReturnDirectory({admin=true,canCreate=true,canPrint=true,canSell=true,c
 }
 
 const Info=({title,children}:{title:string;children:ReactNode})=><div><dt>{title}</dt><dd>{children}</dd></div>;
-type Access=Record<'admin'|'canCreate'|'canPrint'|'canSell'|'canViewCustomers',boolean>;
+type Access=Record<'admin'|'canCreate'|'canPrint'|'canSell'|'canViewCustomers'|'canViewProducts'|'canViewInactive',boolean>;
 
 function ReturnDocument({doc,...can}:{doc:ReturnDetail}&Access) {
   const [tab,setTab]=useState<'info'|'money'>('info');
@@ -187,7 +188,7 @@ function ReturnDocument({doc,...can}:{doc:ReturnDetail}&Access) {
         {doc.exchangeId&&<Info title="Hóa đơn đổi:">{doc.exchangeInvoiceId?<Link className="text-link" to={'/orders/invoices?id='+doc.exchangeInvoiceId}>{doc.exchangeInvoiceCode}</Link>:'Ngoài quyền xem'}</Info>}
         <Info title="Lý do:">{doc.reason}</Info>
       </dl>
-      <SalesLines discounts lines={doc.lines}/>
+      <SalesLines discounts lines={doc.lines} canViewProducts={can.canViewProducts} includeInactive={can.canViewInactive}/>
       <ReturnEnd key={doc.metadataVersion} doc={doc} {...can}/>
     </div>
     {tab==='money'&&<div className="work-detail return-money">

@@ -15,7 +15,7 @@
 .invoice-info .work-inset td > .work-hint { display: block; }
 /* Lối sửa người bán nằm cùng hàng với tên; mở ra thì form xuống dưới. */
 .invoice-info .seller-edit > dt::after { content: ":"; }
-.invoice-info .seller-edit > dd:has(> details:not([open])) { display: flex; flex-wrap: wrap; gap: 0 var(--mya-space-2); }
+.invoice-info .seller-edit > dd:has(> details:not([open])) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--mya-space-2); }
 .invoice-info .seller-edit .work-fold > summary { min-block-size: 0; font-weight: 500; }
 .invoice-info .seller-edit .work-fold > summary::before { display: none; }
 @media (width < 48rem) { .invoice-info .seller-edit .work-fold > summary { min-block-size: var(--mya-size-action-prominent); } }

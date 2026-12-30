@@ -8,7 +8,7 @@
 .goods-settings-layout > aside nav { display: grid; }
 .goods-settings-layout { --settings-bar: calc(var(--mya-size-control) + 2 * var(--mya-space-3)); }
 .settings-bar { grid-column: 1 / -1; position: sticky; inset-block-start: 0; z-index: 3; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: center; gap: var(--mya-space-4); padding-block: var(--mya-space-3); margin-block-start: calc(-1 * var(--mya-space-3)); background: var(--mya-color-page); }
-.settings-title { font-size: 1.375rem; line-height: 1.3636; font-weight: 700; }
+.settings-title { font-size: 1.375rem; line-height: 1.3636; font-weight: 600; }
 .settings-search { position: relative; max-inline-size: 26rem; }
 .settings-search > label { position: relative; display: block; }
 .settings-search svg { position: absolute; inset: 0 auto 0 var(--mya-space-3); margin-block: auto; inline-size: 1.125rem; block-size: 1.125rem; color: var(--mya-color-text-muted); pointer-events: none; }
@@ -21,7 +21,7 @@
 .goods-settings-layout > aside a > svg { flex: none; inline-size: 1.25rem; block-size: 1.25rem; }
 .goods-settings-layout > aside a:hover { background: var(--mya-color-row-hover); }
 .goods-settings-layout > aside a:is([aria-current], .settings-parent) { background: var(--mya-color-selected); color: var(--mya-color-primary); font-weight: 600; }
-.goods-settings-layout > article h1 { font-size: 1.375rem; line-height: 1.3636; font-weight: 700; }
+.goods-settings-layout > article h1 { font-size: 1.375rem; line-height: 1.3636; font-weight: 600; }
 .goods-settings-layout > article > h1 { margin-block-end: var(--mya-space-4); }
 .goods-settings-layout > article > section > .button { margin-block-start: var(--mya-space-3); }
 .goods-settings-layout > article > .page-heading { margin-block-end: var(--mya-space-4); }
@@ -63,7 +63,7 @@ p.settings-card-body { margin: 0; }
 .settings-card-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--mya-space-2); padding: var(--mya-space-3) var(--mya-space-5); border-block-start: 1px solid var(--mya-color-border); }
 .settings-done { margin: 0; padding: var(--mya-space-2) var(--mya-space-3); border-radius: var(--mya-radius-control); background: var(--mya-color-posted-surface); color: var(--mya-color-posted-text); }
 /* Công tắc bật tắt, vẫn là ô tích thật. */
-.settings-switch { appearance: none; position: relative; flex: none; inline-size: 2.5rem; block-size: 1.375rem; margin: 0; border-radius: 1rem; background: var(--mya-color-control-border); cursor: pointer; transition: background-color 150ms; }
+.settings-switch { appearance: none; position: relative; flex: none; inline-size: 2.5rem; block-size: 1.375rem; margin: 0; border-radius: var(--mya-radius-pill); background: var(--mya-color-control-border); cursor: pointer; transition: background-color 150ms; }
 .settings-switch::before { content: ""; position: absolute; inset-block-start: 0.1875rem; inset-inline-start: 0.1875rem; inline-size: 1rem; block-size: 1rem; border-radius: 50%; background: var(--mya-color-surface); transition: transform 150ms; }
 .settings-switch:checked { background: var(--mya-color-primary); }
 .settings-switch:checked::before { transform: translateX(1.125rem); }
@@ -99,7 +99,7 @@ p.settings-card-body { margin: 0; }
 .goods-settings-layout > aside > .settings-hint > a { min-block-size: 0; padding: 0; background: none; color: var(--mya-color-primary); font-weight: 500; }
 .goods-settings-layout .settings-toc > a { position: relative; min-block-size: 2rem; }
 .goods-settings-layout .settings-toc > a[aria-current] { background: none; }
-.settings-toc > a[aria-current]::before { content: ""; position: absolute; inset-block: var(--mya-space-2); inset-inline-start: 0; inline-size: 3px; border-radius: 2px; background: var(--mya-color-primary); }
+.settings-toc > a[aria-current]::before { content: ""; position: absolute; inset-block: var(--mya-space-2); inset-inline-start: 0; inline-size: 3px; border-radius: var(--mya-radius-mark); background: var(--mya-color-primary); }
 .settings-back > a { display: inline-flex; align-items: center; gap: var(--mya-space-1); }
 .settings-back svg { inline-size: 1rem; block-size: 1rem; margin-inline-start: -0.25rem; }
 

@@ -1,5 +1,6 @@
 import { formatVnd, formatVndDecimal } from '../../shared/vnd-format.js';
 import { api } from '@mya/api-client';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 export const receiptPath = '/warehouse/receipts';
 export const workspaceNewPath = receiptPath + '/new';
@@ -112,9 +113,9 @@ export const receiptApi = {
   }),
 };
 
-const dateTime = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+const dateTime = dateTimeVn;
 /** Ngày trước, giờ sau: 04/11/2026 14:06. */
-export const receiptDateTime = { format: (value: Date) => dateTime.format(value).replace(/^(\S+) (\S+)$/u, '$2 $1') };
+export const receiptDateTime = { format: (value: Date) => dateTime.format(value) };
 export const receiptMoney = formatVnd;
 /** Đơn giá sau giảm = thành tiền / số lượng; thiếu số đã chốt thì để trống. */
 export function unitCost(total: string | null | undefined, quantity: number) {

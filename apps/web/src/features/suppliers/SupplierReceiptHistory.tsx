@@ -7,8 +7,9 @@ import { Link } from 'react-router';
 import { formatReturnDate, purchaseReturnPath, purchaseReturns } from '../purchase-returns/purchase-return.js';
 import { supplierResult } from './supplier-directory.js';
 import { ListPagination, ListStepper } from '../../app/ListPagination.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
-const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const date = dateTimeVn;
 
 function ErrorNotice({ text, retry }: { text: string; retry: () => void }) {
   return <div className="supplier-state"><p role="alert" className="status-error">{text}</p>
@@ -38,7 +39,7 @@ function ReceiptDocument({ id, accountId }: { id: string; accountId: string }) {
           <th scope="col" className="numeric">Đơn giá</th><th scope="col" className="numeric">Thành tiền</th></tr></thead>
         <tbody>{row.lines.map((line, index) => <tr key={line.sku + '-' + index}>
           <td data-label="Mã SKU">{line.sku}</td><td className="work-wide work-line-name">{line.name}</td><td className="numeric" data-label="Số lượng">{line.quantity}{line.unitName ? ' ' + line.unitName : ''}</td>
-          <td className="numeric" data-label="Đơn giá">{formatVndDecimal(line.unitPriceMinor)}</td><td className="numeric" data-label="Thành tiền">{formatVnd(line.lineTotalMinor)}</td>
+          <td className="numeric" data-label="Đơn giá">{formatVndDecimal(line.unitPriceMinor)}</td><td className="numeric" data-label="Thành tiền"><strong>{formatVnd(line.lineTotalMinor)}</strong></td>
         </tr>)}</tbody>
       </table>
     </div>

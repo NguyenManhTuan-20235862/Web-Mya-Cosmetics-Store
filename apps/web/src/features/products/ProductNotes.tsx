@@ -54,7 +54,7 @@ function ProductNotesForm({ baseline, saving, saveError, onSave }: EditProps & {
         </div>)}
         <div className="dialog-foot">
           {saveError && <p className="status-error" role="alert">{saveError.message}</p>}
-          <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+          <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
           <button type="submit" className="button" disabled={!dirty}>{saving ? 'Đang lưu…' : 'Lưu ghi chú'}</button>
         </div>
       </fieldset>

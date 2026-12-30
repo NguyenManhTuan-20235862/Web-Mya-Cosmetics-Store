@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { ListStepper } from '../../app/ListPagination.js';
 import { supplierKeys, supplierResult, SupplierError } from './supplier-directory.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
-const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const date = dateTimeVn;
 
 type Input = paths['/api/v1/suppliers/{id}/debt']['post']['requestBody']['content']['application/json'];
 type Kind = 'RECEIPT'|'RETURN'|'PAYMENT'|'ADJUSTMENT'|'DISCOUNT'|'REFUND'|'REVERSAL';

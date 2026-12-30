@@ -9,13 +9,15 @@ import { CustomerLocations } from './CustomerLocations.js';
 import { CustomerPhoto } from './CustomerPhoto.js';
 import { CustomerSalesHistory } from './CustomerSalesHistory.js';
 import { CustomerSalesPeriod } from './CustomerSalesPeriod.js';
+import { dateVn } from '../../shared/date-time.js';
+import { askConfirm } from '../../app/confirm.js';
 
 export type CustomerProfile = components['schemas']['CustomerDirectoryDetail'];
 export type CustomerRights = {
   canReadContact: boolean; canEdit: boolean; canEditAddress: boolean; canDeactivate: boolean; canReactivate: boolean;
   debtEnabled?: boolean; salesPeriodEnabled?: boolean; canFindInvoice?: boolean; canViewReturns?: boolean;
 };
-const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
+const date = dateVn;
 const formatDate = (value: string) => date.format(new Date(value));
 const genderNames = { FEMALE: 'Nữ', MALE: 'Nam', OTHER: 'Khác' };
 
@@ -44,7 +46,8 @@ function CustomerInfo({ row, accountId, can, onEdit }: { row: CustomerProfile; a
   const canToggle = row.active ? can.canDeactivate : can.canReactivate;
   async function toggleStatus() {
     if (pending || !canToggle) return;
-    if (!window.confirm(row.active ? 'Ngừng hoạt động khách hàng này? Hồ sơ và lịch sử được giữ nguyên.' : 'Kích hoạt lại khách hàng này?')) return;
+    if (!await askConfirm(row.active ? { title: 'Ngừng hoạt động khách hàng này?', message: 'Hồ sơ và lịch sử được giữ nguyên.', action: 'Ngừng hoạt động', danger: true }
+      : { title: 'Kích hoạt lại khách hàng này?', action: 'Kích hoạt lại' })) return;
     setPending(true); setIssue('');
     try {
       const response = await api.PATCH('/api/v1/customers/{id}/status', {

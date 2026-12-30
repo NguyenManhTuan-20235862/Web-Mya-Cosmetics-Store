@@ -18,7 +18,7 @@
 .filter-date-row { display: grid; grid-template-columns: 1rem minmax(0, 1fr); align-items: center; gap: var(--mya-space-2); }
 .filter-date-row > input { inline-size: 1rem; block-size: 1rem; min-block-size: 0; margin: 0; accent-color: var(--mya-color-primary); cursor: pointer; }
 .filter-pill {
-  min-block-size: 2rem; padding: 0 var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: 1rem;
+  min-block-size: 2rem; padding: 0 var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-pill);
   background: var(--mya-color-surface); color: var(--mya-color-text); font: inherit; white-space: nowrap; cursor: pointer;
 }
 .filter-pill:hover { border-color: var(--mya-color-primary); color: var(--mya-color-primary); }

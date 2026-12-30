@@ -41,7 +41,7 @@ export function ProductCopyFields(props: CopyProps) {
         </div>
       )}
       {query.data && <p role="status">Không có hàng hóa để sao chép.</p>}
-      <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+      <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
     </div>
   );
 }
@@ -145,7 +145,7 @@ function ProductCopyForm({ catalog, source, canManageUnits, canEditPrice, canSee
         })}
         <div className="dialog-foot">
           {saveError && <p role="alert" className="status-error">{saveError.message}</p>}
-          <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+          <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
           <button type="submit" name="save" className="button" disabled={!canSave || pending}>{pending ? 'Đang lưu…' : 'Lưu hàng hóa'}</button>
           <button type="submit" name="save" value="continue" className="button secondary" disabled={!canSave || pending}>{pending ? 'Đang lưu…' : 'Lưu & Tạo thêm'}</button>
         </div>

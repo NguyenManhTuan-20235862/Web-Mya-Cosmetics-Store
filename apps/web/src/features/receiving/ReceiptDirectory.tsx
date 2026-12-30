@@ -86,7 +86,7 @@ function ReceiptLines({ row, access }: { row: ReceiptDetail; access: ReceiptAcce
           <td className="numeric" data-label="Số lượng">{line.quantity}</td>
           {access.admin && <><td className="numeric" data-label="Đơn giá">{formatVndDecimal(line.unitPriceMinor)}</td><td className="numeric" data-label="Giảm giá">{cost.discount}</td>
             <td className="numeric" data-label="Giá nhập">{cost.net}</td><td className="numeric" data-label="Thành tiền"><strong>{receiptMoney(line.lineTotalMinor)}</strong></td></>}</tr>;
-      })}{!visible.length && <tr><td colSpan={access.admin ? 7 : 3} className="work-wide">Không có hàng khớp với nội dung tìm.</td></tr>}</tbody>
+      })}{!visible.length && <tr><td colSpan={access.admin ? 7 : 3} className="work-wide">Không tìm thấy hàng phù hợp.</td></tr>}</tbody>
     </table>
   </div>;
 }

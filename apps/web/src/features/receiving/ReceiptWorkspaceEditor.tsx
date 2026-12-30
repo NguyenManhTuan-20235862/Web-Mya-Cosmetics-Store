@@ -21,6 +21,7 @@ import { ReceiptRetry, type ReceiptAccess } from './ReceiptDirectory.js';
 import { isReceiptId, isUncertain, receiptApi, receiptDateTime, ReceiptProblem, receiptMoney, receiptPath, type Discount,
   type DraftInput, type ReceiptDetail, type ReceiptSaved } from './receipt-workspace.js';
 import './receipt-entry.css';
+import { holdLink } from '../../app/confirm.js';
 
 type Unit = { id: string | null; name: string; factor: number; referencePrice: string | null; onHand: number | null };
 type Picker = { id: string; sku: string; name: string; active: boolean; units: Unit[] };
@@ -183,7 +184,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
   }, [find]);
   useEffect(() => {
     const hotkey = (event: KeyboardEvent) => {
-      if (event.key === 'F3' && !document.querySelector('[role="dialog"][data-state="open"]')) {
+      if (event.key === 'F3' && !document.querySelector(':is([role="dialog"], [role="alertdialog"])[data-state="open"]')) {
         event.preventDefault(); searchInput.current?.focus(); searchInput.current?.select();
       }
     };
@@ -199,9 +200,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
           event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
       if (!link || link.target === '_blank' || !link.href.startsWith(window.location.origin + '/')) return;
-      if (mutation.isPending || !window.confirm('Phiếu đang có thay đổi chưa lưu. Rời trang sẽ bỏ nội dung này. Bạn muốn rời trang?')) {
-        event.preventDefault(); event.stopPropagation();
-      }
+      holdLink(event, link, mutation.isPending ? null : { title: 'Rời trang?', message: 'Phiếu đang có thay đổi chưa lưu. Rời trang sẽ bỏ nội dung này.', action: 'Rời trang', danger: true });
     }
     window.addEventListener('beforeunload', beforeUnload);
     document.addEventListener('click', anchor, true);

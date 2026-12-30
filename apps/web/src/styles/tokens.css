@@ -41,6 +41,8 @@
   --mya-radius-panel: 0.625rem;
   --mya-radius-dialog: 0.75rem;
   --mya-radius-badge: 0.375rem;
+  --mya-radius-pill: 1.5rem;
+  --mya-radius-mark: 2px;
   --mya-border-width: 1px;
   --mya-focus-width: 3px;
   --mya-focus-offset: 3px;
@@ -48,12 +50,15 @@
   --mya-size-control: 2.25rem;
   --mya-size-action-prominent: 2.75rem;
   --mya-size-table-header: 2.5rem;
-  --mya-size-table-row: 2.75rem;
+  --mya-size-table-row: 2.875rem;
   --mya-size-icon: 1rem;
   --mya-size-icon-emphasis: 1.25rem;
   --mya-size-content: 92rem;
   --mya-size-filter: 14rem;
   --mya-shadow-overlay: 0 8px 24px rgb(15 23 42 / 12%);
+  --mya-shadow-bar: 0 -4px 12px rgb(15 23 42 / 8%);
+  --mya-shadow-sheet: 0 1px 3px rgb(15 23 42 / 16%);
+  --mya-color-overlay: rgb(15 23 42 / 36%);
   --mya-motion-fast: 120ms;
   --mya-motion-standard: 180ms;
 }

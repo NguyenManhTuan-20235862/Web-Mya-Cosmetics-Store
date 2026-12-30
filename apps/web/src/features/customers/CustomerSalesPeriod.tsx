@@ -3,8 +3,9 @@ import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
 import {formatVnd} from '../../shared/vnd-format.js';
 import {WorkRetry} from '../../app/WorkSearch.js';
+import { dateVn } from '../../shared/date-time.js';
 
-const shown=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const shown=dateVn;
 const day=(value:string)=>shown.format(new Date(value));
 const vnToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short'}).format();
 export function CustomerSalesPeriod({id,accountId}:{id:string;accountId:string}){

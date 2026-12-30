@@ -5,6 +5,7 @@ import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {DiscardNotice,useDraftDismiss} from '../attributes/catalog-form.js';
 import {photoIssue} from '../customers/CustomerPhoto.js';
 import {employeeData} from './EmployeeDirectory.js';
+import { askConfirm } from '../../app/confirm.js';
 
 type Row=components['schemas']['EmployeeDetail'];
 const avatar='/api/v1/employees/{id}/avatar';
@@ -128,7 +129,7 @@ export function EmployeeAvatar({row,updated}:{row:Row;updated:()=>void}) {
     <div className="customer-photo-actions">
       <label className="text-link">{row.hasAvatar?'Đổi ảnh':'Thêm ảnh'}<input type="file" className="sr-only" aria-label="Ảnh nhân viên" title="JPG, PNG hoặc WebP, tối đa 2 MB" accept="image/jpeg,image/png,image/webp" disabled={pending}
         onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void update(file);}} /></label>
-      {row.hasAvatar&&<button className="text-link" type="button" disabled={pending} onClick={()=>{if(window.confirm('Gỡ ảnh nhân viên?'))void update();}}>Gỡ ảnh</button>}</div>
+      {row.hasAvatar&&<button className="text-link" type="button" disabled={pending} onClick={()=>void askConfirm({title:'Gỡ ảnh nhân viên?',action:'Gỡ ảnh',danger:true}).then(ok=>{if(ok)void update();})}>Gỡ ảnh</button>}</div>
     {error&&<p role="alert" className="status-error">{error}</p>}
   </div>;
 }

@@ -1,4 +1,4 @@
 /* Phần dùng chung của trả hàng bán: thông báo trên trang và số còn phải hoàn. */
 .work-page > .work-notice { flex: none; border: 0; border-radius: var(--mya-radius-control); padding-block: var(--mya-space-2); }
-.return-due { font-weight: 700; font-variant-numeric: tabular-nums; }
+.return-due { font-weight: 600; font-variant-numeric: tabular-nums; }
 .return-money { display: grid; gap: var(--mya-space-4); padding-block: 0 var(--mya-space-4); }

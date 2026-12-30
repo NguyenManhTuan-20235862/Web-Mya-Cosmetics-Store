@@ -37,9 +37,9 @@ function initialFilters(params: URLSearchParams): Filters {
     status: state && Object.hasOwn(statuses, state) ? [state as Status] : [] };
 }
 
-export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint = false, canSettings = false, canExport = false, canCreateCustomer = false, canSell = false, staff = false, canCollect = true }:
+export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint = false, canViewProducts = false, canViewInactive = false, canSettings = false, canExport = false, canCreateCustomer = false, canSell = false, staff = false, canCollect = true }:
   Pick<BookingRights, 'accountId' | 'canCreate' | 'canCancel' | 'canViewCustomers' | 'canReadContact'> & Partial<BookingRights>) {
-  const can: BookingRights = { accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint, canSettings, canExport, canCreateCustomer, canSell, staff, canCollect };
+  const can: BookingRights = { accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint, canViewProducts, canViewInactive, canSettings, canExport, canCreateCustomer, canSell, staff, canCollect };
   const queryClient = useQueryClient();
   const cacheKey = ['bookings', accountId, canViewCustomers, canReadContact];
   const [params] = useSearchParams();
@@ -51,8 +51,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const [creating, setCreating] = useState<BookingCopy | boolean>(false);
   const [opened, setOpened] = useState<string | undefined>(() => params.get('id') ?? undefined);
   const [message, setMessage] = useState(''), [failure, setFailure] = useState('');
-  const { period: _period, ...values } = filters;
-  const filterQuery = Object.fromEntries(Object.entries(values).filter(([, value]) => Array.isArray(value) ? value.length : value)) as Partial<typeof values>;
+  const filterQuery = Object.fromEntries(Object.entries(filters).filter(([key, value]) => key !== 'period' && (Array.isArray(value) ? value.length : value))) as Partial<Omit<Filters, 'period'>>;
   const customerOf = (booking: Booking) => booking.customer === null ? 'Khách lẻ' : canViewCustomers && booking.customer ? booking.customer.name : 'Được ẩn';
   const defs: WorkColumnMap<Booking> = {
     code: { label: 'Mã đặt hàng', kind: 'code', cell: row => row.code },
@@ -66,7 +65,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
         return address ? [address.addressLine, address.ward, address.province].join(', ') : '—';
       } },
     }),
-    sellerName: { label: 'Người bán', cell: row => row.sellerName ?? 'Chưa ghi nhận' },
+    sellerName: { label: 'Người bán', cell: row => row.sellerName ?? '—' },
     creator: { label: 'Người tạo', cell: row => row.creator ?? '—' },
     originOrderCode: { label: 'Mã đơn web', kind: 'code', cell: row => row.originOrderCode ?? '—' },
     hasDeposit: { label: 'Đặt cọc', cell: row => row.hasDeposit ? 'Đã cọc' : 'Chưa cọc' },
@@ -115,7 +114,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
             ? { format, scope: 'selected', ids: [...table.ids], filters: filterQuery } : { format, scope: 'filtered', filters: filterQuery } })} />}
         <BookingMerge rows={items} ids={table.ids} onChanged={code => { table.clear(); return changed('Đã gộp thành ' + code); }} />
         <WorkListColumns list={table} defs={defs} title="Cấu hình cột phiếu đặt" />
-        {canSettings && <Link className="button secondary list-toolbar-icon-button" to="/settings/orders" aria-label="Thiết lập Đơn hàng" title="Thiết lập Đơn hàng"><ListToolbarIcon name="settings" /></Link>}
+        {canSettings && <Link className="button secondary list-toolbar-icon-button work-wide-only" to="/settings/orders" aria-label="Thiết lập Đơn hàng" title="Thiết lập Đơn hàng"><ListToolbarIcon name="settings" /></Link>}
       </div>
     </header>
     <div className="work-body">

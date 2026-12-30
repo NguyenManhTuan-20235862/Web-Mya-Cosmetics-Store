@@ -3,6 +3,7 @@ import { api, type components } from '@mya/api-client';
 import { WorkColumns } from '../../app/WorkColumns.js';
 import { TableExport } from '../products/ProductCatalogExport.js';
 import { supplierCode, supplierResult, type Supplier } from './supplier-directory.js';
+import { dateVn } from '../../shared/date-time.js';
 
 export type Column = components['schemas']['SupplierColumnKey'];
 type Preferences = components['schemas']['SupplierListColumns'];
@@ -22,7 +23,7 @@ export const isMoneyColumn = (column: Column): column is MoneyColumn => (moneyCo
 export const allowedColumns = (canManage: boolean, finance = false) => canManage ? allColumns.filter(column => finance || !isMoneyColumn(column)) : basicColumns;
 export const defaultColumns = (canManage: boolean, finance = false): Column[] =>
   canManage ? ['code', 'name', 'groupName', 'phone', 'createdAt', ...(finance ? moneyColumns : [])] : [...basicColumns];
-const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const date = dateVn;
 
 export function columnValue(row: Supplier, column: Column) {
   if (column === 'code') return supplierCode(row);

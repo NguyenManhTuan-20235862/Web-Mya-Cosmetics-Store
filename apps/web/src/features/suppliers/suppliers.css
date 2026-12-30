@@ -16,8 +16,6 @@
 
 .supplier-page .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) { cursor: pointer; }
 @media (width >= 48rem) {
-  .supplier-page .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) > :is(th, td) { block-size: 3rem; }
-  .supplier-list > tbody > tr > th > .work-row-button { color: inherit; font-weight: 400; }
 }
 
 .supplier-filter-sub, .supplier-page .work-filter .filter-date > legend { margin-block-end: 0; color: var(--mya-color-text-muted); font-size: 0.8125rem; font-weight: 400; }

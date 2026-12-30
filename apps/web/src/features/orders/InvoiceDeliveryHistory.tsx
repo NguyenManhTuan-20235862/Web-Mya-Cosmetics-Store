@@ -5,8 +5,9 @@ import { WorkRetry } from '../../app/WorkSearch.js';
 import { labels } from '../delivery/shipment-states.js';
 import { ShipmentHistory } from '../delivery/ShipmentHistory.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
-const stamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const stamp=dateTimeVn;
 
 /** Reuse the scope-checked shipment read contract. No delivery actions here. */
 function useShipment(id:string) {

@@ -14,6 +14,7 @@ import {usersSettingsPath} from '../users/UserSettings.js';
 import '../suppliers/suppliers.css';
 import '../customers/customers.css';
 import './employee-directory.css';
+import { dateVn } from '../../shared/date-time.js';
 
 type ListQuery=NonNullable<paths['/api/v1/employees']['get']['parameters']['query']>;
 type Record=components['schemas']['EmployeeDetail'];
@@ -24,16 +25,16 @@ const labels={code:'Mã nhân viên',displayName:'Họ tên',phone:'Điện tho�
   creatorName:'Người tạo',notes:'Ghi chú'} satisfies {[K in Key]:string};
 const keys=Object.keys(labels) as Key[];
 const defaults:Key[]=keys.slice(0,6);
-const date=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const date=dateVn;
 function cell(row:Row,key:Key) {
   switch(key) {
     case 'status': return row.status==='ACTIVE'?'Đang hoạt động':'Ngừng hoạt động';
     case 'role': return row.account?.role==='STAFF'?'Staff':row.account?.role==='ADMIN'?'Admin':'Không có tài khoản';
-    case 'username': return row.account?.username??(row.account?'Chưa có':'—');
-    case 'createdAt': return row.createdAt?date.format(new Date(row.createdAt)):'Chưa có';
-    case 'birthDate': return row.birthDate?row.birthDate.split('-').reverse().join('/'):'Chưa có';
-    case 'gender': return row.gender==='FEMALE'?'Nữ':row.gender==='MALE'?'Nam':row.gender==='OTHER'?'Khác':'Chưa có';
-    default: return row[key]??'Chưa có';
+    case 'username': return row.account?.username??'—';
+    case 'createdAt': return row.createdAt?date.format(new Date(row.createdAt)):'—';
+    case 'birthDate': return row.birthDate?row.birthDate.split('-').reverse().join('/'):'—';
+    case 'gender': return row.gender==='FEMALE'?'Nữ':row.gender==='MALE'?'Nam':row.gender==='OTHER'?'Khác':'—';
+    default: return row[key]??'—';
   }
 }
 

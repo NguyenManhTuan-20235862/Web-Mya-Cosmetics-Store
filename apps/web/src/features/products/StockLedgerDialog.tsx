@@ -6,8 +6,9 @@ import { Link } from 'react-router';
 import { api } from '@mya/api-client';
 import type { ProductCatalog, StockMovement } from './product-catalog.js';
 import { StockLedgerExport } from './ProductCatalogExport.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
-const dateTime = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+const dateTime = dateTimeVn;
 const quantity = new Intl.NumberFormat('vi-VN');
 const delta = new Intl.NumberFormat('vi-VN', { signDisplay: 'exceptZero' });
 
@@ -68,7 +69,7 @@ export function LedgerEntries({ canExport=false, canPrint, canSeeReceipts, canSe
                   : row.shipment
                     ? <Link className="text-link" to={'/orders/shipments?' + new URLSearchParams({q:row.shipment.code,id:row.shipment.id})}>{row.shipment.code}</Link>
                     : row.pos && canSeeCost ? <PosLedgerDialog source={row.pos} /> : '—'}</td>
-              <td><time dateTime={row.occurredAt}>{dateTime.format(new Date(row.occurredAt)).replace(/^(\S+) (\S+)$/u, '$2 $1')}</time></td>
+              <td><time dateTime={row.occurredAt}>{dateTime.format(new Date(row.occurredAt))}</time></td>
               <td>{row.kind ? movementLabels[row.kind] : '—'}</td>
               <td className="numeric">{delta.format(row.delta)}</td>
               <td className="numeric">{quantity.format(row.before)}</td>

@@ -86,7 +86,7 @@ function BulkForm({shipments,admin,close}:{shipments:Detail[];admin:boolean;clos
             <option value="">Chưa phân công</option>{r.assignee&&!names.has(r.assignee)&&<option value={r.assignee}>{s.assigneeName}</option>}
             {[...names].map(([id,name])=><option key={id} value={id}>{name}</option>)}</select>}</td>}
           <td data-label="Trạng thái giao">{!s.allowed.length||r.done?labels[r.to||s.state]:<select aria-label={'Trạng thái giao '+s.code} value={r.to} onChange={e=>editOne(s.id,{to:e.target.value as ShipmentState|''})}>
-            <option value="">{labels[s.state]}</option>{s.allowed.map(to=><option key={to} value={to}>→ {labels[to]}</option>)}</select>}
+            <option value="">{labels[s.state]}</option>{s.allowed.map(to=><option key={to} value={to}>{labels[to]}</option>)}</select>}
             {r.error&&<small role="alert" className="field-error">{r.error}</small>}</td>
           <td data-label="Lý do">{r.done?r.reason||'—':r.to?<input aria-label={'Lý do '+s.code} required={needsReason(r.to)} placeholder={needsReason(r.to)?'Bắt buộc':'Không bắt buộc'} maxLength={500} value={r.reason} onChange={e=>editOne(s.id,{reason:e.target.value})}/>:'—'}</td>
         </tr>;})}</tbody></table></div>

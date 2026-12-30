@@ -13,7 +13,7 @@
 .cash-strip dd { margin: 0; font-size: 1rem; line-height: 1.5; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cash-strip > dl > [data-tone="in"] dd, .cash-amount[data-income] { color: var(--mya-color-primary); }
 .cash-strip > dl > [data-tone="out"] dd { color: var(--mya-color-error-text); }
-.cash-strip > dl > [data-main] dd { font-weight: 700; }
+.cash-strip > dl > [data-main] dd { font-weight: 600; }
 .cash-page .work-filter input[type="radio"] { inline-size: 1rem; block-size: 1rem; min-block-size: 0; margin: 0; accent-color: var(--mya-color-primary); }
 .cash-page .catalog-heading > .text-link { font-size: 0.875rem; font-weight: 400; text-decoration: none; }
 .cash-page .catalog-heading > .text-link:hover { text-decoration: underline; }

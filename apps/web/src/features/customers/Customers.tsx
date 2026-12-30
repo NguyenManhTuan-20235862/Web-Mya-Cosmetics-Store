@@ -19,6 +19,7 @@ import { CustomerEditor } from './CustomerEditor.js';
 import { api, type components } from '@mya/api-client';
 import '../suppliers/suppliers.css';
 import './customers.css';
+import { dateVn } from '../../shared/date-time.js';
 
 type Status = 'all' | 'active' | 'inactive';
 type PageSize = 10 | 20 | 50 | 100;
@@ -30,7 +31,7 @@ const fallback = ['code', 'name', 'primaryPhone', 'debtVnd', 'createdAt'];
 const statuses = [['all', 'Tất cả'], ['active', 'Đang hoạt động'], ['inactive', 'Ngừng hoạt động']] as const;
 const genders = [['', 'Tất cả'], ['MALE', 'Nam'], ['FEMALE', 'Nữ'], ['OTHER', 'Khác']] as const;
 const panelKeys = ['status', 'period', 'createdFrom', 'createdTo', 'gender', 'provinceCode', 'wardCode', 'debtMin', 'debtMax', 'creatorIds', 'starred'] as const;
-const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
+const date = dateVn;
 const formatDate = (value: string) => date.format(new Date(value));
 const statusName = (active: boolean) => active ? 'Đang hoạt động' : 'Ngừng hoạt động';
 

@@ -160,7 +160,7 @@
 .pos-summary { display: grid; gap: var(--mya-space-1); }
 .pos-off { color: var(--mya-color-text-muted); }
 .pos-due { font-weight: 600; }
-.pos-due strong { color: var(--mya-color-primary); font-size: 1.375rem; line-height: 1.2727; font-weight: 700; overflow-wrap: anywhere; }
+.pos-due strong { color: var(--mya-color-primary); font-size: 1.375rem; line-height: 1.2727; font-weight: 600; overflow-wrap: anywhere; }
 .pos-payment { flex: 1; display: flex; flex-direction: column; gap: var(--mya-space-2); }
 .pos-payment > .pos-row:not(.pos-change) { font-weight: 600; }
 .pos-methods { display: flex; flex-wrap: wrap; gap: var(--mya-space-2) var(--mya-space-4); padding-block: var(--mya-space-1); }
@@ -168,7 +168,7 @@
 .pos-tender { display: grid; gap: var(--mya-space-3); padding: var(--mya-space-3); border-radius: var(--mya-radius-control); background: var(--mya-color-table-header); }
 .pos-tender select { inline-size: 100%; }
 .pos-chips { display: flex; flex-wrap: wrap; gap: var(--mya-space-2); }
-.pos-chips button { min-block-size: 2rem; padding-inline: var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: 1rem; background: var(--mya-color-surface); font-variant-numeric: tabular-nums; cursor: pointer; }
+.pos-chips button { min-block-size: 2rem; padding-inline: var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-pill); background: var(--mya-color-surface); font-variant-numeric: tabular-nums; cursor: pointer; }
 .pos-chips button:hover:not(:disabled) { border-color: var(--mya-color-primary); color: var(--mya-color-primary); }
 .pos-no-bank { display: grid; justify-items: center; gap: var(--mya-space-1); color: var(--mya-color-text-muted); text-align: center; }
 .pos-result { display: grid; gap: var(--mya-space-1); padding: var(--mya-space-2) var(--mya-space-3); border-radius: var(--mya-radius-control); background: var(--mya-color-draft-surface); color: var(--mya-color-draft-text); font-variant-numeric: tabular-nums; }
@@ -268,7 +268,7 @@
 /* Cả trang cuộn nên nút chốt phải cố định theo cửa sổ; màn quá thấp thì để nút nằm cuối trang. */
 @media (width < 64rem) and (height >= 30rem) {
   .pos:has(.pos-cart:not([hidden]) .pos-checkout:not([hidden]) .pos-submit) { padding-block-end: 7rem; }
-  .pos-submit { position: fixed; inset-inline: 0; z-index: 3; margin: 0; padding-inline: var(--mya-space-4); box-shadow: 0 -4px 12px rgb(15 23 42 / 8%); }
+  .pos-submit { position: fixed; inset-inline: 0; z-index: 3; margin: 0; padding-inline: var(--mya-space-4); box-shadow: var(--mya-shadow-bar); }
 }
 @media (width < 64rem) and (height < 30rem) {
   :is(.pos-submit, .pos-catalog-foot) { position: static; }

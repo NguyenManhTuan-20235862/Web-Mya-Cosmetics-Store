@@ -62,7 +62,7 @@ export function WorkColumns<Key extends string>({ title, labels, available, colu
             {ordered && <button type="button" className="text-link" aria-expanded={ordering} onClick={() => setOrdering(value => !value)}>{ordering ? 'Ẩn thứ tự' : 'Đổi thứ tự cột'}</button>}
             <button type="button" className="text-link" disabled={save.isPending} onClick={() => once(() => save.mutateAsync(null))}>Khôi phục mặc định</button>
           </div>
-          <Dialog.Close asChild><button className="button secondary" type="button" disabled={save.isPending}>Hủy</button></Dialog.Close>
+          <Dialog.Close asChild><button className="button secondary" type="button" disabled={save.isPending}>Bỏ qua</button></Dialog.Close>
           <button className="button" type="submit" disabled={save.isPending || !draft.length}>{save.isPending ? 'Đang lưu…' : 'Lưu cột'}</button>
         </div>
       </form>

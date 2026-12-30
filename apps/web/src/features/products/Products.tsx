@@ -346,7 +346,7 @@ export function Products({
           aria-label="Bảng hàng hóa có thể cuộn" tabIndex={0}>
           {products.isPending && <p className="product-list-message" role="status">Đang tải…</p>}
           {products.error && <p className="product-list-message status-error" role="alert">{products.error.message}</p>}
-          {rows?.length === 0 && <p className="product-list-message">Không có hàng hóa phù hợp.</p>}
+          {rows?.length === 0 && <p className="product-list-message">Không tìm thấy hàng phù hợp.</p>}
           {productTable}
         </div>
         {pager}
@@ -381,7 +381,7 @@ export function Products({
           <div ref={scroller} className="work-scroll" role="region" aria-label="Bảng hàng hóa có thể cuộn" tabIndex={0}>
             {products.isPending && <p className="work-state" role="status">Đang tải…</p>}
             {products.error && <WorkRetry onRetry={() => void products.refetch()}>{products.error.message}</WorkRetry>}
-            {rows?.length === 0 && <p className="work-state">Không có hàng hóa phù hợp.</p>}
+            {rows?.length === 0 && <p className="work-state">Không tìm thấy hàng phù hợp.</p>}
             {productTable}
           </div>
           {pager}

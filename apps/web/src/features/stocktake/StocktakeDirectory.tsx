@@ -14,11 +14,12 @@ import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { WorkFilterButton, WorkRetry, WorkSearch } from '../../app/WorkSearch.js';
 import type { paths } from '@mya/api-client';
 import { StocktakeColumnControl, StocktakeExport, defaultStocktakeColumns, stocktakeColumnLabels, stocktakeValueColumns, type StocktakeColumn } from './StocktakeFiles.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 export const stocktakeStatus = { DRAFT: 'Phiếu tạm', BALANCED: 'Đã cân bằng kho', CANCELLED: 'Đã hủy' } as const;
-const dateTime = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+const dateTime = dateTimeVn;
 export const stocktakeDate = {
-  format: (value: Date) => dateTime.format(value).replace(/^(\S+) (\S+)$/u, '$2 $1'),
+  format: (value: Date) => dateTime.format(value),
 };
 export const stocktakeNumber = new Intl.NumberFormat('vi-VN');
 export function formatStocktakeVnd(value: string) {

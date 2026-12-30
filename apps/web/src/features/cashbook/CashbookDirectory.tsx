@@ -60,6 +60,8 @@ function Pair<Value extends string>({label,options,value,onChange}:{label:string
   }}/> {name}</label>;})}</fieldset>;
 }
 
+/** Giữ số và ký hiệu tiền trên cùng một dòng. */
+const joined=(value:Parameters<typeof formatVnd>[0])=>formatVnd(value).replace(' ₫','\u00a0₫');
 export function CashbookDirectory() {
   const [params]=useSearchParams();
   const base=initial(),[query,setQuery]=useState(()=>linked(params));
@@ -177,7 +179,7 @@ export function CashbookDirectory() {
           {list.isPlaceholderData?<p className="work-state" role="status">Đang tải phiếu…</p>:<>
           <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu thu chi">
             <WorkTable list={table} defs={defs} rows={items} selectable starred={query.starred} onStarred={starred=>change({starred})} opened={id} onOpen={select} detail={()=>view}
-              totalLabel={list.data.filteredTotals&&'Theo bộ lọc: thu '+formatVnd(list.data.filteredTotals.receivedVnd)+', chi '+formatVnd(outflow(list.data.filteredTotals.paidVnd))}
+              totalLabel={list.data.filteredTotals&&'Theo bộ lọc: thu '+joined(list.data.filteredTotals.receivedVnd)+', chi '+joined(outflow(list.data.filteredTotals.paidVnd))}
               totals={list.data.filteredTotals&&{amountVnd:formatVnd(list.data.filteredTotals.netVnd)}}/>
             {!items.length&&<div className="work-state"><p>Không có phiếu khớp bộ lọc.</p>
               {query.q&&(used>0||!!narrowed)&&<><p>{narrowed?'Đang tìm trong: '+narrowed+'.':'Đang dùng thêm bộ lọc khác.'}</p>

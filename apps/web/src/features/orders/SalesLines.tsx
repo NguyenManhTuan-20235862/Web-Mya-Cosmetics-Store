@@ -13,6 +13,6 @@ export function SalesLines({lines,showStopped=false,discounts=false,canViewProdu
     <tbody>{lines.map(l=><tr key={l.id}><td className="work-code" data-label="Mã hàng"><ProductSourceLink id={l.productId} currentSku={l.currentSku} sku={l.sku} allowed={canViewProducts} includeInactive={includeInactive}/></td><td className="work-text work-lead">{l.name}{showStopped&&l.active===false&&<small> · Ngừng kinh doanh</small>}{l.note&&<span className="work-hint sales-line-note">Ghi chú: {l.note}</span>}</td><td data-label="Đơn vị">{l.unitName}</td>
       <td className="numeric" data-label="Số lượng">{l.quantity}</td><td className="numeric" data-label="Đơn giá">{formatVnd(l.unitPriceVnd)}{l.originalUnitPriceVnd!=null&&<small className="work-hint">Giá bảng: {formatVnd(l.originalUnitPriceVnd)}</small>}</td>
       {net&&discounts&&<td className="numeric" data-label="Giảm giá">{off(l)===null?'—':formatVnd(String(off(l)))}</td>}
-      {net&&<td className="numeric" data-label="Thành tiền">{l.netVnd===undefined?'—':formatVnd(l.netVnd)}</td>}</tr>)}</tbody>
+      {net&&<td className="numeric" data-label="Thành tiền"><strong>{l.netVnd===undefined?'—':formatVnd(l.netVnd)}</strong></td>}</tr>)}</tbody>
   </table></div>;
 }

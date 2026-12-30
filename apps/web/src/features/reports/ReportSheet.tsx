@@ -3,12 +3,13 @@ import {Link} from 'react-router';
 import type {components} from '@mya/api-client';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {dayLabel,reportAmount,reportValue,shortLabel} from './report-format.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 type Page=components['schemas']['ReportSamplePage'];
 type Filters=components['schemas']['ReportSampleInput'];
 type Row=Page['rows'][number];
-const stamp=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
-const stampText=(at:string)=>{const part=Object.fromEntries(stamp.formatToParts(new Date(at)).map(p=>[p.type,p.value]));return `${part.day}/${part.month}/${part.year} ${part.hour}:${part.minute}`;};
+const stamp=dateTimeVn;
+const stampText=(at:string)=>stamp.format(new Date(at));
 const vnDay=(at:string)=>new Date(Date.parse(at)+7*3_600_000).toISOString().slice(0,10);
 
 /** Tên hai cột đầu và cột thời điểm theo từng báo cáo; null là mọi dòng cùng một thời điểm nên ghi một lần ở đầu. */

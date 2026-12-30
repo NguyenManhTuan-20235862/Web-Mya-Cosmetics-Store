@@ -19,6 +19,9 @@ import { formatReturnDate, isUncertainReturn, purchaseReturnPath, purchaseReturn
 import '../receiving/receipt-workspace.css';
 import '../receiving/receipt-entry.css';
 import './purchase-return.css';
+import { askConfirm, holdLink } from '../../app/confirm.js';
+
+const discardReturn = { title: 'Bỏ nội dung phiếu trả?', message: 'Bạn có thay đổi chưa lưu.', action: 'Bỏ thay đổi', danger: true };
 
 type DraftLine = { receiptLineId: string; quantity: string; note: string };
 type DraftState = { note: string; lines: DraftLine[] };
@@ -177,7 +180,7 @@ function ReturnForm({ access, back, source, original, copying, onChangeSource }:
 
   useEffect(() => {
     const hotkey = (event: KeyboardEvent) => {
-      if (event.key === 'F3' && searchInput.current && !document.querySelector('[role="dialog"][data-state="open"]')) {
+      if (event.key === 'F3' && searchInput.current && !document.querySelector(':is([role="dialog"], [role="alertdialog"])[data-state="open"]')) {
         event.preventDefault(); searchInput.current.focus(); searchInput.current.select(); setFinding(true);
       }
     };
@@ -194,9 +197,7 @@ function ReturnForm({ access, back, source, original, copying, onChangeSource }:
           event.button !== 0 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
       if (!link || link.target === '_blank' || !link.href.startsWith(window.location.origin + '/')) return;
-      if (save.isPending || !window.confirm('Bạn có thay đổi chưa lưu. Bỏ nội dung phiếu trả?')) {
-        event.preventDefault(); event.stopPropagation();
-      }
+      holdLink(event, link, save.isPending ? null : discardReturn);
     }
     window.addEventListener('beforeunload', unload);
     document.addEventListener('click', anchor, true);
@@ -380,7 +381,7 @@ function ReturnForm({ access, back, source, original, copying, onChangeSource }:
           <div className="receipt-entry-chosen">
             <p><strong>{source.supplier}</strong><small>Phiếu nhập <Link className="text-link" to={sourceLink(source.id)}>{source.code}</Link>, {formatReturnDate(source.completedAt).split(' ')[0]}</small></p>
             {onChangeSource && <button type="button" aria-label="Chọn phiếu nhập khác" title="Chọn phiếu nhập khác" disabled={disabled} onClick={() => {
-              if (!locked || window.confirm('Bạn có thay đổi chưa lưu. Bỏ nội dung phiếu trả?')) onChangeSource();
+              if (!locked) onChangeSource(); else void askConfirm(discardReturn).then(ok => { if (ok) onChangeSource(); });
             }}><ListToolbarIcon name="close" /></button>}
           </div>
           <dl className="work-totals">

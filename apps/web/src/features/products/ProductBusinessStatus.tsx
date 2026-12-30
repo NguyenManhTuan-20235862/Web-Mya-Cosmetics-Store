@@ -73,7 +73,7 @@ export function ProductBusinessStatus({ scope, id, label, active, onSaved, focus
               onClick={async()=>{const result=await query.refetch();if(result.isSuccess)save.reset();}}>Tải lại danh sách</button>
               : <button type="button" className="button" disabled={!query.data?.skus.length||query.isFetching||save.isPending}
                   onClick={()=>save.mutate(query.data!.version)}>{save.isPending?'Đang lưu…':'Xác nhận'}</button>}
-            <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Hủy</button></Dialog.Close>
+            <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Bỏ qua</button></Dialog.Close>
           </div>
         </div>
       </Dialog.Content>

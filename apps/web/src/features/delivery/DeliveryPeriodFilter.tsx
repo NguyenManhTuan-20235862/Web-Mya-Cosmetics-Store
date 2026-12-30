@@ -7,6 +7,7 @@ import {FilterPopover} from '../../app/FilterPopover.js';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import {periods,deliveryPeriod,type DeliveryPeriod} from './delivery-period.js';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 export type Overview=paths['/api/v1/delivery/overview']['get']['responses'][200]['content']['application/json'];
 export type DeliveryRange={period:DeliveryPeriod;from:string;to:string};
@@ -16,7 +17,7 @@ export const day=(value:string)=>value.split('-').reverse().join('/');
 export const money=(value:string|null|undefined)=>value==null?'—':formatVnd(value);
 export const whole=(value:number|undefined)=>value===undefined?'—':value.toLocaleString('vi-VN');
 const time=new Intl.DateTimeFormat('vi-VN',{timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
-const clock=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const clock=dateTimeVn;
 
 /** Kỳ thống kê nằm trên đường dẫn, dùng chung cho trang tổng quan và trang chi tiết. */
 export function useDeliveryRange() {

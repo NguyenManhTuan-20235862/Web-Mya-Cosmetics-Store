@@ -75,7 +75,7 @@ export function PriceOperationDialog({ list, action, target, q, close, done }: {
             <div className="table-scroll" role="region" aria-label="Giá xem trước" tabIndex={0}>
               <table className="data-table"><thead><tr><th scope="col">Mã hàng / đơn vị</th><th scope="col" className="numeric">{action === 'add' ? 'Trong bảng' : 'Giá cũ'}</th><th scope="col" className="numeric">Giá mới</th></tr></thead>
                 <tbody>{result.rows.map(row => <tr key={row.productId + '/' + row.unitId}>
-                  <th scope="row">{row.sku} · {row.unitName}</th><td className="numeric">{row.beforePriceVnd === null ? 'Chưa có' : formatVnd(row.beforePriceVnd, '')}</td>
+                  <th scope="row">{row.sku} · {row.unitName}</th><td className="numeric">{row.beforePriceVnd === null ? '—' : formatVnd(row.beforePriceVnd, '')}</td>
                   <td className="numeric">{formatVnd(row.afterPriceVnd, '')}</td></tr>)}</tbody></table>
             </div>
             {result.count > result.rows.length && <p className="work-hint">Đang hiện {result.rows.length} dòng đầu.</p>}

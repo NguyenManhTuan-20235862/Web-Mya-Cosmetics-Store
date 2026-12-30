@@ -4,9 +4,10 @@ import {Link,useParams} from 'react-router';
 import {api} from '@mya/api-client';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import './invoice-print.css';
+import { dateTimeVn } from '../../shared/date-time.js';
 
 export const invoicePrintPath='/orders/invoices/:id/print/:format';
-const stamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const stamp=dateTimeVn;
 export function InvoicePrint() {
   const {id,format}=useParams();
   const valid=format==='k80'||format==='a4';

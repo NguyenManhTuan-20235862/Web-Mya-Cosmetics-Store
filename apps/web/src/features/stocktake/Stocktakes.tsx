@@ -18,6 +18,7 @@ import { StocktakeExport, useStocktakeTemplate } from './StocktakeFiles.js';
 import { readStocktakeXlsx } from './stocktake-xlsx.js';
 import '../receiving/receipt-entry.css';
 import './stocktake.css';
+import { askConfirm, holdLink } from '../../app/confirm.js';
 
 export const stocktakesPath = '/inventory/stocktakes';
 type Item = components['schemas']['StocktakeSearchItem'];
@@ -275,12 +276,9 @@ function DraftForm(props: Props & {
     const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     const leave = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
       if (!anchor || anchor.getAttribute('target') === '_blank' || anchor.hasAttribute('download')) return;
-      if (!window.confirm('Phiếu có thay đổi chưa lưu. Bạn muốn rời trang?')) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      holdLink(event, anchor, { title: 'Rời trang?', message: 'Phiếu có thay đổi chưa lưu. Rời trang sẽ bỏ nội dung này.', action: 'Rời trang', danger: true });
     };
     window.addEventListener('beforeunload', unload);
     document.addEventListener('click', leave, true);
@@ -342,14 +340,14 @@ function DraftForm(props: Props & {
     },
   });
 
-  function put(product: Omit<Item, 'unitId'> & Partial<Pick<Item, 'unitId'>>) {
+  async function put(product: Omit<Item, 'unitId'> & Partial<Pick<Item, 'unitId'>>) {
     if (save.isPending || importing) return;
     if (!view.keepFinding) setFinding(false);
     const existing = rows.find(row => row.productId === product.id);
     if (!existing && rows.length >= 100) return;
     if (existing && stocktakeBasisChanged(existing, product)) {
-      if (!window.confirm('Tồn đối chiếu hoặc đơn vị của ' + product.sku + ' đã đổi. Tồn từ ' + number(existing.onHand) + ' thành ' + number(product.onHand) +
-        '. Xóa số đếm cũ để kiểm lại?')) return;
+      if (!await askConfirm({ title: 'Kiểm lại ' + product.sku + '?', message: 'Tồn đối chiếu hoặc đơn vị đã đổi. Tồn từ ' + number(existing.onHand) + ' thành ' + number(product.onHand) +
+        '. Số đếm cũ sẽ bị xóa.', action: 'Kiểm lại' })) return;
       setRows(current => current.map(row => row.productId === product.id ? toDraftLine(product) : row));
       setDirty(true);
       if (props.draft?.lines.some(row => row.productId === product.id && stocktakeBasisChanged(row, product))) {
@@ -434,7 +432,7 @@ function DraftForm(props: Props & {
               restoreFocus: () => createProduct.current?.focus() }}
             canManageUnits={props.canManageUnits} canSeeSalePrice={props.canSeeSalePrice} canEditPrice={props.canEditPrice}
             canSeeSuppliers={props.canSeeSuppliers} onCreated={() => undefined} onSingleCreated={product => {
-              if (product.baseUnit) put({ id: product.id, sku: product.sku, name: product.name,
+              if (product.baseUnit) void put({ id: product.id, sku: product.sku, name: product.name,
                 active: true, onHand: 0, version: 0, unit: product.baseUnit.name });
             }} />}
         </div>
@@ -448,7 +446,7 @@ function DraftForm(props: Props & {
             const existing = rows.find(row => row.productId === item.id);
             const changed = existing && stocktakeBasisChanged(existing, item);
             return <li key={item.id}>
-              <button type="button" className="receipt-entry-result" disabled={frozen || (rows.length >= 100 && !existing)} onClick={() => put(item)}>
+              <button type="button" className="receipt-entry-result" disabled={frozen || (rows.length >= 100 && !existing)} onClick={() => void put(item)}>
                 {view.photos && props.canViewProduct && <ProductThumb productId={item.id} />}
                 <span><strong>{item.name}</strong>
                   <span className="receipt-entry-result-facts"><span>{item.sku}</span>
@@ -618,7 +616,7 @@ function DetailLines({ lines, canViewProduct, showCost }: { lines: DraftLine[]; 
       <td className="receipt-entry-unit" data-label="ĐVT">{row.unit}</td><td className="numeric" data-label="Tồn kho">{number(row.onHand)}</td>
       <td className="numeric" data-label="Thực tế">{row.actual === null ? 'Chưa kiểm' : number(row.actual)}</td>
       <td className="numeric stocktake-delta" data-label="SL lệch" data-delta={deltaTone(row)}>{row.actual === null ? '—' : number(row.actual - row.onHand)}</td>
-    </tr>)}{!visible.length && <tr><td colSpan={6} className="work-wide">Không có hàng khớp với nội dung tìm.</td></tr>}</tbody></table>
+    </tr>)}{!visible.length && <tr><td colSpan={6} className="work-wide">Không tìm thấy hàng phù hợp.</td></tr>}</tbody></table>
   </div>;
 }
 

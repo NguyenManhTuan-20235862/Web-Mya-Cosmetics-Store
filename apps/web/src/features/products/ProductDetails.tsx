@@ -214,11 +214,11 @@ export function ProductDetails({
                 <th scope="col">Trạng thái</th>
               </tr></thead>
               <tbody><tr>
-                <td>{locations || 'Chưa có'}</td>
+                <td>{locations || '—'}</td>
                 <td className="numeric">{actual}</td>
                 {booked !== undefined && <td className="numeric">{number.format(booked)}</td>}
                 {forecastAvailable && <td className="product-forecast-cell"><ForecastCell catalog={catalog} productId={product.id} /></td>}
-                <td className="numeric">{limits ?? 'Chưa có'}</td>
+                <td className="numeric">{limits ?? '—'}</td>
                 {canManageUnits && <td className="numeric"><StockBalanceCost id={product.id} /></td>}
                 <td>{stockStatus(product)}</td>
                 <td><span className="work-badge" data-tone={product.active === false ? 'warning' : undefined}>{product.active === false ? 'Ngừng kinh doanh' : 'Đang kinh doanh'}</span></td>

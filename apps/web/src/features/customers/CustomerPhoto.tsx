@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {api} from '@mya/api-client';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
+import { askConfirm } from '../../app/confirm.js';
 
 const photo='/api/v1/customers/{id}/photo';
 /** Báo lỗi nếu tệp không dùng được làm ảnh khách. */
@@ -37,7 +38,7 @@ export function CustomerPhoto({id,name,version,hasPhoto,canEdit,updated}:{
     {canEdit&&<div className="customer-photo-actions">
       <label className="text-link">{hasPhoto?'Đổi ảnh':'Thêm ảnh'}<input type="file" className="sr-only" aria-label="Ảnh khách hàng" title="JPG, PNG hoặc WebP, tối đa 2 MB" accept="image/jpeg,image/png,image/webp" disabled={pending}
         onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void update(file);}}/></label>
-      {hasPhoto&&<button className="text-link" type="button" disabled={pending} onClick={()=>{if(window.confirm('Gỡ ảnh khách hàng?'))void update();}}>Gỡ ảnh</button>}</div>}
+      {hasPhoto&&<button className="text-link" type="button" disabled={pending} onClick={()=>void askConfirm({title:'Gỡ ảnh khách hàng?',action:'Gỡ ảnh',danger:true}).then(ok=>{if(ok)void update();})}>Gỡ ảnh</button>}</div>}
     {error&&<p role="alert" className="status-error">{error}</p>}
   </div>;
 }
