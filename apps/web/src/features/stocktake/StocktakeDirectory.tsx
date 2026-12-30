@@ -15,7 +15,7 @@ import { WorkFilterButton, WorkRetry, WorkSearch } from '../../app/WorkSearch.js
 import type { paths } from '@mya/api-client';
 import { StocktakeColumnControl, StocktakeExport, defaultStocktakeColumns, stocktakeColumnLabels, stocktakeValueColumns, type StocktakeColumn } from './StocktakeFiles.js';
 
-export const stocktakeStatus = { DRAFT: 'Phiếu tạm', BALANCED: 'Đã cân bằng', CANCELLED: 'Đã hủy' } as const;
+export const stocktakeStatus = { DRAFT: 'Phiếu tạm', BALANCED: 'Đã cân bằng kho', CANCELLED: 'Đã hủy' } as const;
 const dateTime = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 export const stocktakeDate = {
   format: (value: Date) => dateTime.format(value).replace(/^(\S+) (\S+)$/u, '$2 $1'),
@@ -35,7 +35,6 @@ const periodGroups: readonly DatePresetGroup[] = [
   { title: 'Theo tuần', items: preset('thisWeek', 'week') },
   { title: 'Theo tháng', items: preset('month', 'previous') },
 ];
-const statusChoices = { ...stocktakeStatus, BALANCED: 'Đã cân bằng kho' };
 const sizes = [10, 20, 50, 100] as const;
 
 export function categoryNames(rows: { id: string; name: string; parentId?: string | null }[]) {
@@ -206,7 +205,7 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
           onPreset={key => update(key ? { period: key, ...periodRange(key as Exclude<ReportPeriod, 'custom'>) } : { period: '', from: '', to: '' })}
           onRange={(from, to) => update({ from, to, period: 'custom' })} />
         <fieldset><legend>Trạng thái</legend>
-          {Object.entries(statusChoices).map(([id, label]) => <label key={id} className="work-choice"><input type="checkbox" checked={status.some(value => value === id)}
+          {Object.entries(stocktakeStatus).map(([id, label]) => <label key={id} className="work-choice"><input type="checkbox" checked={status.some(value => value === id)}
             onChange={event => update({ status: event.target.checked ? [...status, id] : status.filter(value => value !== id) })} /> {label}</label>)}
         </fieldset>
         <FilterGroup label="Người tạo" selected={creatorId} onApply={ids => update({ creatorId: ids })}

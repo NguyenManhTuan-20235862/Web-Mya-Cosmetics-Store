@@ -33,7 +33,7 @@
 .stocktake-popover { max-block-size: 60dvh; overflow-y: auto; }
 .work-detail-actions .stocktake-popover { inset-inline: 0 auto; }
 .stocktake-confirm, .stocktake-print-dialog, .stocktake-import-dialog { display: grid; gap: var(--mya-space-3); max-height: 88dvh; overflow-y: auto; }
-.stocktake-print-dialog, .stocktake-import-dialog { width: min(55rem, calc(100vw - 2rem)); }
+.dialog-content:is(.stocktake-print-dialog, .stocktake-import-dialog) { grid-template-columns: minmax(0, 1fr); width: min(55rem, calc(100vw - 2rem)); }
 .stocktake-issues { margin: 0; padding-inline-start: var(--mya-space-5); }
 .stocktake-costs { border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
 @media (width < 48rem) {
@@ -57,8 +57,8 @@
 }
 
 /* Danh sách phiếu */
-.stocktake-directory .work-table > tbody > tr:not(:has(> .work-detail-cell)) { cursor: pointer; }
-.stocktake-directory .work-table > tbody > tr:not(:has(> .work-detail-cell)) > :is(th, td) { block-size: 3rem; }
+.stocktake-directory .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) { cursor: pointer; }
+@media (width >= 48rem) { .stocktake-directory .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) > :is(th, td) { block-size: 3rem; } }
 .stocktake-columns { width: min(30rem, 90vw); }
 .stocktake-column-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--mya-space-4); }
 @media (width >= 48rem) { .stocktake-starred-filter { display: none; } }
@@ -136,4 +136,40 @@
 @media (width < 48rem) {
   .stocktake-entry .receipt-entry-lines .stocktake-photo { grid-column: 1 / -1; }
   .stocktake-entry .stocktake-submit .button { display: flex; min-block-size: var(--mya-size-action-prominent); }
+}
+
+/* Chi tiết phiếu trong danh sách */
+.work-detail.stocktake-detail { gap: var(--mya-space-4); padding-block: 0; }
+.stocktake-detail-tab { display: flex; margin-inline: calc(-1 * var(--mya-space-3)); padding-inline: var(--mya-space-4); border-block-end: 1px solid var(--mya-color-border); }
+.stocktake-detail-tab > span { display: inline-flex; align-items: center; min-block-size: 2.875rem; border-block-end: 2px solid var(--mya-color-primary); color: var(--mya-color-primary); font-weight: 600; }
+.stocktake-detail .work-detail-head h3 { font-size: 1.125rem; }
+.stocktake-facts { display: flex; flex-wrap: wrap; gap: var(--mya-space-1) 0; margin: 0; }
+.stocktake-facts + .stocktake-facts { margin-block-start: calc(-1 * var(--mya-space-2)); }
+.stocktake-facts > div { display: flex; gap: var(--mya-space-2); min-inline-size: 0; }
+.stocktake-facts > div + div { margin-inline-start: var(--mya-space-3); padding-inline-start: var(--mya-space-3); border-inline-start: 1px solid var(--mya-color-border); }
+.stocktake-facts dt { flex: none; color: var(--mya-color-text-muted); }
+.stocktake-facts dd { margin: 0; overflow-wrap: anywhere; }
+.stocktake-detail-lines .stocktake-lines > thead > tr:first-child > th { background: var(--mya-color-table-header); }
+.stocktake-detail-lines .stocktake-line-find > td { padding-block: var(--mya-space-2); background: var(--mya-color-surface); }
+.stocktake-line-find input { inline-size: 100%; min-inline-size: 8rem; max-inline-size: 20rem; min-block-size: var(--mya-size-control); padding-inline: var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; font-weight: 400; }
+.stocktake-detail-lines .text-link { text-decoration: none; }
+.stocktake-detail-lines .text-link:hover { text-decoration: underline; }
+.stocktake-detail-summary { display: grid; grid-template-columns: minmax(0, 40rem) minmax(0, 20rem); justify-content: space-between; gap: var(--mya-space-4) var(--mya-space-6); }
+.stocktake-detail-summary .work-totals { inline-size: 100%; gap: var(--mya-space-3); }
+.stocktake-detail-summary .work-totals dd { font-weight: 500; }
+.stocktake-note-form { display: grid; grid-template-rows: 1fr auto; gap: var(--mya-space-2); }
+.stocktake-note-form > textarea { inline-size: 100%; min-block-size: 7.5rem; padding: var(--mya-space-2) var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; resize: vertical; }
+.stocktake-detail-foot { margin-inline: calc(-1 * var(--mya-space-3)); padding: var(--mya-space-3) var(--mya-space-4); }
+.stocktake-foot-end { display: flex; flex-wrap: wrap; gap: var(--mya-space-2); margin-inline-start: auto; }
+.stocktake-detail-foot > .button.secondary, .stocktake-detail-foot > .stocktake-disclosure > .button.secondary { padding-inline: var(--mya-space-2); border-color: transparent; background: none; color: var(--mya-color-text); font-weight: 500; }
+.stocktake-detail-foot > .button.secondary:hover, .stocktake-detail-foot > .stocktake-disclosure > .button.secondary:hover { background: var(--mya-color-selected); text-decoration: none; }
+@media (width < 48rem) {
+  .stocktake-detail-summary { grid-template-columns: minmax(0, 1fr); }
+  .stocktake-facts { display: grid; }
+  .stocktake-facts > div + div { margin: 0; padding: 0; border: 0; }
+  .stocktake-detail-lines > .stocktake-lines[data-cards] > thead > .stocktake-line-find:not(.work-total) { display: grid; }
+  .stocktake-detail-lines .stocktake-line-find > td:empty { display: none; }
+  .stocktake-line-find input { min-block-size: var(--mya-size-action-prominent); }
+  .stocktake-foot-end { inline-size: 100%; }
+  .stocktake-foot-end > .button { flex: 1; }
 }
