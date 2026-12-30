@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@mya/api-client';
+import { SettingsCard } from '../attributes/SettingsRows.js';
 import type { components } from '@mya/api-client';
 type Profile = components['schemas']['StoreProfile'];
 type Mime = 'image/jpeg' | 'image/png' | 'image/webp';
@@ -57,8 +58,7 @@ export function StoreLogoEditor({ profile, onSaved, onReload }: {
     } catch { setError('Không kết nối được. Hãy kiểm tra logo hiện tại trước khi thử lại.'); }
     finally { running.current = false; setBusy(false); }
   }
-  return <section aria-labelledby="store-logo-title">
-    <h2 id="store-logo-title">Logo cửa hàng</h2>
+  return <SettingsCard titleId="store-logo-title" title="Logo cửa hàng"><div className="settings-card-body">
     <div className="store-logo-previews">
       {profile.logo ? <img className="store-logo-preview" src={logoPath + '?v=' + profile.logo.id} alt="Logo hiện tại" />
         : <div className="store-logo-placeholder" aria-label="Chưa có logo">Mya</div>}
@@ -92,5 +92,5 @@ export function StoreLogoEditor({ profile, onSaved, onReload }: {
       </> : <button type="button" className="button secondary" disabled={busy} onClick={() => setConfirmedVersion(profile.version)}>Gỡ logo</button>)}
     </div>
     {busy && <p role="status">Đang cập nhật logo…</p>}
-  </section>;
+  </div></SettingsCard>;
 }

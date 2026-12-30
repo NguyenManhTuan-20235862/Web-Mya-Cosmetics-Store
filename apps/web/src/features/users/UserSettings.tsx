@@ -145,7 +145,7 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
   }
 
   return <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập" /><article className="user-settings" aria-labelledby="users-title">
-    <header className="page-heading"><p>Thiết lập / Người dùng</p>
+    <header className="page-heading">
       <h1 id="users-title" tabIndex={-1}>Quản lý người dùng</h1>
       <p>Tài khoản đăng nhập Store và hồ sơ nhân viên đã liên kết.</p>
     </header>

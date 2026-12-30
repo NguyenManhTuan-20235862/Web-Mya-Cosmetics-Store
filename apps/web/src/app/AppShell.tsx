@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, type To } from 'react-router';
+import type { SettingsMenuItem } from '../features/attributes/settings-menu.js';
 import type { NavigationLink } from './routes.js';
 import { ListToolbarIcon } from './ListToolbarIcon.js';
 import './AppShell.css';
@@ -8,18 +9,51 @@ type AppShellProps = {
   children: ReactNode;
   links: readonly NavigationLink[];
   account?: ReactNode;
+  settingsMenu?: readonly SettingsMenuItem[];
   saleTo?: To;
 };
 
 const settingsRoot = '/settings';
 const isCompact = () => window.matchMedia('(width < 64rem)').matches;
 
-export function AppShell({ children, links, account, saleTo }: AppShellProps) {
+function SettingsMenu({ label, all, items, active, onNavigate }: {
+  label: string; all: string; items: readonly SettingsMenuItem[]; active: boolean; onNavigate: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  const go = () => {
+    setOpen(false);
+    if (!isCompact()) button.current?.focus();
+    onNavigate();
+  };
+  return <div className="app-header-account"
+    onBlur={event => { if (!isCompact() && !event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+    onKeyDown={event => {
+      if (event.key === 'Escape' && open) {
+        event.preventDefault(); event.stopPropagation();
+        setOpen(false); button.current?.focus();
+      }
+    }}>
+    <button ref={button} type="button" className="app-header-settings" title={label} aria-expanded={open} aria-controls={id}
+      data-active={active || undefined} onClick={() => setOpen(current => !current)}>
+      <ListToolbarIcon name="settings" /><span>{label}</span>
+    </button>
+    <div id={id} className="app-header-account-panel app-settings-panel" hidden={!open}>
+      <nav aria-label="Lối tắt thiết lập">{items.map(item => <Link key={item.name} to={item.href} onClick={go}>
+        <ListToolbarIcon name={item.icon} /><span><strong>{item.name}</strong><small>{item.note}</small></span></Link>)}</nav>
+      <Link to={all} className="app-settings-all" onClick={go}>Xem tất cả thiết lập</Link>
+    </div>
+  </div>;
+}
+
+export function AppShell({ children, links, account, saleTo, settingsMenu }: AppShellProps) {
   const [expanded, setExpanded] = useState(false);
   const menuId = useId();
   const [openGroup, setOpenGroup] = useState<NavigationLink['group']>();
   const { pathname } = useLocation();
   const settings = links.find(link => !link.group && link.path.startsWith(settingsRoot + '/'));
+  const settingsActive = (pathname === settingsRoot || pathname.startsWith(settingsRoot + '/')) && !links.some(link => link.group && link.path === pathname);
   const toggle = useRef<HTMLButtonElement>(null);
   function closeMenu() {
     setExpanded(false);
@@ -100,8 +134,9 @@ export function AppShell({ children, links, account, saleTo }: AppShellProps) {
             <ListToolbarIcon name="cart" /> Bán hàng
           </Link>}
           {(settings || account) && <div className="app-header-tail" id={menuId + '-tail'} data-expanded={expanded}>
-            {settings && <Link to={settings.path} className="app-header-settings" title={settings.label} onClick={closeMenu}
-              aria-current={(pathname === settingsRoot || pathname.startsWith(settingsRoot + '/')) && !links.some(link => link.group && link.path === pathname) ? 'page' : undefined}>
+            {settings && settingsMenu?.length ? <SettingsMenu label={settings.label} all={settings.path} items={settingsMenu} active={settingsActive} onNavigate={closeMenu} />
+            : settings && <Link to={settings.path} className="app-header-settings" title={settings.label} onClick={closeMenu}
+              aria-current={settingsActive ? 'page' : undefined}>
               <ListToolbarIcon name="settings" /><span>{settings.label}</span>
             </Link>}
             {account}

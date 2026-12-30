@@ -56,7 +56,7 @@ export function AuditHistory({accountId}:{accountId:string}){
  }
  function apply(next:typeof draft){setFilter(next);setPage(1);open(undefined);}
  return <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập dữ liệu"/><article className="audit-history" aria-labelledby="audit-title">
- <header className="page-heading"><p>Thiết lập / Dữ liệu</p><h1 id="audit-title">Lịch sử thao tác</h1></header>
+ <header className="page-heading"><h1 id="audit-title">Lịch sử thao tác</h1></header>
  <p className="work-hint">Nhật ký chỉ để xem, dữ liệu nhạy cảm đã được ẩn. Thao tác cũ chưa lưu tên người làm thì ghi tên hiện tại của tài khoản.</p>
  <div className="audit-tools"><button className="button secondary" type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}>{filtersOpen?'Đóng':'Lọc'}</button>
  <button className="button secondary" type="button" onClick={()=>void result.refetch()}>Tải lại</button>

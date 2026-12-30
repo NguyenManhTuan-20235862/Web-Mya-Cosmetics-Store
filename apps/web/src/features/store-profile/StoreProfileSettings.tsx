@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useBlocker } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
+import { SettingsCard, SettingsRow } from '../attributes/SettingsRows.js';
 import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import '../attributes/goods-settings.css';
 import { StoreLogoEditor } from './StoreLogoEditor.js';
@@ -211,35 +212,27 @@ export function StoreProfileSettings({ accountId }: { accountId: string }) {
   const wards = useAreas(accountId, data?.provinceCode ?? null);
   const name = (code: string | null | undefined, items?: { code: string; name: string }[]) =>
     code ? items?.find(item => item.code === code)?.name ?? ('Mã ' + code) : 'Chưa có';
-  return <div className="goods-settings-layout store-profile-layout">
+  return <div className="goods-settings-layout">
     <SettingsSidebar label="Thiết lập" />
-    <article>
-      <header className="page-heading">
-        <p>Thiết lập / Cửa hàng</p>
-        <h1>Thông tin cửa hàng</h1>
-      </header>
+    <article className="settings-cards"><h1 className="sr-only">Thông tin cửa hàng</h1>
       {!data && (profile.isPending ? <p role="status">Đang tải hồ sơ…</p> : <p role="alert">{profile.error?.message}{' '}
         <button type="button" className="button secondary" onClick={() => void profile.refetch()}>Thử lại</button>
       </p>)}
-      {saved && <p role="status">Đã lưu thông tin cửa hàng.</p>}
-      {data && <section aria-labelledby="store-contact">
-        <h2 id="store-contact">Hồ sơ cửa hàng</h2>
-        <dl className="goods-policy-list store-profile-fields">
-          <dt>Tên cửa hàng</dt><dd>{data.name}</dd>
-          <dt>Số điện thoại</dt><dd>{data.phone ?? 'Chưa có'}</dd>
-          <dt>Địa chỉ chi tiết</dt><dd>{data.addressLine ?? 'Chưa có'}</dd>
-          <dt>Tỉnh/Thành phố</dt><dd>{name(data.provinceCode, provinces.data)}</dd>
-          <dt>Phường/Xã</dt><dd>{name(data.wardCode, wards.data)}</dd>
-          <dt>Quốc gia</dt><dd>Việt Nam</dd>
-          <dt>Địa chỉ truy cập</dt><dd>{data.accessUrl}</dd>
-        </dl>
-        <Dialog.Root open={Boolean(editing)} onOpenChange={open => { if (open) { setSaved(false); setEditing(data); } }}>
-          <Dialog.Trigger asChild><button type="button" className="button">Chỉnh sửa</button></Dialog.Trigger>
+      {saved && <p className="settings-done" role="status">Đã lưu thông tin cửa hàng.</p>}
+      {data && <SettingsCard titleId="store-contact" title="Hồ sơ cửa hàng" end={<Dialog.Root open={Boolean(editing)} onOpenChange={open => { if (open) { setSaved(false); setEditing(data); } }}>
+          <Dialog.Trigger asChild><button type="button" className="button secondary">Chỉnh sửa</button></Dialog.Trigger>
           {editing && <ProfileEditor accountId={accountId} initial={editing}
             onSaved={profile => { cache.setQueryData(queryKey, profile); setSaved(true); }}
             onReload={async () => Boolean(await reloadProfile())} onClose={() => setEditing(undefined)} />}
-        </Dialog.Root>
-      </section>}
+        </Dialog.Root>}>
+        <SettingsRow name="Tên cửa hàng">{data.name}</SettingsRow>
+        <SettingsRow name="Số điện thoại">{data.phone ?? 'Chưa có'}</SettingsRow>
+        <SettingsRow name="Địa chỉ chi tiết">{data.addressLine ?? 'Chưa có'}</SettingsRow>
+        <SettingsRow name="Tỉnh/Thành phố">{name(data.provinceCode, provinces.data)}</SettingsRow>
+        <SettingsRow name="Phường/Xã">{name(data.wardCode, wards.data)}</SettingsRow>
+        <SettingsRow name="Quốc gia">Việt Nam</SettingsRow>
+        <SettingsRow name="Địa chỉ truy cập">{data.accessUrl}</SettingsRow>
+      </SettingsCard>}
       {data && <StoreLogoEditor profile={data} onSaved={next => cache.setQueryData(queryKey, next)} onReload={reloadProfile} />}
     </article>
   </div>;

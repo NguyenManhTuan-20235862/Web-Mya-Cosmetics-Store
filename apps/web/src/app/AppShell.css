@@ -66,7 +66,7 @@
   background: var(--mya-color-table-header);
   color: var(--mya-color-text);
 }
-.app-header :is(.app-navigation a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings[aria-current="page"]) {
+.app-header :is(.app-navigation a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings:is([aria-current="page"], [data-active])) {
   color: var(--mya-color-primary);
   font-weight: 600;
 }
@@ -100,6 +100,13 @@
 .app-header-account-panel :is(a, button) { inline-size: 100%; padding-inline: var(--mya-space-3); }
 .app-header-account-panel small { display: block; padding: var(--mya-space-1) var(--mya-space-3); color: var(--mya-color-text-muted); font-size: 0.75rem; }
 .app-header-account-panel [role="alert"] { margin: 0; padding: var(--mya-space-1) var(--mya-space-3); font-size: 0.75rem; }
+.app-settings-panel { inline-size: 24rem; max-block-size: calc(100dvh - var(--mya-size-header) - var(--mya-space-4)); overflow-y: auto; }
+.app-header .app-settings-panel nav > a { align-items: center; gap: var(--mya-space-3); padding: var(--mya-space-2) var(--mya-space-3); white-space: normal; }
+.app-settings-panel nav > a > svg { flex: none; inline-size: 1.375rem; block-size: 1.375rem; color: var(--mya-color-text); }
+.app-settings-panel strong { display: block; color: var(--mya-color-text); font-weight: 600; }
+.app-settings-panel nav small { padding: 0; font-size: 0.8125rem; font-weight: 400; }
+.app-header .app-settings-panel > .app-settings-all { position: sticky; inset-block-end: 0; justify-content: center; inline-size: auto; margin: var(--mya-space-2); border: 1px solid var(--mya-color-primary); background: var(--mya-color-surface); color: var(--mya-color-primary); font-weight: 600; }
+.app-header .app-settings-panel > .app-settings-all:hover { background: var(--mya-color-selected); color: var(--mya-color-primary); }
 .app-header button.app-menu-toggle { display: none; gap: var(--mya-space-2); font-size: 0.875rem; }
 .app-menu-icon {
   display: inline-block;
@@ -119,8 +126,8 @@
     clip-path: inset(50%);
   }
   /* The bar sits on the bottom edge of the header, below the current item. */
-  .app-header :is(.app-navigation > a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings[aria-current="page"]) { position: relative; }
-  .app-header :is(.app-navigation > a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings[aria-current="page"])::after {
+  .app-header :is(.app-navigation > a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings:is([aria-current="page"], [data-active])) { position: relative; }
+  .app-header :is(.app-navigation > a[aria-current="page"], .app-navigation-group > button[data-active], .app-header-settings:is([aria-current="page"], [data-active]))::after {
     content: "";
     position: absolute;
     inset-inline: var(--mya-space-2);
@@ -166,6 +173,8 @@
   .app-navigation-submenu::before { display: none; }
   .app-navigation-submenu[data-columns]:not([hidden]) { display: grid; padding: var(--mya-space-1); }
   .app-navigation-submenu[data-columns] > div + div { margin: 0; padding: 0; border: 0; }
+  .app-settings-panel { inline-size: auto; max-block-size: none; }
+  .app-header .app-settings-panel > .app-settings-all { position: static; }
   .app-navigation-submenu, .app-header-account-panel { position: static; margin-inline-start: var(--mya-space-3); border: 0; box-shadow: none; }
 }
 @media (width < 48rem) {

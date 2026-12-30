@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
-import '../attributes/goods-settings.css';
+import { SettingsCard, SettingsRow } from '../attributes/SettingsRows.js';
 
 type Field = components['schemas']['CustomerProfilePolicy']['required'][number];
 const fields: Record<Field, string> = {
@@ -41,24 +41,21 @@ export function CustomerSettings() {
     finally { setBusy(false); }
   }
   return <div className="goods-settings-layout">
-    <SettingsSidebar label="Thiết lập" /><article>
-      <header className="page-heading"><p>Thiết lập / Khách hàng</p><h1>Thiết lập Khách hàng</h1>
-        <p>Áp dụng toàn cửa hàng khi thêm hoặc sửa hồ sơ. Không tự sửa khách hàng hiện có.</p></header>
-      <section aria-labelledby="customer-required"><h2 id="customer-required">Thông tin bắt buộc</h2>
-        <p className="settings-note">Tự lưu ngay khi tích hoặc bỏ tích.</p>
-        {policy.isPending && <p role="status">Đang tải thiết lập…</p>}
-        {policy.isError && <p role="alert">{policy.error.message}{' '}
+    <SettingsSidebar label="Thiết lập" /><article className="settings-cards"><h1 className="sr-only">Thiết lập Khách hàng</h1>
+      <SettingsCard titleId="customer-required" title="Thông tin bắt buộc" note="Áp dụng toàn cửa hàng khi thêm hoặc sửa hồ sơ, không tự sửa khách hàng hiện có. Tự lưu ngay khi bật hoặc tắt."
+        end={notice && <p role="status">{notice}</p>}>
+        {issue && <p role="alert" className="status-error settings-card-body">{issue}</p>}
+        {policy.isPending && <p role="status" className="settings-card-body">Đang tải thiết lập…</p>}
+        {policy.isError && <p role="alert" className="settings-card-body">{policy.error.message}{' '}
           <button type="button" className="button secondary" onClick={() => void policy.refetch()}>Thử lại</button></p>}
-        {policy.data && !policy.isError && <div className="goods-policy-list">
-          <p><strong>Tên khách hàng</strong>: Luôn bắt buộc</p>
-          {(Object.entries(fields) as [Field, string][]).map(([field, label]) => <p key={field}>
-            <label><input type="checkbox" checked={policy.data.required.includes(field)} disabled={busy}
-              onChange={event => void toggle(field, event.target.checked)} /> {label}</label>
-          </p>)}
-        </div>}
-        {notice && <p role="status">{notice}</p>}
-        {issue && <p role="alert" className="status-error">{issue}</p>}
-      </section>
+        {policy.data && !policy.isError && <>
+          <SettingsRow name="Tên khách hàng">Luôn bắt buộc</SettingsRow>
+          {(Object.entries(fields) as [Field, string][]).map(([field, label]) => <SettingsRow key={field} name={label} field={'required-' + field}>
+            <input id={'required-' + field} className="settings-switch" type="checkbox" checked={policy.data.required.includes(field)} disabled={busy}
+              onChange={event => void toggle(field, event.target.checked)} />
+          </SettingsRow>)}
+        </>}
+      </SettingsCard>
     </article>
   </div>;
 }

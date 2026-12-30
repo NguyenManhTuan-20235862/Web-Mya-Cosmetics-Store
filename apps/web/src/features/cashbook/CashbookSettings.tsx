@@ -4,7 +4,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Link } from 'react-router';
 import { api, type components } from '@mya/api-client';
 import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
-import '../attributes/goods-settings.css';
+import { SettingsCard } from '../attributes/SettingsRows.js';
 import './cashbook-settings.css';
 import { bankLabel, bankMatches } from './bank-names.js';
 import { useCashbookRequest } from './cashbook-request.js';
@@ -70,18 +70,15 @@ export function CashbookSettings() {
   }
   const banks=settings.data?.banks.filter(bank=>bank===form.bankCode||bankMatches(bank,bankSearch))??[];
   return <div className="goods-settings-layout">
-    <SettingsSidebar label="Thiết lập" /><article>
-      <header className="page-heading"><p>Thiết lập / Sổ quỹ</p><h1>Thiết lập Sổ quỹ</h1>
-        <p>Quỹ ngân hàng là sổ nội bộ. Không kết nối hoặc kiểm tra số dư thực tại ngân hàng. <Link to="/cashbook">Về Sổ quỹ</Link></p></header>
+    <SettingsSidebar label="Thiết lập" /><article className="settings-cards"><h1 className="sr-only">Thiết lập Sổ quỹ</h1>
       {message && <p role="status" className="cash-settings-done">{message}</p>}
       {settings.isPending && <p role="status">Đang tải quỹ…</p>}
       {settings.error && <p role="alert" className="status-error">{settings.error.message}</p>}
       {settings.data && <>
-      <section aria-labelledby="cash-accounts"><h2 id="cash-accounts">Quản lý tài khoản thu chi</h2>
-        <p>{settings.data.accounts.filter(row=>row.kind==="BANK").length} tài khoản ngân hàng đã đăng ký</p>
-        <button ref={addButton} type="button" className="button" onClick={event=>add(event.currentTarget)}>+ Thêm tài khoản</button>
-        {!settings.data.accounts.some(row=>row.kind==='BANK') && <p>Chưa thêm tài khoản ngân hàng</p>}
-        {!settings.data.accounts.length ? <p>Chưa có quỹ.</p> : <div className="work-inset" tabIndex={0} role="region" aria-label="Danh sách quỹ"><table className="work-table" data-cards="">
+      <SettingsCard titleId="cash-accounts" title="Quản lý tài khoản thu chi"
+        note={<>{settings.data.accounts.some(row=>row.kind==='BANK') ? settings.data.accounts.filter(row=>row.kind==='BANK').length+' tài khoản ngân hàng đã đăng ký' : 'Chưa thêm tài khoản ngân hàng'}. Quỹ ngân hàng là sổ nội bộ, không kết nối hoặc kiểm tra số dư thực tại ngân hàng. <Link to="/cashbook">Về Sổ quỹ</Link></>}
+        end={<button ref={addButton} type="button" className="button" onClick={event=>add(event.currentTarget)}>+ Thêm tài khoản</button>}>
+        {!settings.data.accounts.length ? <p className="settings-card-body">Chưa có quỹ.</p> : <div className="work-inset" tabIndex={0} role="region" aria-label="Danh sách quỹ"><table className="work-table" data-cards="">
           <thead><tr><th scope="col">Số tài khoản</th><th scope="col">Ngân hàng</th><th scope="col">Chủ tài khoản</th><th scope="col">Ghi chú</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Thao tác</span></th></tr></thead>
           <tbody>{settings.data.accounts.map(row => <tr key={row.id} data-open={target?.id===row.id||undefined}>
             <td className="work-text" data-label="Số tài khoản"><strong>{row.name}</strong>{row.kind==='BANK'&&<><br/>{row.bankNumber}</>}{row.isDefault && <> <span className="work-badge">Mặc định</span></>}</td>
@@ -90,7 +87,7 @@ export function CashbookSettings() {
             <td data-label="Trạng thái"><span className="work-badge" data-tone={row.active?'success':undefined}>{row.active ? 'Đang hoạt động' : 'Ngừng hoạt động'}</span></td>
             <td className="numeric"><button type="button" className="text-link cash-fund-edit" aria-label={'Chỉnh sửa '+row.name} disabled={mutate.isPending} onClick={event => edit(row,event.currentTarget)}>Chỉnh sửa</button></td>
           </tr>)}</tbody></table></div>}
-      </section>
+      </SettingsCard>
       <Dialog.Root open={open} onOpenChange={next=>{if(!mutate.isPending){setOpen(next);if(!next)setConfirmInactive(false);}}}>
       <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content dialog-wide"
         onCloseAutoFocus={event=>{event.preventDefault();const button=opener.current;if(button?.isConnected&&!button.disabled)button.focus();else addButton.current?.focus();}}>

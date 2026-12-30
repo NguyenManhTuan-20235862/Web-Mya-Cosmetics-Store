@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } fr
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
+import { settingsMenu } from '../features/attributes/settings-menu.js';
 import { AppShell } from './AppShell.js';
 import { ListToolbarIcon } from './ListToolbarIcon.js';
 import { posWorkspacePath } from '../features/orders/PosWorkspace.js';
@@ -122,7 +123,7 @@ function AuthenticatedApp() {
   const routes = getWorkspaceRoutes(access);
   return (
     <>
-      <AppShell links={routes.filter(route => route.showInNavigation?.(access) !== false)} account={<Account session={session.data} />}
+      <AppShell links={routes.filter(route => route.showInNavigation?.(access) !== false)} settingsMenu={settingsMenu(access)} account={<Account session={session.data} />}
         {...(routes.some(route => route.path === posWorkspacePath) ? { saleTo: posWorkspacePath } : {})}>
         {session.data.trialMode && <p role="status" className="trial-banner">Bản dùng thử, dữ liệu mẫu</p>}
         <Routes key={accessVersion}>
