@@ -51,6 +51,8 @@ const defs:WorkColumnMap<Return>={
 };
 export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:boolean;canCreate?:boolean;canPrint?:boolean}) {
   const [params]=useSearchParams();
+  // Mở từ nút Trả hàng của hóa đơn thì vào thẳng form với hóa đơn đó.
+  const startCode=canCreate?params.get('invoice')?.slice(0,100):undefined;
   const [draft,setDraft]=useState(()=>{
     const code=params.get('code')?.slice(0,100);
     return code?{...initial(),code,from:'',to:''}:initial();
@@ -84,7 +86,7 @@ export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:b
   const [exchangeSeed,setExchangeSeed]=useState<ExchangeSeed|null>(null);
   const [returnEditorVersion,bumpReturnEditor]=useState(0);
   // Ba form giữ nguyên nội dung khi quay về danh sách; đóng form thì trả focus về nút đã mở.
-  const [task,setTask]=useState<Task|null>(null);
+  const [task,setTask]=useState<Task|null>(startCode?'return':null);
   const lastTask=useRef<Task|null>(null),startExchange=useRef<()=>void>(null);
   const buttons=useId();
   useEffect(()=>{if(task)lastTask.current=task;else if(lastTask.current)document.getElementById(buttons+lastTask.current)?.focus();},[task,buttons]);
@@ -134,7 +136,7 @@ export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:b
     </>}
   </section>;
   const editors=canCreate&&<>
-    <SalesReturnSource key={(copied?.draft.sourceId??'new')+returnEditorVersion} copied={copied} active={task==='return'} onExchangeDraft={setExchangeSeed}/>
+    <SalesReturnSource key={(copied?.draft.sourceId??'new')+returnEditorVersion} copied={copied} startCode={startCode} active={task==='return'} onExchangeDraft={setExchangeSeed}/>
     <ExchangeReturnEditor admin={admin} canPrint={canPrint} seed={task==='return'?exchangeSeed:null} active={task==='exchange'} begin={startExchange} onOpen={()=>setTask('exchange')}
       onCompleted={()=>{setCopied(undefined);setExchangeSeed(null);bumpReturnEditor(v=>v+1);}}/>
     {admin&&<QuickReturnEditor canPrint={canPrint} active={task==='quick'}/>}

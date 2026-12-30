@@ -9,9 +9,9 @@ import {formatVnd} from '../cashbook/cashbook-request.js';
 type Input=paths['/api/v1/sales-returns']['post']['requestBody']['content']['application/json'];
 export type ReturnCopy={invoiceCode:string;draft:ReturnDraft};
 export type ExchangeSeed={invoiceId:string;invoiceCode:string;quantities:Record<string,string>;damaged:boolean;reason:string};
-export function SalesReturnSource({copied,active,onExchangeDraft}:{copied?:ReturnCopy|undefined;active:boolean;onExchangeDraft?:(draft:ExchangeSeed|null)=>void}) {
-  const [search,setSearch]=useState(copied?.invoiceCode??'');
-  const [term,setTerm]=useState(copied?.invoiceCode??'');
+export function SalesReturnSource({copied,startCode='',active,onExchangeDraft}:{copied?:ReturnCopy|undefined;/** Mã hóa đơn gốc điền sẵn. */startCode?:string|undefined;active:boolean;onExchangeDraft?:(draft:ExchangeSeed|null)=>void}) {
+  const [search,setSearch]=useState(copied?.invoiceCode??startCode);
+  const [term,setTerm]=useState(copied?.invoiceCode??startCode);
   const [picked,setPicked]=useState<string|undefined>(copied?.draft.invoiceId);
   const searchField=useRef<HTMLInputElement>(null);
   const invoices=useQuery({queryKey:['sales-return-invoice-search',term],enabled:!!term,retry:false,queryFn:async ({signal})=>{

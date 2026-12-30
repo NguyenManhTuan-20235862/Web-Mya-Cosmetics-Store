@@ -1,0 +1,21 @@
+/* Chi tiết hóa đơn mở trong danh sách. */
+.work-table > tbody > tr[data-row] { cursor: pointer; }
+.invoice-tabs { gap: var(--mya-space-6); margin-inline: calc(-1 * var(--mya-space-3)); padding-inline: var(--mya-space-4); }
+.invoice-tabs button { min-block-size: 2.875rem; }
+.invoice-info[hidden] { display: none; }
+.invoice-info + .work-inset { margin-block-end: var(--mya-space-4); }
+.invoice-delivery { border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); background: var(--mya-color-table-header); }
+.invoice-delivery > summary { display: flex; align-items: center; gap: var(--mya-space-2); min-block-size: 2.5rem; padding-inline: var(--mya-space-3); font-weight: 500; list-style: none; cursor: pointer; }
+.invoice-delivery > summary::-webkit-details-marker { display: none; }
+.invoice-delivery > summary > svg:last-child { margin-inline-start: auto; }
+.invoice-delivery[open] > summary > svg:last-child { rotate: 180deg; }
+.invoice-delivery > .work-facts { padding: var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); background: var(--mya-color-surface); }
+.invoice-info .text-link { text-decoration: none; }
+.invoice-info .text-link:hover { text-decoration: underline; }
+.invoice-info .work-inset td > .work-hint { display: block; }
+/* Lối sửa người bán nằm cùng hàng với tên; mở ra thì form xuống dưới. */
+.invoice-info .seller-edit > dt::after { content: ":"; }
+.invoice-info .seller-edit > dd:has(> details:not([open])) { display: flex; flex-wrap: wrap; gap: 0 var(--mya-space-2); }
+.invoice-info .seller-edit .work-fold > summary { min-block-size: 0; font-weight: 500; }
+.invoice-info .seller-edit .work-fold > summary::before { display: none; }
+@media (width < 48rem) { .invoice-info .seller-edit .work-fold > summary { min-block-size: var(--mya-size-action-prominent); } }
