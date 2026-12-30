@@ -9,6 +9,7 @@ import { api } from '@mya/api-client';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { MoreMenu } from '../../app/MoreMenu.js';
 import { ProductThumb } from '../products/ProductPhotos.js';
+import { ProductPriceDialog } from '../products/ProductPriceDialog.js';
 import { priceSettingsPath } from '../products/PriceListSettings.js';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
 import { productCatalog } from '../products/product-catalog.js';
@@ -114,6 +115,8 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
   const [find, setFind] = useState('');
   const [search, setSearch] = useState('');
   const [addingSupplier, setAddingSupplier] = useState(false);
+  const [pricing, setPricing] = useState<{ productId: string; unitId: string | null; name: string } | null>(null);
+  const canPrice = access.admin && access.canEditPrice;
   const [findingSupplier, setFindingSupplier] = useState(false);
   const [supplierQuery, setSupplierQuery] = useState('');
   const [supplierPage, setSupplierPage] = useState(1);
@@ -339,7 +342,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
             </>}</div>}
       </div>
       <div className="work-bar-actions">
-        {access.admin && access.canEditPrice && <Link className="text-link receipt-price-link" target="_blank" rel="noreferrer" title="Mở bảng giá ở thẻ mới" to={priceSettingsPath}><ListToolbarIcon name="tag" /> Thiết lập giá</Link>}
+        {canPrice && <Link className="text-link receipt-price-link" target="_blank" rel="noreferrer" title="Mở bảng giá ở thẻ mới" to={priceSettingsPath}><ListToolbarIcon name="tag" /> Thiết lập giá</Link>}
         {!!draft.lines.length && <ReceiptImport lines={draft.lines} disabled={disabled} onApply={importLines} />}
         <MoreMenu label="Lưu ý khi nhập hàng" icon="info" keepOpen>
           <ul className="receipt-entry-hints"><li>Phiếu tạm chưa cộng tồn kho.</li>
@@ -360,6 +363,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
               <th scope="col"><span className="sr-only">Thao tác</span></th><th scope="col">STT</th><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">ĐVT</th>
               <th scope="col" className="numeric">Số lượng</th><th scope="col" className="numeric">Đơn giá</th>
               <th scope="col" className="numeric">Giảm giá</th><th scope="col" className="numeric">Thành tiền</th>
+              {canPrice && <th scope="col"><span className="sr-only">Thiết lập giá</span></th>}
             </tr></thead>
             <tbody>{draft.lines.map((line, index) => <tr key={line.key} aria-label={'Dòng ' + (index + 1)}>
               <td className="receipt-entry-remove"><button type="button" aria-label={'Bỏ dòng ' + (index + 1)} title="Bỏ dòng"
@@ -384,6 +388,8 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
                   <option value="AMOUNT">VND</option><option value="PERCENT">%</option>
                 </select></div></td>
               <td className="numeric receipt-entry-amount" data-label="Thành tiền"><strong>{receiptMoney(amounts[index]?.toString())}</strong></td>
+              {canPrice && <td className="receipt-entry-tag">{line.active && <button type="button" aria-label={'Thiết lập giá dòng ' + (index + 1)} title="Thiết lập giá"
+                onClick={() => setPricing({ productId: line.productId, unitId: line.unitId, name: line.name })}><ListToolbarIcon name="tag" /></button>}</td>}
             </tr>)}</tbody>
           </table>}
         </div>
@@ -472,6 +478,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
       </section>
     </form>
 
+    {pricing && <ProductPriceDialog target={pricing} close={() => setPricing(null)} />}
     {posting && <ReceiptPostingDialog row={posting} initialPaid={paidVnd} onClose={() => leave(posting)} onDone={() => leave(posting)} />}
     {addingSupplier && access.admin && <SupplierEditor keys={prefs}
       onClose={() => { setAddingSupplier(false); requestAnimationFrame(() => supplierButton.current?.focus()); }}

@@ -40,9 +40,10 @@
 .receipt-entry .receipt-entry-name .receipt-entry-note:is(:hover, :focus):not(:disabled) { border-block-end-color: var(--mya-color-control-border); }
 .receipt-entry-note::placeholder, .receipt-entry-price::placeholder { color: var(--mya-color-text-muted); }
 .receipt-entry-amount strong { font-weight: 600; }
-:is(.receipt-entry-remove, .receipt-entry-chosen) button {
+:is(.receipt-entry-remove, .receipt-entry-chosen, .receipt-entry-tag) button {
   display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; border-radius: var(--mya-radius-control); color: var(--mya-color-text-muted); cursor: pointer;
 }
+.receipt-entry-tag button:hover:not(:disabled) { background: var(--mya-color-selected); color: var(--mya-color-primary); }
 :is(.receipt-entry-remove, .receipt-entry-chosen) button:hover:not(:disabled) { background: var(--mya-color-error-surface); color: var(--mya-color-error-text); }
 .receipt-entry-count { flex: none; padding: var(--mya-space-2) var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); color: var(--mya-color-text-muted); }
 
@@ -116,6 +117,8 @@
   .receipt-entry-lines td[data-label]::before { content: attr(data-label); display: block; color: var(--mya-color-text-muted); font-size: 0.75rem; }
   .receipt-entry-lines .work-table > tbody > tr > .receipt-entry-amount { text-align: end; }
   .receipt-entry-lines .work-table > tbody > tr > .receipt-entry-remove { position: absolute; inset-block-start: var(--mya-space-2); inset-inline-end: var(--mya-space-2); }
+  .receipt-entry-lines .work-table > tbody > tr > .receipt-entry-tag { position: absolute; inset-block-start: var(--mya-space-2); inset-inline-end: calc(var(--mya-space-2) + 2.5rem); }
+  .receipt-entry-lines .work-table > tbody > tr:has(> .receipt-entry-tag) > .receipt-entry-name { padding-inline-end: 5rem; }
 }
 
 /* Danh sách chọn nằm thẳng trong khung thì dùng hết chiều cao khung. */

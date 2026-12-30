@@ -1,4 +1,5 @@
 import {ForecastCell,ForecastPreview} from './ProductForecast.js';
+import { ProductPriceDialog } from './ProductPriceDialog.js';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { MoreMenu } from '../../app/MoreMenu.js';
@@ -71,6 +72,8 @@ export function ProductDetails({
 }: ProductDetailsProps) {
   const [sharedSaved, setSharedSaved] = useState<number>();
   const [tab, setTab] = useState<DetailTab>('info');
+  const [pricing, setPricing] = useState(false);
+  const [priceSaved, setPriceSaved] = useState('');
   const loadRelated = isGrouped ? catalog.relatedSkus : undefined;
   const canCopy = canCreate && !isGrouped && product.active !== false && catalog.readCopy && catalog.saveCopy;
   const addRelated = canCreate && canEditPrice && (isGrouped || (canWrite && canSeeSalePrice)) && product.active !== false && catalog.addRelatedSku && (
@@ -151,7 +154,10 @@ export function ProductDetails({
               <AssignBaseUnit product={product} loadUnits={catalog.units}
                 assign={catalog.assignBaseUnit} onAssigned={focusResults} />
             )}
+            {priceSaved && <p role="status">{priceSaved}</p>}
             {sharedSaved !== undefined && <p role="status">{sharedSaved ? 'Đã cập nhật ' + sharedSaved + ' SKU.' : 'Không có thay đổi mới.'}</p>}
+            {pricing && <ProductPriceDialog target={{ productId: product.id, name: product.name }} close={() => setPricing(false)}
+              saved={setPriceSaved} />}
             {!catalog.previewFacets && <div className="product-detail-foot">
               {trialGoodsActions && canDelete &&
                 <ProductDeleteAction id={product.id} onDeleted={onProductDeleted} focusResults={focusResults} />}
@@ -159,6 +165,8 @@ export function ProductDetails({
                 <button type="button" className="button secondary product-quiet-action"
                   onClick={event => onCopyRequested({ kind: 'single', id: product.id }, event.currentTarget)}><ListToolbarIcon name="copy" /> Sao chép</button>
               )}
+              {canEditNow && canEditPrice && canSeeSalePrice && product.baseUnit && <button type="button" className="button secondary product-quiet-action"
+                onClick={() => setPricing(true)}><ListToolbarIcon name="tag" /> Thiết lập giá</button>}
               <span className="product-detail-foot-end">
                 {canEditNow && catalog.update && (
                   <ProductEditDialog canEditPrice={canEditPrice} canSeeSalePrice={canSeeSalePrice} product={product} showInfo canSeeSuppliers={canSeeSuppliers} save={catalog.update} onRemoved={focusResults} />
