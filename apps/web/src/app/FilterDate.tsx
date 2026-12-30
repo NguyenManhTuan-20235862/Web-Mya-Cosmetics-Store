@@ -57,7 +57,7 @@ export function FilterDate({ label, groups, preset, from, to, isValid, onPreset,
   </fieldset>;
 }
 
-function RangePicker({ value, onChange, valid, onCancel, onApply }: {
+export function RangePicker({ value, onChange, valid, onCancel, onApply }: {
   value: Range; onChange: (value: Range) => void; valid: boolean; onCancel: () => void; onApply: () => void;
 }) {
   const [left, setLeft] = useState(monthOf(value.from || value.to));
