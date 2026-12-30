@@ -24,8 +24,8 @@ export function SettingsRow({ name, note, to, field, children }: {
 
 type Section = { id: string; name: string };
 
-/** Mục lục bên phải, tự đổi theo vị trí cuộn. `sections` phải là hằng khai báo ngoài component. */
-export function SettingsToc({ sections }: { sections: readonly Section[] }) {
+/** Mục lục bên phải, tự đổi theo vị trí cuộn. `sections` phải là hằng khai báo ngoài component. `hint` là gợi ý đặt phía trên, màn hẹp vẫn hiện. */
+export function SettingsToc({ sections, hint }: { sections: readonly Section[]; hint?: ReactNode }) {
   const [active, setActive] = useState(sections[0]?.id);
   useEffect(() => {
     const update = () => {
@@ -37,6 +37,8 @@ export function SettingsToc({ sections }: { sections: readonly Section[] }) {
     window.addEventListener('scroll', update, { passive: true });
     return () => window.removeEventListener('scroll', update);
   }, [sections]);
-  return <aside><nav className="settings-toc" aria-label="Mục lục">{sections.map(section =>
+  return <aside data-hint={hint ? '' : undefined}>
+    {hint && <div className="settings-hint"><strong><ListToolbarIcon name="bulb" /> Gợi ý</strong>{hint}</div>}
+    <nav className="settings-toc" aria-label="Mục lục">{sections.map(section =>
     <a key={section.id} href={'#' + section.id} aria-current={active === section.id ? 'location' : undefined}>{section.name}</a>)}</nav></aside>;
 }

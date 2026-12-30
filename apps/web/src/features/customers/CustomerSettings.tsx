@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
-import { SettingsCard, SettingsRow } from '../attributes/SettingsRows.js';
+import { SettingsCard, SettingsToc } from '../attributes/SettingsRows.js';
 
 type Field = components['schemas']['CustomerProfilePolicy']['required'][number];
 const fields: Record<Field, string> = {
   primaryPhone: 'Điện thoại chính', email: 'Email', gender: 'Giới tính', birthDate: 'Ngày sinh',
-  profileAddress: 'Địa chỉ hồ sơ (địa chỉ, tỉnh/thành và phường/xã)', facebook: 'Facebook',
+  profileAddress: 'Địa chỉ', facebook: 'Facebook',
 };
+
+const sections = [{ id: 'quan-ly-khach-hang', name: 'Quản lý khách hàng' }] as const;
 
 export function CustomerSettings() {
   const cache = useQueryClient();
@@ -42,20 +44,24 @@ export function CustomerSettings() {
   }
   return <div className="goods-settings-layout">
     <SettingsSidebar label="Thiết lập" /><article className="settings-cards"><h1 className="sr-only">Thiết lập Khách hàng</h1>
-      <SettingsCard titleId="customer-required" title="Thông tin bắt buộc" note="Áp dụng toàn cửa hàng khi thêm hoặc sửa hồ sơ, không tự sửa khách hàng hiện có. Tự lưu ngay khi bật hoặc tắt."
+      <SettingsCard id="quan-ly-khach-hang" titleId="customer-management" title="Quản lý khách hàng"
         end={notice && <p role="status">{notice}</p>}>
         {issue && <p role="alert" className="status-error settings-card-body">{issue}</p>}
         {policy.isPending && <p role="status" className="settings-card-body">Đang tải thiết lập…</p>}
         {policy.isError && <p role="alert" className="settings-card-body">{policy.error.message}{' '}
           <button type="button" className="button secondary" onClick={() => void policy.refetch()}>Thử lại</button></p>}
-        {policy.data && !policy.isError && <>
-          <SettingsRow name="Tên khách hàng">Luôn bắt buộc</SettingsRow>
-          {(Object.entries(fields) as [Field, string][]).map(([field, label]) => <SettingsRow key={field} name={label} field={'required-' + field}>
-            <input id={'required-' + field} className="settings-switch" type="checkbox" checked={policy.data.required.includes(field)} disabled={busy}
-              onChange={event => void toggle(field, event.target.checked)} />
-          </SettingsRow>)}
-        </>}
+        {policy.data && !policy.isError && <div className="settings-card-body" role="group" aria-labelledby="customer-required" aria-describedby="customer-required-note">
+          <strong id="customer-required">Thiết lập thông tin bắt buộc</strong>
+          <p id="customer-required-note" className="settings-muted">Áp dụng khi thêm hoặc sửa hồ sơ, không tự sửa khách hàng hiện có. Tự lưu ngay khi bật hoặc tắt. Địa chỉ gồm cả tỉnh/thành và phường/xã.</p>
+          <div className="settings-switches">
+            <label>Tên khách hàng <input className="settings-switch" type="checkbox" checked disabled title="Luôn bắt buộc" /></label>
+            {(Object.entries(fields) as [Field, string][]).map(([field, label]) => <label key={field}>{label}
+              <input className="settings-switch" type="checkbox" checked={policy.data.required.includes(field)} disabled={busy}
+                onChange={event => void toggle(field, event.target.checked)} /></label>)}
+          </div>
+        </div>}
       </SettingsCard>
     </article>
+    <SettingsToc sections={sections} />
   </div>;
 }

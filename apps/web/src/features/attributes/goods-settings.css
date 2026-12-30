@@ -61,11 +61,6 @@ div.goods-policy-list label { display: flex; align-items: center; gap: var(--mya
 .settings-card-body { padding: var(--mya-space-4) var(--mya-space-5); border-block-start: 1px solid var(--mya-color-border); }
 p.settings-card-body { margin: 0; }
 .settings-card-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--mya-space-2); padding: var(--mya-space-3) var(--mya-space-5); border-block-start: 1px solid var(--mya-color-border); }
-@media (width >= 48rem) {
-  .settings-cards > section > .work-inset > .work-table > * > tr > :first-child { padding-inline-start: var(--mya-space-5); }
-  .settings-cards > section > .work-inset > .work-table > * > tr > :last-child { padding-inline-end: var(--mya-space-5); }
-}
-.settings-cards > section > .work-inset { border-inline: 0; border-block-end: 0; border-radius: 0 0 var(--mya-radius-panel) var(--mya-radius-panel); }
 .settings-done { margin: 0; padding: var(--mya-space-2) var(--mya-space-3); border-radius: var(--mya-radius-control); background: var(--mya-color-posted-surface); color: var(--mya-color-posted-text); }
 /* Công tắc bật tắt, vẫn là ô tích thật. */
 .settings-switch { appearance: none; position: relative; flex: none; inline-size: 2.5rem; block-size: 1.375rem; margin: 0; border-radius: 1rem; background: var(--mya-color-control-border); cursor: pointer; transition: background-color 150ms; }
@@ -90,6 +85,18 @@ p.settings-card-body { margin: 0; }
 .settings-row-value > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--mya-space-1) var(--mya-space-2); min-inline-size: 0; }
 .settings-row-value :is(a, button) { position: relative; z-index: 1; }
 .settings-row-value > svg { flex: none; inline-size: 1.125rem; block-size: 1.125rem; color: var(--mya-color-text-muted); }
+.settings-muted { margin: var(--mya-space-1) 0 0; color: var(--mya-color-text-muted); }
+.settings-card-body > strong { font-weight: 500; }
+/* Hai cột công tắc, đọc hết cột trái rồi sang cột phải. */
+.settings-switches { columns: 2; column-gap: var(--mya-space-7, 3rem); column-rule: 1px solid var(--mya-color-border); margin-block-start: var(--mya-space-4); padding-inline-start: var(--mya-space-4); }
+.settings-switches > label { display: flex; align-items: center; justify-content: space-between; gap: var(--mya-space-3); min-block-size: 2.25rem; break-inside: avoid; cursor: pointer; }
+.settings-switches > label:has(:disabled) { cursor: default; }
+.settings-hint { display: grid; gap: var(--mya-space-2); padding: var(--mya-space-2) var(--mya-space-3) var(--mya-space-3); font-size: 0.8125rem; }
+.settings-hint > strong { display: flex; align-items: center; gap: var(--mya-space-1); color: var(--mya-color-primary); font-weight: 600; }
+.settings-hint > strong > svg { inline-size: 1.125rem; block-size: 1.125rem; }
+.settings-hint > p { margin: 0; }
+.settings-hint b { font-weight: 600; }
+.goods-settings-layout > aside > .settings-hint > a { min-block-size: 0; padding: 0; background: none; color: var(--mya-color-primary); font-weight: 500; }
 .goods-settings-layout .settings-toc > a { position: relative; min-block-size: 2rem; }
 .goods-settings-layout .settings-toc > a[aria-current] { background: none; }
 .settings-toc > a[aria-current]::before { content: ""; position: absolute; inset-block: var(--mya-space-2); inset-inline-start: 0; inline-size: 3px; border-radius: 2px; background: var(--mya-color-primary); }
@@ -99,7 +106,7 @@ p.settings-card-body { margin: 0; }
 @media (width < 64rem) {
   .goods-settings-layout, .goods-settings-layout:has(> .settings-cards) { grid-template-columns: minmax(0, 1fr); row-gap: var(--mya-space-3); }
   .settings-bar { position: static; margin-block-end: 0; padding-block-end: 0; }
-  .goods-settings-layout > article + aside { display: none; }
+  .goods-settings-layout > article + aside:not([data-hint]), .goods-settings-layout > article + aside > .settings-toc { display: none; }
   .goods-settings-layout > aside { position: static; }
   .goods-settings-layout > aside h2 { display: none; }
   .goods-settings-layout > aside nav { display: flex; overflow-x: auto; }
@@ -117,6 +124,8 @@ p.settings-card-body { margin: 0; }
   .settings-row:not([data-link]):has(.settings-row-value > div > :is(.button, .text-link, .settings-input[data-wide])) > * { flex: 1 1 100%; max-inline-size: 100%; }
   .settings-row:not([data-link]) > .settings-row-value:has(> div > :is(.button, .text-link, .settings-input[data-wide])) { justify-content: flex-start; }
   .settings-cards .button { min-block-size: var(--mya-size-action-prominent); }
+  .settings-switches { columns: 1; padding-inline-start: 0; }
+  .settings-switches > label { min-block-size: var(--mya-size-action-prominent); }
   .settings-card-head, .settings-card-body, .settings-card-foot { padding-inline: var(--mya-space-4); }
   dl.goods-policy-list { grid-template-columns: minmax(0, 1fr); }
   dl.goods-policy-list > dt { padding-block-end: 0; }
