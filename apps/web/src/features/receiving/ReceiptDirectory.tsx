@@ -9,7 +9,7 @@ import { FilterGroup } from '../products/CatalogFilters.js';
 import { priceSettingsPath } from '../products/PriceListSettings.js';
 import { periodGroups, periodRange, reportPeriods, type ReportPeriod } from '../reports/report-periods.js';
 import { ReceiptCancelDialog, ReceiptColumnsControl, ReceiptComplete, ReceiptExport, receiptColumns, receiptDefaultColumns, receiptColumnAllowed, receiptMoneyColumns } from './ReceiptActions.js';
-import { isReceiptId, receiptApi, receiptDateTime, receiptMoney, receiptPath, receiptPageSizes, receiptStatus, workspaceEditPath, workspaceNewPath,
+import { isReceiptId, receiptApi, receiptDateTime, receiptMoney, receiptPath, receiptPageSizes, receiptStatus, unitCost, workspaceEditPath, workspaceNewPath,
   type ReceiptColumn, type ReceiptDetail, type ReceiptFilters, type ReceiptLine, type ReceiptRow, type ReceiptStatus } from './receipt-workspace.js';
 import { ListPagination } from '../../app/ListPagination.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
@@ -44,10 +44,10 @@ function Info({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Ghi chú sửa ngay trong chi tiết; phần còn lại của phiếu đã nhập không đổi. */
-function useReceiptNote(row: ReceiptDetail, onSaved: () => void) {
+export function useDocumentNote(row: { note: string; canEditNote?: boolean }, send: (note: string) => Promise<unknown>, onSaved: () => void) {
   const [value, setValue] = useState(row.note);
   const once = useSubmitOnce();
-  const save = useMutation({ mutationFn: () => receiptApi.note(row.id, row.version, value), onSuccess: onSaved });
+  const save = useMutation({ mutationFn: () => send(value), onSuccess: onSaved });
   const changed = !!row.canEditNote && value !== row.note;
   return { value, setValue, save, changed, submit: () => { if (changed && !save.isPending) once(() => save.mutateAsync()); } };
 }
@@ -56,11 +56,10 @@ function useReceiptNote(row: ReceiptDetail, onSaved: () => void) {
 function lineCost(line: ReceiptLine) {
   const draftDiscount = Number(line.discountValue) > 0 ? line.discountType === 'PERCENT' ? line.discountValue + '%' : formatVndDecimal(line.discountValue!) : '—';
   if (line.lineTotalMinor == null) return { discount: draftDiscount, net: '—' };
-  const scaled = line.quantity > 0 && Number.isInteger(line.quantity) ? BigInt(line.lineTotalMinor) * 1_000_000n / BigInt(line.quantity) : null;
   return {
     discount: line.lineDiscountMinor == null || line.receiptDiscountMinor == null ? draftDiscount
       : receiptMoney((BigInt(line.lineDiscountMinor) + BigInt(line.receiptDiscountMinor)).toString()),
-    net: scaled === null ? '—' : formatVndDecimal(scaled / 1_000_000n + '.' + String(scaled % 1_000_000n).padStart(6, '0')),
+    net: unitCost(line.lineTotalMinor, line.quantity),
   };
 }
 
@@ -109,7 +108,7 @@ function ReceiptDetails({ id, sectionId, access, listSearch, refresh }: {
 
 function ReceiptDocument({ row, access, listSearch, refresh }: { row: ReceiptDetail; access: ReceiptAccess; listSearch: string; refresh: () => void }) {
   const noteForm = useId();
-  const note = useReceiptNote(row, refresh);
+  const note = useDocumentNote(row, value => receiptApi.note(row.id, row.version, value), refresh);
   const copyParams = new URLSearchParams({ copy: row.id });
   if (listSearch) copyParams.set('fromList', listSearch);
   const canComplete = access.canComplete && row.canComplete;

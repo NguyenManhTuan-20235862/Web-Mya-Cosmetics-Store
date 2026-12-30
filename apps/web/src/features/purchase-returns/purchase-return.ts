@@ -1,4 +1,5 @@
 import { api } from '@mya/api-client';
+import { receiptDateTime } from '../receiving/receipt-workspace.js';
 
 export const purchaseReturnPath = '/warehouse/purchase-returns';
 export const newPurchaseReturnPath = purchaseReturnPath + '/new';
@@ -121,6 +122,5 @@ export const purchaseReturns = {
     parseAs: 'blob', body: ids.length ? { format, scope: 'selected', ids } : { format, scope: 'filtered', filters },
   }),
 };
-export const returnDate = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
-export const formatReturnDate = (value: string | null) => value ? returnDate.format(new Date(value)) : '—';
+export const formatReturnDate = (value: string | null) => value ? receiptDateTime.format(new Date(value)) : '—';
 export const sourceBalance = (line: SourceLine) => line.remainingQuantity ?? Math.floor(line.remainingQuantityBase / line.unitFactor);

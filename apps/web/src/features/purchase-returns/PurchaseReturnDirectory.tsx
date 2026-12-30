@@ -1,16 +1,19 @@
-import { CheckList } from '../../app/CheckList.js';
-import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { FilterDate } from '../../app/FilterDate.js';
+import { rowClick } from '../../app/row-click.js';
+import { FilterGroup } from '../products/CatalogFilters.js';
+import { periodGroups, periodRange, reportPeriods, type ReportPeriod } from '../reports/report-periods.js';
 import { ListPagination } from '../../app/ListPagination.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { WorkFilterButton, WorkRetry, WorkSearch } from '../../app/WorkSearch.js';
 import { PurchaseSettingsLink } from '../purchase-settings/purchase-settings-link.js';
-import { ReceiptRetry } from '../receiving/ReceiptDirectory.js';
-import { receiptMoney, receiptPath } from '../receiving/receipt-workspace.js';
-import { CompleteReturn, defaultReturnColumns, PrintReturn, ReturnColumnEditor, returnColumnLabels, ReturnExport, ReturnNoteOrCancel } from './PurchaseReturnActions.js';
+import { ReceiptRetry, useDocumentNote } from '../receiving/ReceiptDirectory.js';
+import { receiptMoney, receiptPath, unitCost } from '../receiving/receipt-workspace.js';
+import { CancelReturn, CompleteReturn, defaultReturnColumns, PrintReturn, ReturnColumnEditor, returnColumnLabels, ReturnExport } from './PurchaseReturnActions.js';
 import { editPurchaseReturnPath, formatReturnDate, isUncertainReturn, newPurchaseReturnPath, purchaseReturns, returnPageSizes, returnStatus, returnUuid,
-  type ReturnAccess, type ReturnColumn, type ReturnFilters, type ReturnRow, type ReturnStatus } from './purchase-return.js';
+  type ReturnAccess, type ReturnColumn, type ReturnDetail, type ReturnFilters, type ReturnRow, type ReturnStatus } from './purchase-return.js';
 import '../receiving/receipt-workspace.css';
 import '../receiving/receipt-entry.css';
 import './purchase-return.css';
@@ -34,6 +37,13 @@ function value(row: ReturnRow, column: ReturnColumn) {
 }
 export const returnQueries = (accountId: string) => ['purchase-returns', accountId] as const;
 export const returnDetailKey = (accountId: string, id: string) => ['purchase-return-detail', accountId, id] as const;
+/** Phiếu trả đổi trạng thái thì tồn, công nợ và các danh sách liên quan đều phải đọc lại. */
+export function refreshReturns(client: QueryClient, accountId: string, id: string) {
+  void client.invalidateQueries({ queryKey: returnQueries(accountId) });
+  if (id) void client.invalidateQueries({ queryKey: returnDetailKey(accountId, id) });
+  for (const name of ['receipt-directory', 'receipt-directory-detail', 'purchase-return-sources', 'purchase-return-source', 'supplier-purchase-return-history',
+    'supplier-receipt-history', 'supplier-directory', 'ledger', 'products', 'cashbook']) void client.invalidateQueries({ queryKey: [name] });
+}
 const columnKey = (access: ReturnAccess) => ['purchase-return-columns', access.accountId, access.admin] as const;
 const idString = (k: string, id: string) => new URLSearchParams({ [k]: id }).toString();
 
@@ -53,50 +63,93 @@ function ReturnDetails({ id, sectionId, access, refresh }: { id: string; section
   });
   const row = !detail.error || (detail.data?.documentStatus === 'PENDING' && isUncertainReturn(detail.error))
     ? detail.data : undefined;
-  return <section className="work-detail" aria-label="Chi tiết phiếu trả" id={sectionId}>
+  return <section className="work-detail work-doc" aria-label="Chi tiết phiếu trả" id={sectionId}>
     {detail.error && <ReceiptRetry error={detail.error} onRetry={() => void detail.refetch()} />}
-    {row ? <>
-      <div className="work-detail-head"><h2>{row.code}</h2><Status status={row.status} /></div>
-      <dl className="work-facts">
-        <div><dt>Phiếu nhập gốc</dt><dd><Link className="text-link" to={receiptPath + '?' + idString('receipt', row.receiptId)}>{row.receiptCode}</Link></dd></div>
-        <div><dt>Nhà cung cấp</dt><dd>{access.canViewSupplier && row.supplierId ?
-          <Link className="text-link" to={'/purchase/suppliers?' + idString('profile', row.supplierId)}>{row.supplier}</Link> : row.supplier}</dd></div>
-        <div><dt>Người tạo</dt><dd>{row.createdByName || '—'}</dd></div>
-        {row.returnedByName && <div><dt>Người trả</dt><dd>{row.returnedByName}</dd></div>}
-        <div><dt>Ngày ghi nhận</dt><dd>{formatReturnDate(row.completedAt)}</dd></div>
-        <div><dt>Ghi chú</dt><dd>{row.note || '—'}</dd></div>
-        {row.cancelReason && <div><dt>Lý do hủy</dt><dd>{row.cancelReason}</dd></div>}
+    {row ? <ReturnDocument key={row.id + ':' + row.version} row={row} access={access} refresh={refresh} />
+      : !detail.error && <p className="receipt-state" role="status">Đang tải phiếu trả…</p>}
+  </section>;
+}
+
+function Info({ title, children }: { title: string; children: ReactNode }) {
+  return <div><dt>{title}</dt><dd>{children}</dd></div>;
+}
+
+function ReturnLines({ row, access }: { row: ReturnDetail; access: ReturnAccess }) {
+  const [sku, setSku] = useState('');
+  const [name, setName] = useState('');
+  const has = (text: string, term: string) => text.toLocaleLowerCase('vi').includes(trimReturnSearch(term).toLocaleLowerCase('vi'));
+  const visible = row.lines.filter(line => has(line.sku, sku) && has(line.name, name));
+  return <div className="work-inset work-doc-lines" role="region" aria-label="Dòng hàng trả" tabIndex={0}>
+    <table className="work-table" data-cards="">
+      <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col" className="numeric">Số lượng</th>
+        {access.admin && <><th scope="col" className="numeric">Giá trả lại</th><th scope="col" className="numeric">Thành tiền</th></>}</tr>
+      <tr className="work-doc-find">
+        <td><input type="search" aria-label="Tìm mã hàng trong phiếu" placeholder="Tìm mã hàng" maxLength={100} value={sku} onChange={event => setSku(event.target.value)} /></td>
+        <td><input type="search" aria-label="Tìm tên hàng trong phiếu" placeholder="Tìm tên hàng" maxLength={100} value={name} onChange={event => setName(event.target.value)} /></td>
+        <td colSpan={access.admin ? 3 : 1} />
+      </tr></thead>
+      <tbody>{visible.map(line => <tr key={line.id}>
+        <th scope="row" className="work-code">{access.canViewProduct && line.productId && line.currentSku
+          ? <Link className="text-link" to={'/products?' + new URLSearchParams({ q: line.currentSku, inspect: line.productId })}>{line.sku}</Link> : line.sku}</th>
+        <td className="work-wide work-line-name">{line.name}{line.unitName && ' (' + line.unitName + ')'}{line.note && <small className="receipt-line-note">{line.note}</small>}</td>
+        <td className="numeric" data-label="Số lượng">{line.quantity}{line.quantityBase !== line.quantity && <small className="receipt-line-note">= {line.quantityBase} đơn vị cơ bản</small>}</td>
+        {access.admin && <><td className="numeric" data-label="Giá trả lại">{unitCost(line.netMinor, line.quantity)}</td>
+          <td className="numeric" data-label="Thành tiền"><strong>{receiptMoney(line.netMinor)}</strong></td></>}
+      </tr>)}{!visible.length && <tr><td colSpan={access.admin ? 5 : 3} className="work-wide">{row.lines.length ? 'Không có hàng khớp với nội dung tìm.' : 'Không có dòng hàng để hiển thị.'}</td></tr>}</tbody>
+    </table>
+  </div>;
+}
+
+function ReturnDocument({ row, access, refresh }: { row: ReturnDetail; access: ReturnAccess; refresh: () => void }) {
+  const noteForm = useId();
+  const note = useDocumentNote(row, value => purchaseReturns.note(row.id, row.version, value.trim()), refresh);
+  const canComplete = access.canComplete && row.canComplete;
+  return <>
+    <h2 className="work-doc-tab"><span>Thông tin</span></h2>
+    <div className="work-detail-head"><h3>{row.code}</h3><Status status={row.status} /></div>
+    <dl className="work-doc-facts">
+      <Info title="Người tạo:">{row.createdByName || '—'}</Info>
+      {row.completedAt ? <><Info title="Người trả:">{row.returnedByName || '—'}</Info><Info title="Ngày trả:">{formatReturnDate(row.completedAt)}</Info></>
+        : <Info title="Ngày tạo:">{formatReturnDate(row.createdAt)}</Info>}
+    </dl>
+    <dl className="work-doc-facts">
+      <Info title="Tên NCC:">{access.canViewSupplier && row.supplierId
+        ? <Link className="text-link" to={'/purchase/suppliers?' + idString('profile', row.supplierId)}>{row.supplier}</Link> : row.supplier}</Info>
+      <Info title="Phiếu nhập gốc:"><Link className="text-link" to={receiptPath + '?' + idString('receipt', row.receiptId)}>{row.receiptCode}</Link></Info>
+      {row.cancelReason && <Info title="Lý do hủy:">{row.cancelReason}</Info>}
+    </dl>
+    <ReturnLines row={row} access={access} />
+    <div className="work-doc-summary">
+      <form id={noteForm} className="work-doc-note" onSubmit={event => { event.preventDefault(); note.submit(); }}>
+        <textarea aria-label="Ghi chú phiếu" placeholder={row.canEditNote ? 'Ghi chú' : 'Chưa có ghi chú'} maxLength={500} readOnly={!row.canEditNote} disabled={note.save.isPending}
+          value={note.value} onChange={event => note.setValue(event.target.value)} />
+        {note.save.error && <p role="alert" className="status-error">{note.save.error.message}</p>}
+      </form>
+      <dl className="work-totals" aria-label="Tổng toàn phiếu">
+        <Info title="Số lượng mặt hàng">{row.itemCount ?? row.lines.length}</Info>
+        <Info title="Tổng số lượng">{row.quantityTotal ?? '—'}</Info>
+        {access.admin && <Info title="NCC cần trả">{receiptMoney(row.totalMinor)}</Info>}
       </dl>
-      {row.lines.length === 0 ? <p>Không có dòng hàng để hiển thị.</p> : <div className="work-inset" role="region" aria-label="Dòng hàng trả" tabIndex={0}>
-        <table className="work-table" data-cards>
-          <thead><tr><th scope="col">SKU</th><th scope="col">Tên hàng</th><th scope="col">ĐVT</th><th scope="col" className="numeric">Lượng trả</th>
-            <th scope="col" className="numeric">Quy ra đơn vị cơ bản</th><th scope="col">Ghi chú dòng</th>{access.admin && <th scope="col" className="numeric">Giá trị trả</th>}</tr></thead>
-          <tbody>{row.lines.map(line => <tr key={line.id}>
-            <td className="work-code" data-label="SKU">{access.canViewProduct && line.productId && line.currentSku
-              ? <Link className="text-link" to={'/products?' + new URLSearchParams({ q: line.currentSku, inspect: line.productId })}>{line.sku}</Link> : line.sku}</td>
-            <td className="work-wide work-line-name">{line.name}</td><td data-label="ĐVT">{line.unitName || '—'}</td><td className="numeric" data-label="Lượng trả">{line.quantity}</td><td className="numeric" data-label="Quy ra đơn vị cơ bản">{line.quantityBase}</td>
-            <td data-label="Ghi chú dòng">{line.note || '—'}</td>{access.admin && <td className="numeric" data-label="Giá trị trả">{receiptMoney(line.netMinor)}</td>}
-          </tr>)}</tbody>
-        </table>
-      </div>}
-      {access.admin && row.status === 'RETURNED' && <dl className="work-totals"><div><dt>Giá trị trả hàng</dt><dd>{receiptMoney(row.totalMinor)}</dd></div></dl>}
-      {row.status === 'RETURNED' && <p className="work-hint">Phiếu trả không tự lập phiếu thu; chỉ ghi nhận tiền khi nhà cung cấp thực trả.</p>}
-      <div className="work-detail-actions">
-        {row.canComplete && access.canComplete && <CompleteReturn row={row} key={row.version} onDone={refresh} />}
-        {row.canEdit && access.canCreate && <Link className="button secondary" to={editPurchaseReturnPath(row.id)}>Sửa phiếu tạm</Link>}
-        {row.status !== 'CANCELLED' && access.canCreate && <Link className="button secondary"
-          to={newPurchaseReturnPath + '?' + idString('copy', row.id)}>Sao chép</Link>}
-        {row.canEditNote && <ReturnNoteOrCancel row={row} mode="note" onDone={refresh} />}
+    </div>
+    <div className="work-detail-actions work-doc-foot">
+      {row.canCancel && <CancelReturn row={row} onDone={refresh} />}
+      {row.status !== 'CANCELLED' && access.canCreate && <Link className="button secondary"
+        to={newPurchaseReturnPath + '?' + idString('copy', row.id)}><ListToolbarIcon name="copy" /> Sao chép</Link>}
+      {access.admin && <ReturnExport ids={[row.id]} filters={{}} />}
+      <div className="work-doc-foot-end">
+        {canComplete && <CompleteReturn row={row} onDone={refresh} />}
+        {row.canEdit && access.canCreate && <Link className={canComplete ? 'button secondary' : 'button'} to={editPurchaseReturnPath(row.id)}><ListToolbarIcon name="pencil" /> Mở phiếu</Link>}
+        {row.canEditNote && <button type="submit" form={noteForm} className="button secondary" title="Lưu ghi chú" disabled={!note.changed || note.save.isPending}>
+          <ListToolbarIcon name="save" /> {note.save.isPending ? 'Đang lưu…' : 'Lưu'}</button>}
         {row.status === 'RETURNED' && access.canPrint && (row.documentStatus === 'READY'
           ? <a className="button secondary" href={'/api/v1/purchase-returns/' + encodeURIComponent(row.id) + '/pdf'}
-            target="_blank" rel="noreferrer">Mở PDF</a>
+            target="_blank" rel="noreferrer"><ListToolbarIcon name="print" /> Mở PDF</a>
           : row.documentStatus === 'PENDING' ? <span role="status">Đang tạo PDF…</span>
             : row.documentStatus === 'FAILED' ? <span role="status">Không tạo được PDF.</span>
               : <PrintReturn row={row} admin={access.admin} />)}
-        {row.canCancel && <ReturnNoteOrCancel row={row} mode="cancel" onDone={refresh} />}
       </div>
-    </> : !detail.error && <p role="status">Đang tải phiếu trả…</p>}
-  </section>;
+    </div>
+  </>;
 }
 
 export function PurchaseReturnDirectory(access: ReturnAccess) {
@@ -112,7 +165,8 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
   const detailId = params.get('return');
   const get = (name: string) => params.get(name) ?? '';
   const open = returnUuid(detailId) ? detailId : '';
-  const status = [...new Set(params.getAll('status').filter((value): value is ReturnStatus => statuses.includes(value as ReturnStatus)))].slice(0, 100);
+  const status = params.has('status') ? [...new Set(params.getAll('status').filter((value): value is ReturnStatus => statuses.includes(value as ReturnStatus)))]
+    : ['DRAFT', 'RETURNED'] as ReturnStatus[];
   const creatorId = [...new Set(params.getAll('creatorId').filter(returnUuid))].slice(0, 100);
   const receiverId = [...new Set(params.getAll('receiverId').filter(returnUuid))].slice(0, 100);
   const filters: ReturnFilters = {
@@ -142,10 +196,7 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
     onSuccess: () => void client.invalidateQueries({ queryKey: returnQueries(access.accountId) }),
   });
   function refresh() {
-    void client.invalidateQueries({ queryKey: returnQueries(access.accountId) });
-    if (open) void client.invalidateQueries({ queryKey: returnDetailKey(access.accountId, open) });
-    for (const name of ['receipt-directory', 'receipt-directory-detail', 'purchase-return-sources', 'supplier-purchase-return-history',
-      'supplier-receipt-history', 'supplier-directory', 'ledger', 'products', 'cashbook']) void client.invalidateQueries({ queryKey: [name] });
+    refreshReturns(client, access.accountId, open);
   }
   useEffect(() => {
     if (!typing) return;
@@ -177,6 +228,7 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
         next.delete(key);
         if (Array.isArray(text)) {
           for (const item of text) next.append(key, item);
+          if (key === 'status' && !text.length) next.set(key, 'all');
         } else if (text) next.set(key, text);
       }
       return next;
@@ -200,24 +252,29 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
   const advanced = (['source', 'product', 'supplier', 'note', 'lineNote'] as const).some(key => filters[key]);
   const panelFilters = [filters.status, filters.from || filters.to, filters.creatorId, filters.receiverId, filters.starred].filter(Boolean).length;
   const pages = Math.min(10000, Math.max(1, Math.ceil(total / size)));
-  return <div className="work-page">
+  const period = !filters.from && !filters.to ? '' : Object.hasOwn(reportPeriods, get('period')) ? get('period') as ReportPeriod : 'custom';
+  const leading = Number(access.admin) + 1;
+  const moneyAt = columns.indexOf('totalMinor');
+  const goTo = (id: string) => apply({ return: open === id ? '' : id }, false);
+  const clear = () => { setSelected(new Set()); setQuick(''); setParams({ status: 'all' }, { replace: true }); };
+  return <div className="work-page filter-page receipt-directory">
     <header className="work-bar">
       <h1>Trả hàng nhập</h1>
       <WorkFilterButton open={filtersOpen} count={panelFilters} controls={uid + '-filters'} onToggle={() => setFiltersOpen(value => !value)} />
       <WorkSearch label="Tìm theo mã phiếu trả" placeholder="Theo mã phiếu trả" value={quick} onChange={setQuick}
-        fields={[{ name: 'source', label: 'Theo mã nhập hàng', value: get('source') },
-          { name: 'product', label: 'Theo mã hoặc tên hàng', value: get('product') },
-          { name: 'supplier', label: 'Theo mã hoặc tên nhà cung cấp', value: get('supplier') },
-          { name: 'note', label: 'Theo ghi chú phiếu', value: get('note') },
-          { name: 'lineNote', label: 'Theo ghi chú dòng', value: get('lineNote') }]}
-        onSearch={values => apply(Object.fromEntries(Object.entries(values).map(([name, text]) => [name, trimReturnSearch(text)])))} />
+        basic={4} fields={[{ name: 'q', label: 'Theo mã phiếu trả', value: get('q') }, { name: 'source', label: 'Theo mã nhập hàng', value: get('source') },
+          { name: 'product', label: 'Theo mã, tên hàng', value: get('product') },
+          { name: 'supplier', label: 'Theo mã, tên NCC', value: get('supplier') },
+          { name: 'note', label: 'Theo ghi chú', value: get('note') },
+          { name: 'lineNote', label: 'Theo ghi chú hàng hóa', value: get('lineNote') }]}
+        onSearch={values => { setQuick(values.q ?? ''); apply(Object.fromEntries(Object.entries(values).map(([name, text]) => [name, trimReturnSearch(text)]))); }} />
       <div className="work-bar-actions">
+        {access.canCreate && <Link className="button secondary work-create" to={newPurchaseReturnPath}><ListToolbarIcon name="plus" /> Trả hàng nhập</Link>}
         {access.admin && <ReturnExport ids={[...selected]} filters={filters}
           disabled={typing || data.isPending || data.isError || !prefs.isSuccess || (!total && !selected.size)} />}
         {prefs.isSuccess && <ReturnColumnEditor columns={columns} admin={access.admin} onSaved={saved => client.setQueryData(columnKey(access), saved)} />}
         {prefs.isError && <button className="button secondary" type="button" onClick={() => void prefs.refetch()}>Tải lại cấu hình cột</button>}
         {access.admin && <PurchaseSettingsLink />}
-        {access.canCreate && <Link className="button" to={newPurchaseReturnPath}><ListToolbarIcon name="plus" /> Lập phiếu trả</Link>}
       </div>
     </header>
     {open && !rows.some(row => row.id === open) && !typing && <div className="work-external">
@@ -225,21 +282,25 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
     </div>}
     <div className="work-body">
       <aside className="work-filter" id={uid + '-filters'} hidden={!filtersOpen} aria-label="Bộ lọc trả hàng nhập">
-        <CheckList label="Trạng thái" options={Object.entries(returnStatus).map(([id, label]) => ({ id, label }))} value={status} onChange={value => apply({ status: value })} />
-        <div className="work-filter-group">
-          <label className="field">Ngày trả từ<input aria-label="Ngày trả từ" type="date" max={get('to') || undefined}
-            value={get('from')} onChange={event => apply({ from: event.target.value })} /></label>
-          <label className="field">Ngày trả đến<input aria-label="Ngày trả đến" type="date" min={get('from') || undefined}
-            value={get('to')} onChange={event => apply({ to: event.target.value })} /></label>
-        </div>
-        <CheckList label="Người tạo" options={(data.data?.people?.creators ?? []).map(person => ({ id: person.id, label: person.name + (person.active === false ? ' (Ngừng hoạt động)' : '') }))} value={creatorId} onChange={value => apply({ creatorId: value })} />
-        <CheckList label="Người trả" options={(data.data?.people?.receivers ?? []).map(person => ({ id: person.id, label: person.name + (person.active === false ? ' (Ngừng hoạt động)' : '') }))} value={receiverId} onChange={value => apply({ receiverId: value })} />
-        <label className="work-choice"><input type="checkbox" checked={filters.starred === '1'}
+        <fieldset><legend>Trạng thái</legend>
+          {statuses.map(id => <label key={id} className="work-choice"><input type="checkbox" checked={status.includes(id)}
+            onChange={event => apply({ status: event.target.checked ? [...status, id] : status.filter(item => item !== id) })} /> {returnStatus[id]}</label>)}
+        </fieldset>
+        <FilterDate label="Thời gian" groups={periodGroups} preset={period} from={filters.from ?? ''} to={filters.to ?? ''}
+          isValid={(from, to) => (!!from || !!to) && (!from || !to || from <= to)}
+          onPreset={key => apply(key ? { period: key, ...periodRange(key as Exclude<ReportPeriod, 'custom'>) } : { period: '', from: '', to: '' })}
+          onRange={(from, to) => apply({ from, to, period: 'custom' })} />
+        {(filters.from || filters.to) && <p className="work-hint">Tính theo ngày trả, nên phiếu tạm không hiện.</p>}
+        {([['Người tạo', 'creatorId', 'creators', creatorId], ['Người trả', 'receiverId', 'receivers', receiverId]] as const).map(([label, filter, kind, chosen]) =>
+          <FilterGroup key={filter} label={label} selected={chosen} onApply={ids => apply({ [filter]: ids })}
+            choices={(data.data?.people?.[kind] ?? []).map(person => ({ id: person.id, name: person.name + (person.active === false ? ' (Ngừng hoạt động)' : '') }))} />)}
+        <label className="work-choice receipt-starred-filter"><input type="checkbox" checked={filters.starred === '1'}
           onChange={event => apply({ starred: event.target.checked ? '1' : '' })} /> Chỉ phiếu đánh dấu</label>
-        {filtered && <button type="button" className="button secondary" onClick={() => {
-          setSelected(new Set()); setQuick(''); setParams({}, { replace: true });
-        }}>Xóa bộ lọc</button>}
+        {filtered && <button type="button" className="button secondary" onClick={clear}>Xóa bộ lọc</button>}
       </aside>
+      <button type="button" className="filter-handle" aria-label={filtersOpen ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'} title={filtersOpen ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
+        aria-expanded={filtersOpen} aria-controls={uid + '-filters'} data-active={!filtersOpen && panelFilters > 0 || undefined}
+        onClick={() => setFiltersOpen(value => !value)}><ListToolbarIcon name={filtersOpen ? 'chevronLeft' : 'chevronRight'} /></button>
       <section className="work-frame" aria-label="Danh sách phiếu trả">
         {selected.size > 0 && <div className="work-notice" data-tone="selected"><span role="status">Đã chọn {selected.size} phiếu</span>
           <button type="button" className="button secondary" onClick={() => setSelected(new Set())}>Bỏ chọn tất cả</button></div>}
@@ -253,10 +314,17 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
                 {access.admin && <th scope="col" className="work-check"><input type="checkbox" checked={allMarked} disabled={!rows.length} aria-label="Chọn các phiếu trên trang"
                   ref={node => { if (node) node.indeterminate = someMarked && !allMarked; }}
                   onChange={() => mark(rows.map(row => row.id), !allMarked)} /></th>}
-                <th scope="col" className="work-star"><span className="sr-only">Sao</span></th>
+                <th scope="col" className="work-star"><button type="button" aria-label="Chỉ phiếu đánh dấu" title="Chỉ phiếu đánh dấu" aria-pressed={!!filters.starred}
+                  onClick={() => apply({ starred: filters.starred ? '' : '1' })}>{filters.starred ? '★' : '☆'}</button></th>
                 {columns.map(column => <th scope="col" key={column} className={columnClass(column)}>{returnColumnLabels[column]}</th>)}
-              </tr></thead><tbody>{rows.map(row => <Fragment key={row.id}>
-                <tr data-open={open === row.id || undefined}>
+              </tr>
+              {access.admin && rows.length > 0 && data.data.completedTotalMinor != null && <tr className="work-total">
+                <td colSpan={leading + (moneyAt < 0 ? columns.length : moneyAt)}>Tổng phiếu đã trả hàng
+                  {moneyAt < 0 && ': ' + receiptMoney(data.data.completedTotalMinor)}</td>
+                {moneyAt >= 0 && <td className="numeric" data-label={returnColumnLabels.totalMinor}>{receiptMoney(data.data.completedTotalMinor)}</td>}
+                {moneyAt >= 0 && moneyAt < columns.length - 1 && <td colSpan={columns.length - 1 - moneyAt} />}
+              </tr>}</thead><tbody>{rows.map(row => <Fragment key={row.id}>
+                <tr data-open={open === row.id || undefined} onClick={rowClick(() => goTo(row.id))}>
                   {access.admin && <td className="work-check"><input type="checkbox" aria-label={'Chọn ' + row.code}
                     checked={selected.has(row.id)} disabled={!selected.has(row.id) && selected.size >= 5000}
                     onChange={event => mark([row.id], event.target.checked)} /></td>}
@@ -267,16 +335,17 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
                     <button type="button" className="work-row-button"
                       aria-label={column === 'code' ? undefined : 'Xem ' + row.code} aria-expanded={open === row.id}
                       aria-controls={open === row.id ? uid + row.id : undefined}
-                      onClick={() => apply({ return: open === row.id ? '' : row.id }, false)}>{value(row, column)}</button>
+                      onClick={() => goTo(row.id)}>{value(row, column)}</button>
                   </th> : <td key={column} className={columnClass(column)} data-label={returnColumnLabels[column]}>{value(row, column)}</td>)}
                 </tr>
-                {open === row.id && <tr><td className="work-detail-cell" colSpan={columns.length + Number(access.admin) + 1}>
+                {open === row.id && <tr><td className="work-detail-cell" colSpan={columns.length + leading}>
                   <ReturnDetails id={row.id} access={access} sectionId={uid + row.id} refresh={refresh} />
                 </td></tr>}
               </Fragment>)}</tbody></table>
               {!rows.length && <div className="work-state">{page > pages ? <><p>Trang này không còn phiếu.</p>
                 <button type="button" className="button secondary" onClick={() => apply({ page: String(pages), return: '' }, false)}>Về trang cuối</button></>
-                : <p>{filtered ? 'Không tìm thấy phiếu trả phù hợp.' : 'Chưa có phiếu trả hàng nhập.'}</p>}</div>}
+                : filtered ? <><p><strong>Không tìm thấy phiếu trả phù hợp.</strong></p>
+                  <button type="button" className="button secondary" onClick={clear}>Xem tất cả phiếu</button></> : <p>Chưa có phiếu trả hàng nhập.</p>}</div>}
             </div>
             <ListPagination label="Phân trang phiếu trả" itemLabel="phiếu" page={Math.min(page, pages)} pageCount={pages}
               pageSize={size} pageSizes={returnPageSizes} total={total}
