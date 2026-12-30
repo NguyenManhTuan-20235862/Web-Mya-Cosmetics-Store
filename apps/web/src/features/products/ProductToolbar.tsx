@@ -151,7 +151,7 @@ export function ProductToolbar({
         <div className="work-bar-actions">
           {canCreate && <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canSeeSalePrice={canSeeSalePrice}
             canEditPrice={canEditPrice} onCreated={onCreated} launcher={{
-            button: <button type="button" ref={createButton} className="button secondary product-create"><ListToolbarIcon name="plus" /> Tạo mới</button>,
+            button: <button type="button" ref={createButton} className="button secondary work-create"><ListToolbarIcon name="plus" /> Tạo mới</button>,
             restoreFocus: () => createButton.current?.focus(),
           }} />}
           {exportAction}

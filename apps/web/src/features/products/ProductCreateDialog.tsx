@@ -248,34 +248,37 @@ export function ProductCreateDialog({ catalog, onCreated, canManageUnits, canSee
                 </fieldset>
               )}
               {!isGroup && (
-                <label className="field">Mã SKU<input ref={skuRef} required={Boolean(catalog.previewFacets)} placeholder={catalog.previewFacets ? undefined : 'Tự cấp nếu để trống'} maxLength={64} value={sku} onChange={e => setSku(e.target.value)} /></label>
+                <label className="field">Mã SKU<input ref={skuRef} required={Boolean(catalog.previewFacets)} placeholder={catalog.previewFacets ? undefined : 'Tự động'} maxLength={64} value={sku} onChange={e => setSku(e.target.value)} /></label>
               )}
-              {!catalog.previewFacets && !isGroup && <label className="field">Mã vạch<input maxLength={64} value={barcode} onChange={event => setBarcode(event.target.value)} /></label>}
-              <label className="field work-wide">Tên hàng<input required maxLength={200} value={name} onChange={e => {
+              {!catalog.previewFacets && !isGroup && <label className="field">Mã vạch<input maxLength={64} placeholder="Nhập mã vạch" value={barcode} onChange={event => setBarcode(event.target.value)} /></label>}
+              <label className="field work-wide">Tên hàng<input required maxLength={200} placeholder="Bắt buộc" value={name} onChange={e => {
                 setName(e.target.value);
                 setValidationError('');
                 setSuccessMessage('');
               }} /></label>
               {!catalog.previewFacets && <ProductInfoFields draft={info} onChange={changeInfo} requiresCategory />}
               <UnitSelect loadUnits={catalog.units} value={baseUnitId} onChange={id => { setBaseUnitId(id); setUnitDraft({}); setPriceDraft([]); }} canManage={canManageUnits} />
-              {showPrice && <label className="field">Giá bán cơ bản (₫)<MoneyInput required={requireSalePrice} maxDigits={12}
-                value={salePrice} onValueChange={setSalePrice} /></label>}
-              {!isGroup && <>
+              {!catalog.previewFacets && <div hidden={isGroup}><ProductPhotoEditor key={imageDraft} onChange={setImageIds} onBusy={photoBusy} /></div>}
+              {showPrice && <section className="product-form-card"><h3>Giá bán</h3>
+                <label className="field">Giá bán cơ bản (₫)<MoneyInput required={requireSalePrice} maxDigits={12}
+                  value={salePrice} onValueChange={setSalePrice} /></label>
+                {canSeeSalePrice && <PriceListPicker baseUnitId={baseUnitId} unitSetup={unitDraft.setup}
+                  draft={priceDraft} onChange={setPriceDraft} />}
+              </section>}
+              {!isGroup && <section className="product-form-card"><h3>Tồn kho</h3>
+                <p className="dialog-description">Tồn dưới mức ít nhất hoặc trên mức nhiều nhất sẽ được đánh dấu trong danh sách hàng hóa.</p>
                 <label className="field">Định mức tồn ít nhất<MoneyInput aria-label="Định mức tồn ít nhất" maxDigits={10} value={minStock} onValueChange={value => { setMinStock(value); setValidationError(''); }} /></label>
                 <label className="field">Định mức tồn nhiều nhất<MoneyInput aria-label="Định mức tồn nhiều nhất" maxDigits={10} value={maxStock} onValueChange={value => { setMaxStock(value); setValidationError(''); }} /></label>
-              </>}
-              {!catalog.previewFacets && <>
+              </section>}
+              {!catalog.previewFacets && <section className="product-form-card"><h3>Vị trí, trọng lượng</h3>
+                <p className="dialog-description">Nơi xếp hàng trong cửa hàng và trọng lượng để tính giao hàng.</p>
+                <ProductLocationFields draft={info} onChange={changeInfo} />
                 <ProductWeightField draft={info} onChange={changeInfo} />
-                <ProductLocationFields draft={info} onChange={changeInfo} wide={isGroup || !showPrice} />
-              </>}
+              </section>}
               {canSeeSuppliers && !catalog.previewFacets && <ProductSupplierFields selected={suppliers} onChange={setSuppliers} />}
-              {!catalog.previewFacets && !isGroup && <>
+              {!catalog.previewFacets && !isGroup &&
                 <UnitSetupEditor key={baseUnitId || 'no-base'} baseUnitId={baseUnitId} basePrice={salePrice}
-                  canEditPrice={canEditPrice} canSeePrice={canSeeSalePrice} onChange={setUnitDraft} />
-                {canEditPrice && canSeeSalePrice && <PriceListPicker baseUnitId={baseUnitId} unitSetup={unitDraft.setup}
-                  draft={priceDraft} onChange={setPriceDraft} />}
-              </>}
-              {!catalog.previewFacets && <div hidden={isGroup}><ProductPhotoEditor key={imageDraft} onChange={setImageIds} onBusy={photoBusy} /></div>}
+                  canEditPrice={canEditPrice} canSeePrice={canSeeSalePrice} onChange={setUnitDraft} />}
               {isGroup && <p className="dialog-description">Đơn vị cơ bản được dùng cho các dòng biến thể mới.</p>}
               {(isGroup || variants.generated) && (
                 <div hidden={!isGroup}><ProductVariantsFields value={variants} onChange={value => {
@@ -285,7 +288,7 @@ export function ProductCreateDialog({ catalog, onCreated, canManageUnits, canSee
               )}
               <div className="dialog-foot">
                 {formError && <p className="status-error" role="alert">{formError}</p>}
-                <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+                <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
                 <button type="submit" name="save" className="button" disabled={!canSave || create.isPending}>{create.isPending ? 'Đang lưu…' : 'Lưu hàng hóa'}</button>
                 {!singleOnly && !catalog.previewFacets && <button type="submit" name="save" value="continue" className="button secondary" disabled={!canSave || create.isPending}>{create.isPending ? 'Đang lưu…' : 'Lưu & Tạo thêm'}</button>}
               </div>

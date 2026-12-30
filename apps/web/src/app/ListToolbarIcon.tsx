@@ -31,12 +31,20 @@ const iconShapes = {
   columns: <path d="M4 6h6m4 0h6M4 12h6m4 0h6M4 18h6m4 0h6" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
   settings: <><path d="m9.5 3-.6 3-2.2 1.3-2.8-1-2.1 3.6L4 12l-2.2 2.1 2.1 3.6 2.8-1 2.2 1.3.6 3h4.2l.6-3 2.2-1.3 2.8 1 2.1-3.6L19.2 12l2.2-2.1-2.1-3.6-2.8 1-2.2-1.3-.6-3z" /><circle cx="11.6" cy="12" r="2.7" /></>,
+  arrowUp: <path d="M12 19V5m-5 5 5-5 5 5" />,
+  arrowDown: <path d="M12 5v14m-5-5 5 5 5-5" />,
+  grid: <path d="M4.5 4.5h5.5V10H4.5zm9.5 0h5.5V10H14zM4.5 14h5.5v5.5H4.5zm9.5 0h5.5v5.5H14z" />,
+  eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></>,
+  info: <path d="M12 5v9m0 4.5v.1" />,
+  save: <path d="M5 5h11l3 3v11H5zm3 0v4.5h7V5m-7 14v-6h8v6" />,
   formula: <path d="M12 5h-1a3 3 0 0 0-3 3v11M5 11h7m3 2 5 6m0-6-5 6" />,
   help: <><circle cx="12" cy="12" r="8.5" /><path d="M9.8 9.5a2.2 2.2 0 1 1 3.2 2c-.8.4-1 1-1 1.9m0 2.7v.1" /></>,
   star: <path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9L12 3Z" />,
 };
 
-export function ListToolbarIcon({ name }: { name: keyof typeof iconShapes }) {
+export type ToolbarIconName = keyof typeof iconShapes;
+
+export function ListToolbarIcon({ name }: { name: ToolbarIconName }) {
   return (
     <svg className="list-toolbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

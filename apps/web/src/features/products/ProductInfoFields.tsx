@@ -169,12 +169,12 @@ export function ProductInfoFields({ draft, onChange, requiresCategory = false }:
       <label className="field">{label}<select value={draft[field]} required={required}
         disabled={query.isPending || query.isError} onChange={event => onChange({ ...draft, [field]: event.target.value })}>
         <option value="" disabled={kind === 'categories' && Boolean(draft.categoryId)}>
-          {query.isPending ? 'Đang tải…' : kind === 'categories' ? 'Chọn nhóm hàng' : 'Không chọn'}
+          {query.isPending ? 'Đang tải…' : kind === 'categories' ? 'Chọn nhóm hàng' : 'Chọn thương hiệu'}
         </option>
         {unknown && <option value={draft[field]}>Mục đã lưu</option>}
         {rows.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
       </select></label>
-      <QuickAdd kind={kind} categories={categories} onCreated={id => onChange({ ...draft, [field]: id })} />
+      <QuickAdd kind={kind} categories={categories} trigger={<button type="button" className="text-link" aria-label={'Tạo ' + label.toLocaleLowerCase('vi')}>Tạo mới</button>} onCreated={id => onChange({ ...draft, [field]: id })} />
       {query.isError && <button type="button" className="button secondary" onClick={() => void query.refetch()}>Tải lại {label.toLocaleLowerCase('vi')}</button>}
       {query.isSuccess && rows.length === 0 && <span className="dialog-description">Chưa có {label.toLocaleLowerCase('vi')}.</span>}
     </div>;

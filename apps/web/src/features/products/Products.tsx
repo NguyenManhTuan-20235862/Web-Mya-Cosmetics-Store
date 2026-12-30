@@ -327,7 +327,7 @@ export function Products({
   );
 
   if (preview) return (
-    <div className="products-page list-layout viewport-workspace" data-desktop-filters-hidden={hideDesktopFilters}>
+    <div className="products-page filter-page list-layout viewport-workspace" data-desktop-filters-hidden={hideDesktopFilters}>
       <header className="page-heading product-heading">
         <h1 ref={heading} tabIndex={-1}>Hàng hóa</h1>
         <p className="product-preview-note">Dữ liệu mẫu</p>
@@ -355,7 +355,7 @@ export function Products({
   );
 
   return (
-    <div className="products-page work-page">
+    <div className="products-page filter-page work-page">
       <header className="work-bar">
         <h1 ref={heading} tabIndex={-1}>Hàng hóa</h1>
         {toolbar}

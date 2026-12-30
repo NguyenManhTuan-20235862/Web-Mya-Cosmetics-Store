@@ -47,14 +47,16 @@ function AttributeFilters({ choices, selected, onApply }: { choices: FilterOptio
   </fieldset>;
 }
 
-function orderTree(choices: FilterOption[]) {
-  const children = new Map<string, FilterOption[]>();
+type Choice = Pick<FilterOption, 'id' | 'name'> & Partial<Pick<FilterOption, 'parentId' | 'count'>>;
+
+function orderTree(choices: Choice[]) {
+  const children = new Map<string, Choice[]>();
   for (const option of choices) {
     const parent = option.parentId ?? '';
     if (!children.has(parent)) children.set(parent, []);
     children.get(parent)!.push(option);
   }
-  const rows: { option: FilterOption; depth: number }[] = [];
+  const rows: { option: Choice; depth: number }[] = [];
   function visit(parent: string, depth: number) {
     for (const option of children.get(parent) ?? []) {
       rows.push({ option, depth });
@@ -65,14 +67,14 @@ function orderTree(choices: FilterOption[]) {
   return rows;
 }
 
-function FilterGroup({ label, choices, selected, onApply, action, hideLabel = false, placeholder = 'Chọn ' + label.toLocaleLowerCase('vi'), limit = 100 }: {
-  label: string; action?: ReactNode; hideLabel?: boolean; placeholder?: string; limit?: number; choices: FilterOption[]; selected: string[]; onApply: (ids: string[]) => void;
+export function FilterGroup({ label, choices, selected, onApply, action, hideLabel = false, placeholder = 'Chọn ' + label.toLocaleLowerCase('vi'), limit = 100 }: {
+  label: string; action?: ReactNode; hideLabel?: boolean; placeholder?: string; limit?: number; choices: Choice[]; selected: string[]; onApply: (ids: string[]) => void;
 }) {
   const labelId = useId();
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState(selected);
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const text = (o: FilterOption) => o.name;
+  const text = (o: Choice) => o.name;
   const rows = orderTree(choices);
   const matches = rows.filter(({ option }) => text(option).toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi')));
   const chosen = new Set(draft);

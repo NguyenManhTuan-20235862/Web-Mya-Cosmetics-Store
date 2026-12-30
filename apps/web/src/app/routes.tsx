@@ -225,7 +225,7 @@ const stocktakesRoute = {
   label: 'Kiểm kho', group: 'Hàng hóa', section: 'Kho hàng',
   access: 'canViewStocktake',
   render: (access, id) => <Stocktakes key={id} accountId={id} canCreate={access.canCreateStocktake}
-    canViewProduct={access.canViewProducts} canPrint={access.isAdmin} canExport={access.isAdmin} canSnapshotPrint={access.canAccessCashbook}
+    canViewProduct={access.canViewProducts} canPrint={access.isAdmin} canExport={access.isAdmin} canBalance={access.isAdmin} canSnapshotPrint={access.canAccessCashbook}
     canCreateProduct={access.canViewProducts && access.canCreateProduct} canManageUnits={access.canManageUnits}
     canSeeSalePrice={access.canViewSalePrice} canEditPrice={access.canEditPrice} canSeeSuppliers={access.canViewSuppliers} />,
 } satisfies WorkspaceRoute;

@@ -3,10 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { api, type paths } from '@mya/api-client';
 
-export const stocktakeColumnLabels = { code: 'Mã phiếu', createdAt: 'Ngày tạo', status: 'Trạng thái',
+export const stocktakeColumnLabels = { code: 'Mã kiểm kho', createdAt: 'Thời gian', status: 'Trạng thái',
   creator: 'Người tạo', finalizedByName: 'Người chốt/hủy', finalizedAt: 'Thời gian chốt/hủy',
   lineCount: 'Số SKU', countedCount: 'Đã kiểm', differenceCount: 'SKU lệch', totalActual: 'SL thực tế',
-  netDelta: 'Chênh lệch ròng', totalIncrease: 'SL lệch tăng', totalDecrease: 'SL lệch giảm', valueVnd: 'Giá trị lệch',
+  netDelta: 'Tổng chênh lệch', totalIncrease: 'SL lệch tăng', totalDecrease: 'SL lệch giảm', valueVnd: 'Giá trị lệch',
   increaseValueVnd: 'Giá trị lệch tăng', decreaseValueVnd: 'Giá trị lệch giảm', note: 'Ghi chú' } as const;
 export type StocktakeColumn = keyof typeof stocktakeColumnLabels;
 export const stocktakeValueColumns = new Set<StocktakeColumn>(['valueVnd', 'increaseValueVnd', 'decreaseValueVnd']);
@@ -102,15 +102,15 @@ export function StocktakeColumnControl({ accountId, onColumns, canViewValue }: {
       if (!open) { setChosen(query.data?.columns ?? defaultStocktakeColumns); save.reset(); }
       setOpen(!open);
     }}><ListToolbarIcon name="columns" /></button>
-    {open && <div className="stocktake-popover">
+    {open && <div className="stocktake-popover stocktake-columns">
       {query.isPending ? <p role="status">Đang tải…</p> : query.isError ? <>
         <p role="alert" className="status-error">{query.error.message}</p>
         <button type="button" className="button secondary" onClick={() => void query.refetch()}>Thử lại</button>
       </> : <>
-        {(Object.keys(stocktakeColumnLabels) as StocktakeColumn[]).filter(eligible).map(column => <label key={column} className="stocktake-check">
+        <div className="stocktake-column-list">{(Object.keys(stocktakeColumnLabels) as StocktakeColumn[]).filter(eligible).map(column => <label key={column} className="stocktake-check">
           <input type="checkbox" checked={chosen.includes(column)} disabled={save.isPending || (chosen.includes(column) && chosen.length === 1)}
             onChange={e => setChosen(e.target.checked ? [...chosen, column] : chosen.filter(value => value !== column))} />{stocktakeColumnLabels[column]}
-        </label>)}
+        </label>)}</div>
         {save.error && <p className="status-error" role="alert">{save.error.message}</p>}
         <div className="actions">
           <button type="button" className="button" disabled={save.isPending || !chosen.some(eligible)}

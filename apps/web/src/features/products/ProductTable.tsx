@@ -1,7 +1,8 @@
 import {forecastLabel} from './ProductForecast.js';
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { rowClick } from '../../app/row-click.js';
 import { MoreMenu } from '../../app/MoreMenu.js';
 import { BulkProductStatus } from './BulkProductStatus.js';
 import { ProductBusinessStatus } from './ProductBusinessStatus.js';
@@ -19,15 +20,6 @@ const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit'
 const previewColumns = ['sku', 'name', 'salePrice', 'costPrice', 'stock', 'reserved', 'createdAt', 'expectedOut', 'status'] as const;
 const numericColumns = ['salePrice', 'costPrice', 'stock', 'reserved'];
 type TableColumn = typeof previewColumns[number] | 'barcode' | 'minStock' | 'maxStock' | 'category' | 'brand' | 'location' | 'image';
-
-/** Bấm chỗ nào trên hàng cũng mở chi tiết, trừ nút, ô chọn, hộp thoại mở từ hàng và lúc đang bôi chữ. */
-function rowClick(open: () => void) {
-  return (event: MouseEvent<HTMLTableRowElement>) => {
-    if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
-    if (event.target.closest('button, input, label, a') || getSelection()?.toString()) return;
-    open();
-  };
-}
 
 function createdTime(value: string) {
   return <time dateTime={value}>{date.format(new Date(value)).replace(/^(\S+) (\S+)$/u, '$2 $1')}</time>;

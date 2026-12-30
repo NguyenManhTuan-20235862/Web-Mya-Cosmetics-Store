@@ -22,6 +22,12 @@ export function ProductPhotoIcon() {
   </svg>;
 }
 
+/** Ảnh đầu tiên của SKU, dùng ở bảng và kết quả tìm. */
+export function ProductThumb({ productId }: { productId: string }) {
+  const { data } = useQuery({ queryKey: imageKey(productId), queryFn: ({ signal }) => listImages(productId, signal), retry: false, staleTime: 60_000 });
+  return <span className="product-thumb">{data?.[0] ? <img src={data[0].url} alt="" loading="lazy" /> : <ProductPhotoIcon />}</span>;
+}
+
 export function ProductPhotoGallery({ productId, name }: { productId: string; name: string }) {
   const { data, isError, refetch } = useQuery({ queryKey: imageKey(productId),
     queryFn: ({ signal }) => listImages(productId, signal), retry: false });
