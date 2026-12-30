@@ -79,7 +79,7 @@ test('links a real receipt, preserves its snapshot, opens history and downloads 
   expect(saved.status()).toBe(201);
   const supplier = await saved.json();
   await expect(editor).toHaveCount(0);
-  await expect(page.getByLabel('Nhà cung cấp', { exact: true })).toHaveValue(name);
+  await expect(page.getByRole('textbox', { name: 'Nhà cung cấp', exact: true })).toHaveValue(name);
   await expect(page.getByLabel('Số lượng 1')).toHaveValue('2');
   const receipt = page.waitForResponse(r => r.url().endsWith('/api/v1/purchase-receipts') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Lưu tạm' }).click();
