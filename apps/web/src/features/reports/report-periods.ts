@@ -9,7 +9,7 @@ export const reportSections: readonly { id: string; path: string; label: string;
   { id: 'sales', path: '/reports/sales', label: 'Bán hàng', title: 'Báo cáo bán hàng', reports: [
     { report: 'SALES_TIME', label: 'Thời gian' }, { report: 'SALES_GROSS_PROFIT', label: 'Lợi nhuận gộp' }, { report: 'SALES_RETURNS', label: 'Trả hàng' }, { report:'SALES_DISCOUNTS',label:'Giảm giá hóa đơn' }, { report:'SALES_EMPLOYEES',label:'Nhân viên' }] },
   { id: 'booking', path: '/reports/bookings', label: 'Đặt hàng', title: 'Báo cáo đặt hàng', reports: [{ report: 'BOOKING_GOODS', label: 'Hàng hóa' }] },
-  { id: 'goods', path: '/reports/goods', label: 'Hàng hóa', title: 'Báo cáo hàng hóa', reports: [{ report: 'GOODS_SALES', label: 'Bán hàng theo hàng hóa' }, {report:'GOODS_PROFIT',label:'Lợi nhuận'}, {report:'GOODS_STOCK_VALUE',label:'Giá trị kho'}, {report:'GOODS_STOCK_MOVEMENT',label:'Xuất nhập tồn'}, {report:'GOODS_STOCK_DETAIL',label:'Xuất nhập tồn chi tiết'}] },
+  { id: 'goods', path: '/reports/goods', label: 'Hàng hóa', title: 'Báo cáo hàng hóa', reports: [{ report: 'GOODS_SALES', label: 'Bán hàng' }, {report:'GOODS_PROFIT',label:'Lợi nhuận'}, {report:'GOODS_STOCK_VALUE',label:'Giá trị kho'}, {report:'GOODS_STOCK_MOVEMENT',label:'Xuất nhập tồn'}, {report:'GOODS_STOCK_DETAIL',label:'Xuất nhập tồn chi tiết'}] },
   { id: 'customer', path: '/reports/customers', label: 'Khách hàng', title: 'Báo cáo khách hàng', reports: [
     { report: 'CUSTOMER_SALES', label: 'Bán hàng' }, { report: 'CUSTOMER_PROFIT', label: 'Lợi nhuận' }, { report: 'CUSTOMER_DEBT', label: 'Công nợ' }, { report: 'CUSTOMER_GOODS', label: 'Hàng bán theo khách' }] },
   { id: 'supplier', path: '/reports/suppliers', label: 'Nhà cung cấp', title: 'Báo cáo nhà cung cấp', reports: [

@@ -1,3 +1,6 @@
+/* Thanh tên trang không có ô tìm nên tên dài được nằm trọn một dòng. */
+.filter-page.report-page .work-bar h1 { inline-size: auto; white-space: nowrap; }
+
 /* Cột lọc */
 .report-kind { padding-block-end: var(--mya-space-4); border-block-end: 1px solid var(--mya-color-border); }
 .report-export-all { gap: var(--mya-space-2); }
@@ -76,16 +79,31 @@
 .report-column[data-active] { color: var(--mya-color-text); font-weight: 600; }
 .report-column > small { align-self: end; font-size: 0.75rem; }
 .report-reading { min-block-size: 1.5rem; text-align: center; font-variant-numeric: tabular-nums; }
-/* Mọi dòng chung ba cột, nên cột biểu đồ luôn cùng gốc và cùng thang. */
-.report-chart { display: grid; grid-template-columns: minmax(0, max-content) minmax(2rem, 1fr) max-content; gap: var(--mya-space-1) var(--mya-space-3); margin: 0; padding: 0; list-style: none; }
+/* Mọi dòng chung ba cột, nên thanh luôn cùng gốc và cùng thang. Dòng sát nhau để vạch lưới liền từ trên xuống. */
+.report-chart { display: grid; grid-template-columns: minmax(0, max-content) minmax(2rem, 1fr) max-content; column-gap: var(--mya-space-3); margin: 0; padding: 0; list-style: none; }
 .report-chart > li, .report-chart-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
-.report-chart-row { align-items: center; min-block-size: var(--mya-size-control); padding: var(--mya-space-1) var(--mya-space-2); border: 0; border-radius: var(--mya-radius-control); background: none; color: inherit; font: inherit; outline-offset: -3px; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
-.report-chart-row > :first-child { max-inline-size: 24rem; }
+.report-chart-row { align-items: center; min-block-size: 2.5rem; padding: 0; border: 0; border-radius: var(--mya-radius-badge); background: none; color: inherit; font: inherit; font-size: 0.8125rem; outline-offset: -3px; overflow-wrap: anywhere; cursor: pointer; }
+.report-chart-row > :first-child { max-inline-size: 22rem; padding-block: var(--mya-space-1); text-align: end; }
 .report-chart-row:hover { background: var(--mya-color-row-hover); }
 .report-chart-row > :last-child { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.report-chart-track { position: relative; block-size: 1rem; background: linear-gradient(to right, var(--mya-color-control-border) 1px, transparent 1px); }
-.report-chart[data-signed] .report-chart-track { background: linear-gradient(to right, transparent calc(50% - 0.5px), var(--mya-color-control-border) calc(50% - 0.5px), var(--mya-color-control-border) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
-.report-chart-track i { position: absolute; inset-block: 0; border-radius: 2px; background: var(--mya-color-primary); }
+.report-chart-track { position: relative; align-self: stretch; background: linear-gradient(to right, var(--mya-color-border) 1px, transparent 1px) 0 0 / calc((100% - 1px) / var(--report-parts)) 100%; }
+.report-chart-track > * { position: absolute; }
+.report-chart-track > b { inset-block: 0; inline-size: 1px; background: var(--mya-color-control-border); }
+.report-chart-track > i { inset-block: calc(50% - 0.5rem); border-radius: 2px; background: var(--mya-color-primary); }
+.report-chart-row:hover i { background: var(--mya-color-primary-hover); }
+.report-chart-axis > div { grid-column: 2; position: relative; block-size: 1.75rem; border-block-start: 1px solid var(--mya-color-control-border); color: var(--mya-color-text-muted); font-size: 0.75rem; }
+.report-chart-axis span { position: absolute; inset-block-end: 0; white-space: nowrap; translate: -50% 0; }
+.report-merge { display: grid; gap: var(--mya-space-2); }
+
+@media (width < 64rem) {
+  /* Tên dài nằm trên, cột và số nằm dưới. */
+  .report-chart { grid-template-columns: minmax(2rem, 1fr) max-content; row-gap: var(--mya-space-2); }
+  .report-chart-row > :first-child { grid-column: 1 / -1; max-inline-size: none; text-align: start; }
+  .report-chart-track { min-block-size: 1.5rem; }
+  .report-chart-axis > div { grid-column: 1; }
+  .report-chart-axis span:nth-child(even) { display: none; }
+  .report-chart-axis span:first-child { translate: 0 0; }
+}
 
 @media (width < 48rem) {
   /* Điện thoại đã có chụm để phóng to; bỏ cụm này để số liệu lên sớm hơn. */
@@ -101,8 +119,4 @@
   .report-page .report-table[data-cards] > tbody > .report-day { background: var(--mya-color-table-header); }
   .report-table[data-cards] .report-day > td:not([data-label]) { display: none; }
   .report-columns { grid-template-columns: 3.5rem minmax(0, 1fr); block-size: 18rem; }
-  /* Tên dài nằm trên, cột và số nằm dưới. */
-  .report-chart { grid-template-columns: minmax(2rem, 1fr) max-content; }
-  .report-chart-row { row-gap: var(--mya-space-1); }
-  .report-chart-row > :first-child { grid-column: 1 / -1; max-inline-size: none; }
 }

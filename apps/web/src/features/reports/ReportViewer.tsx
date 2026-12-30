@@ -28,6 +28,20 @@ const titles:Record<Filters['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',D
   CUSTOMER_SALES:'Báo cáo bán hàng theo khách',CUSTOMER_PROFIT:'Báo cáo lợi nhuận theo khách',CUSTOMER_DEBT:'Báo cáo công nợ khách hàng',CUSTOMER_GOODS:'Báo cáo hàng bán theo khách',
   SUPPLIER_PURCHASES:'Báo cáo nhập hàng theo nhà cung cấp',SUPPLIER_DEBT:'Báo cáo công nợ nhà cung cấp',SUPPLIER_GOODS:'Báo cáo hàng nhập theo nhà cung cấp',
   EMPLOYEE_SALES:'Báo cáo bán hàng theo nhân viên',EMPLOYEE_PROFIT:'Báo cáo lợi nhuận theo nhân viên',EMPLOYEE_GOODS:'Báo cáo hàng bán theo nhân viên'};
+const groupedNames={SKU:'sản phẩm',PRODUCT:'hàng hóa',GROUP:'nhóm hàng'};
+/** Tên hai biểu đồ Top 10. Báo cáo không có tên riêng thì ghép từ tên cột tiền máy chủ trả. */
+function topTitles(data:Page):{value:string;quantity:string}{
+  const goods=groupedNames[data.filters.groupBy??'SKU'],net=' (đã trừ trả hàng)';
+  const value:Partial<Record<Filters['report'],string>>={GOODS_SALES:goods+' doanh thu cao nhất'+net,GOODS_PROFIT:goods+' lợi nhuận cao nhất'+net,GOODS_STOCK_VALUE:'sản phẩm có giá trị kho cao nhất',
+    CUSTOMER_SALES:'khách hàng mua nhiều nhất'+net,CUSTOMER_PROFIT:'khách hàng mang lại lợi nhuận cao nhất'+net,CUSTOMER_DEBT:'khách hàng nợ nhiều nhất',CUSTOMER_GOODS:'mặt hàng theo khách có doanh thu cao nhất'+net,
+    SUPPLIER_PURCHASES:'nhà cung cấp nhập hàng nhiều nhất'+net,SUPPLIER_DEBT:'nhà cung cấp cần trả nhiều nhất',SUPPLIER_GOODS:'mặt hàng theo nhà cung cấp có giá trị nhập cao nhất'+net,
+    EMPLOYEE_SALES:'nhân viên doanh thu cao nhất'+net,SALES_EMPLOYEES:'nhân viên doanh thu cao nhất'+net,EMPLOYEE_PROFIT:'nhân viên mang lại lợi nhuận cao nhất'+net,EMPLOYEE_GOODS:'mặt hàng theo nhân viên có doanh thu cao nhất'+net};
+  const quantity:Partial<Record<Filters['report'],string>>={BOOKING_GOODS:'hàng hóa được đặt nhiều nhất',GOODS_SALES:goods+' bán chạy theo số lượng'+net,GOODS_PROFIT:goods+' bán chạy theo số lượng'+net,
+    GOODS_STOCK_VALUE:'sản phẩm tồn nhiều nhất',GOODS_STOCK_MOVEMENT:'sản phẩm tồn nhiều nhất',CUSTOMER_GOODS:'mặt hàng theo khách bán chạy theo số lượng'+net,
+    SUPPLIER_GOODS:'mặt hàng theo nhà cung cấp nhập nhiều nhất theo số lượng'+net,EMPLOYEE_GOODS:'mặt hàng theo nhân viên bán chạy theo số lượng'+net};
+  const report=data.filters.report;
+  return {value:'Top 10 '+(value[report]??'theo '+shortLabel(data.projection?.topLabel??amountLabel(data)).toLocaleLowerCase('vi')),quantity:'Top 10 '+(quantity[report]??'theo số lượng')};
+}
 const keyFor=(accountId:string,id:string|undefined,page:number,find:string)=>['reports',accountId,id,page,find];
 const deliveryPeriods=[{title:'Theo ngày',items:[['today',reportPeriods.today],['yesterday',reportPeriods.yesterday]] as const},{title:'Theo tuần',items:[['thisWeek',reportPeriods.thisWeek]] as const}];
 
@@ -193,6 +207,7 @@ export function ReportViewer({accountId,section,canExport=true,canPrint=true,can
   const chartable=mode!=='GOODS_STOCK_DETAIL'&&(!daily||admin||canMoney),chart=view==='chart'&&chartable;
   const periodName=period==='custom'?'':' '+reportPeriods[period].toLocaleLowerCase('vi');
   const quantities=data?.projection?.quantityTop;
+  const quantityChart=data&&!!quantities?.length&&<QuantityChart items={quantities} title={topTitles(data).quantity}/>;
   const panel=useId(),findId=useId();
   const [open,setOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
   const tool=(icon:ToolbarIconName,label:string,onClick:()=>void,disabled=false,className='')=><button type="button" className={'button secondary '+className} aria-label={label} title={label} disabled={disabled} onClick={onClick}><ListToolbarIcon name={icon}/></button>;
@@ -211,8 +226,9 @@ export function ReportViewer({accountId,section,canExport=true,canPrint=true,can
           {!chart&&<div className="field report-orientation"><select aria-label="Hướng giấy" value={orientation} onChange={e=>setOrientation(e.target.value==='landscape'?'landscape':'portrait')}>
             <option value="portrait">Hiển thị dọc</option><option value="landscape">Hiển thị ngang</option></select></div>}
         </fieldset>
+        {grouping&&<div className="report-merge">{([['PRODUCT','Gộp hàng hóa cùng loại'],['GROUP','Gộp theo nhóm hàng']] as const).map(([value,name])=>
+          <label key={value} className="work-choice"><input type="checkbox" checked={groupBy===value} onChange={e=>setGroupBy(e.target.checked?value:'SKU')}/> {name}</label>)}</div>}
         {reports.length>0&&<label className="field">Mối quan tâm<select value={mode} onChange={e=>choose(e.target.value)}>{reports.map(x=><option key={x.report} value={x.report}>{x.label}</option>)}</select></label>}
-        {grouping&&<label className="field">Gộp theo<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}>{Object.entries(groupings).map(([value,name])=><option key={value} value={value}>{name}</option>)}</select></label>}
         <div className="work-filter-group">
           <FilterDate label={booking?'Thời gian đặt hàng':'Thời gian'} groups={periodGroups} preset={period} from={from} to={to} allTime={false} isValid={reportRange} invalidText="Chọn khoảng không quá 31 ngày, ngày đầu không sau ngày cuối."
             onPreset={pickPeriod} onRange={(start,end)=>{setPeriod('custom');setRange({from:start,to:end});}}/>
@@ -229,7 +245,7 @@ export function ReportViewer({accountId,section,canExport=true,canPrint=true,can
         {booking&&<FilterGroup label="Trạng thái" choices={bookingStates} selected={bookingStatuses} onApply={setBookingStatuses}/>}
         {customer&&<CustomerPick options={distinctLabels(options.data?.customers??[]).map((o,i)=>({...o,searchText:options.data!.customers[i]!.searchText??null}))} walkIn={walkIn} value={!walkIn&&customerId==='walk-in'?'':customerId}
           placeholder={admin&&(booking||partyCustomer)?'Theo mã, tên, số điện thoại':'Theo tên khách'} onChange={setCustomerId}/>}
-        {supplier&&<FilterGroup label="Nhà cung cấp" choices={choices(options.data?.suppliers)} selected={supplierIds} onApply={setSupplierIds} limit={50}/>}
+        {supplier&&<FilterGroup label="Nhà cung cấp" choices={choices(options.data?.suppliers)} selected={supplierIds} placeholder={options.data?.suppliers?.some(x=>x.searchText)?'Theo mã, tên, số điện thoại':'Theo mã, tên'} onApply={setSupplierIds} limit={50}/>}
         {skuFilter&&<label className="field">Hàng hóa<input type="search" placeholder={mode==='DAILY_GOODS'?'Nhập đúng mã hàng':'Theo mã, tên hàng'} value={sku} maxLength={100} onChange={e=>setSku(e.target.value)}/></label>}
         {category&&<FilterGroup label="Nhóm hàng" choices={choices(options.data?.categories)} selected={categoryIds} onApply={setCategoryIds} limit={50}/>}
         {seller&&<FilterGroup label="Nhân viên" choices={choices(options.data?.sellers)} selected={sellerIds} onApply={setSellerIds} limit={50}/>}
@@ -267,8 +283,9 @@ export function ReportViewer({accountId,section,canExport=true,canPrint=true,can
           :!data?<p className="work-state" role="status">Đang tải báo cáo…</p>
           :chart?<>
             {hours&&!goods&&<DayChart data={data} title={mode==='SALES_GROSS_PROFIT'?'Doanh thu thuần'+periodName:shortLabel(amountLabel(data))+periodName}/>}
-            {!!quantities?.length&&<QuantityChart items={quantities} title={booking?'Top 10 hàng hóa được đặt nhiều nhất':'Top 10 theo số lượng'}/>}
-            {data.projection?.money!==false&&<TopChart data={data} title={'Top 10 theo '+shortLabel(data.projection?.topLabel??amountLabel(data)).toLocaleLowerCase('vi')}/>}
+            {booking&&quantityChart}
+            {data.projection?.money!==false&&<TopChart data={data} title={topTitles(data).value}/>}
+            {!booking&&quantityChart}
             <p className="work-hint report-chart-note">{periodText(data.filters)}{appliedFilters(data.filters,options.data).map(([name,value])=>'; '+name.toLocaleLowerCase('vi')+': '+value).join('')}. Dòng thiếu dữ liệu nguồn không xếp hạng.</p>
           </>:<ReportSheet key={data.id} data={data} title={titles[data.filters.report]} applied={appliedFilters(data.filters,options.data)} sourceLink={sourceLink} finding={!!find}/>}
         </div>
