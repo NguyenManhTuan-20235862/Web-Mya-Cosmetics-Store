@@ -33,13 +33,17 @@ export function returnedValue(netVnd:string,sold:number,remaining:number,quantit
   const net=BigInt(netVnd),prior=BigInt(sold-remaining),denom=BigInt(sold);
   return halfUp(net*(prior+BigInt(quantity)),denom)-halfUp(net*prior,denom);
 }
-export function DiscountControl({label,text=label,rule,disabled=false,onChange}:{label:string;text?:string;rule:DiscountRule;disabled?:boolean;onChange:(rule:DiscountRule)=>void}) {
+export function DiscountControl({label,text=label,rule,disabled=false,segmented=false,onChange}:{label:string;text?:string;/** Chọn VND hoặc % bằng nút nằm ngay trong ô nhập. */segmented?:boolean;rule:DiscountRule;disabled?:boolean;onChange:(rule:DiscountRule)=>void}) {
   function edit(e:ChangeEvent<HTMLInputElement>) {
     const value=e.target.value;
     if(/^\d{0,3}(?:\.\d{0,6})?$/u.test(value))onChange({...rule,value});
   }
+  const input=rule.kind==='AMOUNT'?<MoneyInput disabled={disabled} aria-label={label+' - giá trị'} value={rule.value} onValueChange={value=>onChange({...rule,value})}/>
+    :<input disabled={disabled} aria-label={label+' - giá trị'} inputMode="decimal" value={rule.value} onChange={edit}/>;
+  if(segmented)return <span className="pos-discount"><span>{text}</span><span className="pos-discount-box">{input}<span role="group" aria-label={label+' - loại'}>
+    {(['AMOUNT','PERCENT'] as const).map(kind=><button key={kind} type="button" disabled={disabled} aria-pressed={rule.kind===kind}
+      onClick={()=>{if(rule.kind!==kind)onChange({kind,value:'0'});}}>{kind==='AMOUNT'?'VND':'%'}</button>)}</span></span></span>;
   return <span className="discount-control"><label>{text} <select disabled={disabled} aria-label={label+' - lo\u1ea1i'} value={rule.kind} onChange={e=>onChange({kind:e.target.value as DiscountRule['kind'],value:'0'})}>
     <option value="AMOUNT">VND</option><option value="PERCENT">%</option></select></label>{' '}
-    {rule.kind==='AMOUNT'?<MoneyInput disabled={disabled} aria-label={label+' - giá trị'} value={rule.value} onValueChange={value=>onChange({...rule,value})}/>
-    :<input disabled={disabled} aria-label={label+' - giá trị'} inputMode="decimal" value={rule.value} onChange={edit}/>}</span>;
+    {input}</span>;
 }
