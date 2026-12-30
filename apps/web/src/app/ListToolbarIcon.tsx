@@ -35,6 +35,7 @@ const iconShapes = {
   arrowDown: <path d="M12 5v14m-5-5 5 5 5-5" />,
   grid: <path d="M4.5 4.5h5.5V10H4.5zm9.5 0h5.5V10H14zM4.5 14h5.5v5.5H4.5zm9.5 0h5.5v5.5H14z" />,
   eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></>,
+  tag: <path d="M4 4h7.5l8.5 8.5-7.5 7.5L4 11.5zM8 8h.01" />,
   bulb: <path d="M9 16.5c0-1.6-3-3-3-6.5a6 6 0 0 1 12 0c0 3.5-3 4.9-3 6.5zM9.5 19.5h5" />,
   info: <path d="M12 5v9m0 4.5v.1" />,
   save: <path d="M5 5h11l3 3v11H5zm3 0v4.5h7V5m-7 14v-6h8v6" />,

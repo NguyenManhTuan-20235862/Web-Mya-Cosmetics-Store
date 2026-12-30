@@ -5,12 +5,13 @@ import { api } from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
 import { supplierResult } from '../suppliers/supplier-directory.js';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { WorkColumns } from '../../app/WorkColumns.js';
 import { TableExport } from '../products/ProductCatalogExport.js';
 import { isUncertain, receiptApi, receiptMoney, type ReceiptColumn, type ReceiptFilters, type ReceiptRow } from './receipt-workspace.js';
 
 export const receiptColumns: Record<ReceiptColumn, string> = {
-  code: 'Mã nhập hàng', completedAt: 'Thời gian nhập', createdAt: 'Thời gian tạo', supplierCode: 'Mã NCC',
+  code: 'Mã nhập hàng', completedAt: 'Thời gian', createdAt: 'Thời gian tạo', supplierCode: 'Mã NCC',
   supplier: 'Nhà cung cấp', receiverName: 'Người nhập', createdByName: 'Người tạo', itemCount: 'Số mặt hàng',
   totalMinor: 'Cần trả NCC', note: 'Ghi chú', status: 'Trạng thái',
   returnCodes: 'Mã trả hàng nhập', updatedAt: 'Ngày cập nhật', quantityTotal: 'Tổng số lượng',
@@ -29,43 +30,40 @@ export function ReceiptColumnsControl({ columns, admin, onSaved }: {
     onSave={async next => onSaved(await receiptApi.saveColumns(next ?? []))} />;
 }
 
-export function ReceiptExport({ ids, filters, disabled }: { ids: string[]; filters: ReceiptFilters; disabled: boolean }) {
+export function ReceiptExport({ ids, filters, disabled = false }: { ids: string[]; filters: ReceiptFilters; disabled?: boolean }) {
   return <TableExport title="Xuất danh sách phiếu nhập" prefix="PhieuNhap_DanhSach" disabled={disabled}
-    description={ids.length ? 'Xuất đúng ' + ids.length + ' phiếu đã chọn.' : 'Xuất toàn bộ phiếu theo bộ lọc hiện tại.'}
+    description={ids.length ? 'Xuất đúng ' + ids.length + ' phiếu.' : 'Xuất toàn bộ phiếu theo bộ lọc hiện tại.'}
     success="Đã tạo tệp danh sách phiếu nhập." request={format => receiptApi.exportFile(format, ids, filters)} />;
 }
 
-export function ReceiptChangeDialog({ row, kind, onSaved }: { row: ReceiptRow; kind: 'cancel' | 'note'; onSaved: () => void }) {
+export function ReceiptCancelDialog({ row, onSaved }: { row: ReceiptRow; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState('');
+  const [reason, setReason] = useState('');
   const once = useSubmitOnce();
   const mutation = useMutation({
-    mutationFn: () => kind === 'cancel' ? receiptApi.cancel(row.id, row.version, value.trim()) : receiptApi.note(row.id, row.version, value),
+    mutationFn: () => receiptApi.cancel(row.id, row.version, reason.trim()),
     onSuccess: () => { setOpen(false); onSaved(); },
   });
   return <Dialog.Root open={open} onOpenChange={next => {
     if (mutation.isPending) return;
-    if (next) { setValue(kind === 'note' ? row.note : ''); mutation.reset(); }
+    if (next) { setReason(''); mutation.reset(); }
     setOpen(next);
   }}>
-    <Dialog.Trigger asChild><button type="button" className={'button secondary' + (kind === 'cancel' ? ' work-danger' : '')}>{kind === 'cancel' ? 'Hủy phiếu tạm' : 'Sửa ghi chú'}</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button type="button" className="button secondary"><ListToolbarIcon name="trash" /> Hủy</button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
-      <Dialog.Title>{kind === 'cancel' ? 'Hủy phiếu tạm ' : 'Sửa ghi chú '}{row.code}</Dialog.Title>
-      <Dialog.Description>{kind === 'cancel' ? 'Phiếu vẫn lưu trong lịch sử. Hủy phiếu tạm không làm thay đổi tồn hay tiền.' : 'Chỉ ghi chú được sửa; dòng hàng, số tiền và bản phiếu cũ được giữ nguyên.'}</Dialog.Description>
+      <Dialog.Title>Hủy phiếu tạm {row.code}</Dialog.Title>
+      <Dialog.Description>Phiếu vẫn lưu trong lịch sử. Hủy phiếu tạm không làm thay đổi tồn hay tiền.</Dialog.Description>
       <form className="dialog-form" onSubmit={event => {
         event.preventDefault();
-        if (!mutation.isPending && (kind === 'note' || value.trim())) once(() => mutation.mutateAsync());
+        if (!mutation.isPending && reason.trim()) once(() => mutation.mutateAsync());
       }}>
-        <label className="field">{kind === 'cancel' ? 'Lý do hủy' : 'Ghi chú'}
-          <textarea maxLength={500} rows={4} required={kind === 'cancel'} disabled={mutation.isPending}
-            value={value} onChange={event => setValue(event.target.value)} />
+        <label className="field">Lý do hủy
+          <textarea maxLength={500} rows={4} required disabled={mutation.isPending} value={reason} onChange={event => setReason(event.target.value)} />
         </label>
         {mutation.error && <p role="alert" className="status-error">{mutation.error.message}</p>}
         <div className="dialog-foot">
           <Dialog.Close asChild><button className="button secondary" type="button" disabled={mutation.isPending}>Bỏ qua</button></Dialog.Close>
-          <button className={'button' + (kind === 'cancel' ? ' danger' : '')} type="submit" disabled={mutation.isPending || (kind === 'cancel' && !value.trim())}>
-            {kind === 'cancel' ? 'Xác nhận hủy phiếu' : 'Lưu ghi chú'}
-          </button>
+          <button className="button danger" type="submit" disabled={mutation.isPending || !reason.trim()}>Xác nhận hủy phiếu</button>
         </div>
       </form>
     </Dialog.Content></Dialog.Portal>
@@ -163,7 +161,7 @@ export function ReceiptComplete({ row, onDone }: { row: ReceiptRow; onDone: () =
     onSuccess: () => { setOpen(false); onDone(); },
   });
   return <Dialog.Root open={open} onOpenChange={next => { if (!busy && !complete.isPending) { setOpen(next); if (next) complete.reset(); } }}>
-    <Dialog.Trigger asChild><button type="button" className="button">Hoàn thành</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button type="button" className="button"><ListToolbarIcon name="check" /> Hoàn thành</button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
       <Dialog.Title>Hoàn thành phiếu {row.code}</Dialog.Title>
       <Dialog.Description>{row.workspace ? 'Kiểm tra số tiền trước khi ghi kho và sổ công nợ.'

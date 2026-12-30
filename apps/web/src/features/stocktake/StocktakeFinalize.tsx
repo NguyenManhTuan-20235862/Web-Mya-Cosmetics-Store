@@ -83,10 +83,10 @@ export function StocktakeFinalize({ draft, accountId, children, end }: { draft: 
   const costing = preview.data?.lines.filter(line => line.requiresInitialCost || line.issue === 'COST_INVALID' || Object.hasOwn(costs, line.productId)) ?? [];
   const canSubmit = !!preview.data?.canBalance && !!preview.data.previewToken && !preview.isFetching && !costDirty;
   return <Dialog.Root open={mode !== null} onOpenChange={open => { if (!open && !save.isPending) close(); }}>
-    <div className="work-detail-actions stocktake-detail-foot">
+    <div className="work-detail-actions work-doc-foot">
       {draft.canCancel && <button type="button" className="button secondary" data-stocktake-cancel onClick={() => start('cancel')}><ListToolbarIcon name="trash" /> Hủy</button>}
       {children}
-      <div className="stocktake-foot-end">
+      <div className="work-doc-foot-end">
         {draft.canBalance && <button type="button" className="button" data-stocktake-balance onClick={() => start('balance')}><ListToolbarIcon name="check" /> Cân bằng kho</button>}
         {end}
       </div>

@@ -305,3 +305,39 @@
   .work-table[data-cards] > tbody > tr[data-open] { background: var(--mya-color-selected); box-shadow: inset 3px 0 var(--mya-color-primary); }
   .work-table[data-cards] > tbody > tr:has(> .work-detail-cell), .work-table[data-cards] > tbody > tr > .work-detail-cell { display: block; block-size: auto; }
 }
+
+/* Chi tiết phiếu mở trong danh sách: tab, dòng thông tin, bảng hàng có ô tìm, ghi chú cạnh tổng, chân nút */
+.work-detail.work-doc { gap: var(--mya-space-4); padding-block: 0; }
+.work-doc-tab { display: flex; margin-inline: calc(-1 * var(--mya-space-3)); padding-inline: var(--mya-space-4); border-block-end: 1px solid var(--mya-color-border); }
+.work-doc-tab > span { display: inline-flex; align-items: center; min-block-size: 2.875rem; border-block-end: 2px solid var(--mya-color-primary); color: var(--mya-color-primary); font-weight: 600; }
+.work-doc .work-detail-head h3 { font-size: 1.125rem; }
+.work-doc-facts { display: flex; flex-wrap: wrap; gap: var(--mya-space-1) 0; margin: 0; }
+.work-doc-facts + .work-doc-facts { margin-block-start: calc(-1 * var(--mya-space-2)); }
+.work-doc-facts > div { display: flex; gap: var(--mya-space-2); min-inline-size: 0; }
+.work-doc-facts > div + div { margin-inline-start: var(--mya-space-3); padding-inline-start: var(--mya-space-3); border-inline-start: 1px solid var(--mya-color-border); }
+.work-doc-facts dt { flex: none; color: var(--mya-color-text-muted); }
+.work-doc-facts dd { margin: 0; overflow-wrap: anywhere; }
+.work-doc-lines .work-table > thead > tr:first-child > th { background: var(--mya-color-table-header); }
+.work-doc-lines .work-doc-find > td { padding-block: var(--mya-space-2); background: var(--mya-color-surface); }
+.work-doc-find input { inline-size: 100%; min-inline-size: 8rem; max-inline-size: 20rem; min-block-size: var(--mya-size-control); padding-inline: var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; font-weight: 400; }
+.work-doc-lines .text-link { text-decoration: none; }
+.work-doc-lines .text-link:hover { text-decoration: underline; }
+.work-doc-summary { display: grid; grid-template-columns: minmax(0, 40rem) minmax(0, 20rem); justify-content: space-between; gap: var(--mya-space-4) var(--mya-space-6); }
+.work-doc-summary .work-totals { align-content: start; inline-size: 100%; gap: var(--mya-space-3); }
+.work-doc-summary .work-totals dd { font-weight: 500; }
+.work-doc-note { display: grid; grid-template-rows: 1fr auto; gap: var(--mya-space-2); }
+.work-doc-note > textarea { inline-size: 100%; min-block-size: 7.5rem; padding: var(--mya-space-2) var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; resize: vertical; }
+.work-doc-foot { margin-inline: calc(-1 * var(--mya-space-3)); padding: var(--mya-space-3) var(--mya-space-4); }
+.work-doc-foot-end { display: flex; flex-wrap: wrap; gap: var(--mya-space-2); margin-inline-start: auto; }
+.work-doc-foot > .button.secondary, .work-doc-foot > .stocktake-disclosure > .button.secondary { padding-inline: var(--mya-space-2); border-color: transparent; background: none; color: var(--mya-color-text); font-weight: 500; }
+.work-doc-foot > .button.secondary:hover, .work-doc-foot > .stocktake-disclosure > .button.secondary:hover { background: var(--mya-color-selected); text-decoration: none; }
+@media (width < 48rem) {
+  .work-doc-summary { grid-template-columns: minmax(0, 1fr); }
+  .work-doc-facts { display: grid; }
+  .work-doc-facts > div + div { margin: 0; padding: 0; border: 0; }
+  .work-doc-lines > .work-table[data-cards] > thead > .work-doc-find:not(.work-total) { display: grid; }
+  .work-doc-lines .work-doc-find > td:empty { display: none; }
+  .work-doc-find input { min-block-size: var(--mya-size-action-prominent); }
+  .work-doc-foot-end { inline-size: 100%; }
+  .work-doc-foot-end > .button { flex: 1; }
+}

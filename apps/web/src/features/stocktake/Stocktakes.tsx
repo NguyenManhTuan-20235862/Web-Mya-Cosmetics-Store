@@ -118,23 +118,23 @@ function DraftDetailBody({ draft, accountId, canExport, canPrint, canSnapshotPri
   const note = useStocktakeNote(draft, accountId);
   const snapshot = canPrint && canSnapshotPrint && draft.status === 'BALANCED';
   const closed = draft.status === 'BALANCED' ? 'cân bằng' : 'hủy';
-  return <section className="work-detail stocktake-detail" aria-label="Chi tiết phiếu kiểm kho">
-    <h2 className="stocktake-detail-tab"><span>Thông tin</span></h2>
+  return <section className="work-detail work-doc" aria-label="Chi tiết phiếu kiểm kho">
+    <h2 className="work-doc-tab"><span>Thông tin</span></h2>
     <div className="work-detail-head">
       <h3>{draft.code}</h3><span className={'stocktake-status ' + draft.status}>{stocktakeStatus[draft.status]}</span>
     </div>
-    <dl className="stocktake-facts">
+    <dl className="work-doc-facts">
       <div><dt>Người tạo:</dt><dd>{draft.creator}</dd></div>
       <div><dt>Ngày tạo:</dt><dd>{date.format(new Date(draft.createdAt))}</dd></div>
     </dl>
-    {draft.finalizedAt && <dl className="stocktake-facts">
+    {draft.finalizedAt && <dl className="work-doc-facts">
       {draft.finalizedByName && <div><dt>Người {closed}:</dt><dd>{draft.finalizedByName}</dd></div>}
       <div><dt>Ngày {closed}:</dt><dd>{date.format(new Date(draft.finalizedAt))}</dd></div>
       {draft.cancelReason && <div><dt>Lý do hủy:</dt><dd>{draft.cancelReason}</dd></div>}
     </dl>}
     <DetailLines lines={draft.lines} canViewProduct={canViewProduct} showCost={canExport&&draft.status==='DRAFT'} />
-    <div className="stocktake-detail-summary">
-      <form id={noteForm} className="stocktake-note-form" onSubmit={event => { event.preventDefault(); if (!note.save.isPending && note.changed) note.save.mutate(); }}>
+    <div className="work-doc-summary">
+      <form id={noteForm} className="work-doc-note" onSubmit={event => { event.preventDefault(); if (!note.save.isPending && note.changed) note.save.mutate(); }}>
         <textarea aria-label="Ghi chú phiếu" placeholder="Ghi chú" maxLength={1000} readOnly={!draft.canEditNote} disabled={note.save.isPending}
           value={note.value} onChange={event => note.setValue(event.target.value)} />
         {note.save.error && <p role="alert" className="status-error">{note.save.error.message}</p>}
@@ -414,7 +414,7 @@ function DraftForm(props: Props & {
       onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void previewImport(file); }} /></label>
     <button type="button" className="button secondary" disabled={template.isPending} onClick={() => template.mutate()}><ListToolbarIcon name="export" /> Tải mẫu Excel</button>
   </>;
-  return <div className="work-page receipt-entry stocktake-entry" data-side-closed={!sideOpen || undefined}>
+  return <div className="work-page receipt-entry entry-page stocktake-entry" data-side-closed={!sideOpen || undefined}>
     <FormBar title="Kiểm kho" back={stocktakeHref(formParams,props.draft?{draft:props.draft.id}:{})}>
       <div ref={searchBox} className="list-search stocktake-search" onKeyDown={event => {
         if (event.key === 'Escape' && finding) { event.preventDefault(); setFinding(false); }
@@ -426,11 +426,11 @@ function DraftForm(props: Props & {
               onFocus={() => { if (submitted || submittedCategory) setFinding(true); }} onChange={event => setSearch(event.target.value)} />
           </label>
         </form>
-        <div className="stocktake-search-tools">
+        <div className="receipt-entry-tools">
           <StocktakeCategoryPicker categories={categories.data ?? []} value={submittedCategory} disabled={frozen || categories.isPending}
             failed={categories.isError} onRetry={() => void categories.refetch()} onApply={id => { setSubmittedCategory(id); setFinding(!!id || submitted.length > 0); }} />
           {props.canCreateProduct && rows.length < 100 && !frozen && <ProductCreateDialog singleOnly catalog={productCatalog}
-            launcher={{ button: <button ref={createProduct} type="button" className="stocktake-search-tool" aria-label="Tạo hàng hóa" title="Tạo hàng hóa"><ListToolbarIcon name="plus" /></button>,
+            launcher={{ button: <button ref={createProduct} type="button" className="receipt-entry-tool" aria-label="Tạo hàng hóa" title="Tạo hàng hóa"><ListToolbarIcon name="plus" /></button>,
               restoreFocus: () => createProduct.current?.focus() }}
             canManageUnits={props.canManageUnits} canSeeSalePrice={props.canSeeSalePrice} canEditPrice={props.canEditPrice}
             canSeeSuppliers={props.canSeeSuppliers} onCreated={() => undefined} onSingleCreated={product => {
@@ -448,14 +448,14 @@ function DraftForm(props: Props & {
             const existing = rows.find(row => row.productId === item.id);
             const changed = existing && stocktakeBasisChanged(existing, item);
             return <li key={item.id}>
-              <button type="button" className="stocktake-result" disabled={frozen || (rows.length >= 100 && !existing)} onClick={() => put(item)}>
+              <button type="button" className="receipt-entry-result" disabled={frozen || (rows.length >= 100 && !existing)} onClick={() => put(item)}>
                 {view.photos && props.canViewProduct && <ProductThumb productId={item.id} />}
                 <span><strong>{item.name}</strong>
-                  <span className="stocktake-result-facts"><span>{item.sku}</span>
+                  <span className="receipt-entry-result-facts"><span>{item.sku}</span>
                     {props.canSeeSalePrice&&item.salePriceVnd!==undefined&&<span>Giá: {item.salePriceVnd===null?'—':formatStocktakeVnd(item.salePriceVnd)}</span>}</span>
-                  <span className="stocktake-result-facts"><span>Tồn: {number(item.onHand)} {item.unit}</span>
+                  <span className="receipt-entry-result-facts"><span>Tồn: {number(item.onHand)} {item.unit}</span>
                     {!item.active && <span>Ngừng kinh doanh</span>}{changed && <span>Lấy tồn mới</span>}</span></span>
-                {existing && !changed && <span className="stocktake-result-added"><ListToolbarIcon name="check" /><span className="sr-only">Đã có trong phiếu</span></span>}
+                {existing && !changed && <span className="receipt-entry-result-added"><ListToolbarIcon name="check" /><span className="sr-only">Đã có trong phiếu</span></span>}
               </button>
             </li>;
           })}</ul>
@@ -481,7 +481,7 @@ function DraftForm(props: Props & {
           </div>
         </MoreMenu>
         <MoreMenu label="Lưu ý khi kiểm kho" icon="info" keepOpen>
-          <ul className="stocktake-hints"><li>Dòng chưa đếm để trống. Nhập 0 nếu đã đếm và không còn hàng.</li>
+          <ul className="receipt-entry-hints"><li>Dòng chưa đếm để trống. Nhập 0 nếu đã đếm và không còn hàng.</li>
             <li>Mỗi phiếu tối đa 100 SKU.</li><li>Phiếu tạm không thay đổi tồn kho.</li></ul>
         </MoreMenu>
       </div>
@@ -502,7 +502,7 @@ function DraftForm(props: Props & {
         {importing && <p className="work-notice" role="status">Đang kiểm tra toàn bộ file…</p>}
         {message && <p className="work-notice" role="status">{message}</p>}
         {!rows.length ? <div className="work-state"><p><strong>Thêm hàng hóa từ file Excel</strong></p>
-          <p>Hoặc tìm và chọn hàng ở ô phía trên.</p><div className="stocktake-import">{excelTools}</div></div>
+          <p>Hoặc tìm và chọn hàng ở ô phía trên.</p><div className="receipt-entry-file">{excelTools}</div></div>
           : <EntryTable lines={listed} total={rows.length} photos={view.photos && props.canViewProduct} canViewProduct={props.canViewProduct} showValue={props.canExport} readonlyIds={rebaselined} disabled={frozen}
             change={(id, value) => {
               setMessage('');
@@ -512,14 +512,14 @@ function DraftForm(props: Props & {
             }}
             remove={id => { setRows(current => current.filter(row => row.productId !== id)); setDirty(true); }} />}
       </section>
-      <button type="button" className="filter-handle stocktake-side-handle" aria-label={sideOpen ? 'Thu gọn thông tin phiếu' : 'Mở thông tin phiếu'} title={sideOpen ? 'Thu gọn thông tin phiếu' : 'Mở thông tin phiếu'}
+      <button type="button" className="filter-handle receipt-entry-side-handle" aria-label={sideOpen ? 'Thu gọn thông tin phiếu' : 'Mở thông tin phiếu'} title={sideOpen ? 'Thu gọn thông tin phiếu' : 'Mở thông tin phiếu'}
         aria-expanded={sideOpen} onClick={() => setSideOpen(open => !open)}><ListToolbarIcon name={sideOpen ? 'chevronRight' : 'chevronLeft'} /></button>
       <section className="work-frame receipt-entry-side" aria-label="Thông tin phiếu kiểm kho">
         <div className="receipt-entry-fields">
-          <div className="stocktake-author"><span><ListToolbarIcon name="user" /> {props.draft?.creator ?? session.data?.displayName ?? '—'}</span>
+          <div className="receipt-entry-author"><span><ListToolbarIcon name="user" /> {props.draft?.creator ?? session.data?.displayName ?? '—'}</span>
             <time>{date.format(props.draft ? new Date(props.draft.createdAt) : now)}</time></div>
           <StocktakeTotals lines={rows} {...(props.canExport?{estimateVnd:estimate(rows)}:{})}>
-            <div><dt>Mã kiểm kho</dt><dd>{props.draft?.code ?? <span className="stocktake-auto">Mã phiếu tự động</span>}</dd></div>
+            <div><dt>Mã kiểm kho</dt><dd>{props.draft?.code ?? <span className="receipt-entry-auto">Mã phiếu tự động</span>}</dd></div>
             <div><dt>Trạng thái</dt><dd>Phiếu tạm</dd></div>
           </StocktakeTotals>
           <label className="field"><span className="sr-only">Ghi chú</span><textarea rows={3} maxLength={1000} placeholder="Ghi chú" value={note} disabled={frozen} onChange={e => { setNote(e.target.value); setDirty(true); }} /></label>
@@ -604,11 +604,11 @@ function DetailLines({ lines, canViewProduct, showCost }: { lines: DraftLine[]; 
   const [sku, setSku] = useState('');
   const [name, setName] = useState('');
   const visible = lines.filter(row => fold(row.sku).includes(fold(sku)) && fold(row.name).includes(fold(name)));
-  return <div className="work-inset stocktake-detail-lines" role="region" aria-label="Các dòng kiểm kho có thể cuộn" tabIndex={0}>
+  return <div className="work-inset work-doc-lines" role="region" aria-label="Các dòng kiểm kho có thể cuộn" tabIndex={0}>
     <table className="work-table stocktake-lines" data-cards=""><thead><tr>
       <th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">ĐVT</th>
       <th scope="col" className="numeric">Tồn kho</th><th scope="col" className="numeric">Thực tế</th><th scope="col" className="numeric">SL lệch</th>
-    </tr><tr className="stocktake-line-find">
+    </tr><tr className="work-doc-find">
       <td><input type="search" aria-label="Tìm mã hàng trong phiếu" placeholder="Tìm mã hàng" maxLength={100} value={sku} onChange={event => setSku(event.target.value)} /></td>
       <td><input type="search" aria-label="Tìm tên hàng trong phiếu" placeholder="Tìm tên hàng" maxLength={100} value={name} onChange={event => setName(event.target.value)} /></td>
       <td colSpan={4} />

@@ -48,7 +48,7 @@ export function StocktakeCategoryPicker({ categories, value, disabled, failed, o
     }
     setOpen(next);
   }}>
-    <Dialog.Trigger asChild><button type="button" className="stocktake-search-tool" disabled={disabled} data-active={!!value || undefined}
+    <Dialog.Trigger asChild><button type="button" className="receipt-entry-tool" disabled={disabled} data-active={!!value || undefined}
       aria-label="Chọn nhóm hàng" title="Chọn nhóm hàng"><ListToolbarIcon name="grid" /></button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content stocktake-category-dialog">
       <Dialog.Title>Chọn nhóm hàng</Dialog.Title>

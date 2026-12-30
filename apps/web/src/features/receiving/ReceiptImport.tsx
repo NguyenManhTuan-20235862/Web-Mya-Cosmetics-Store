@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@mya/api-client';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { readReceiptXlsx, type ReceiptImportItem } from './receipt-xlsx.js';
 
 type Existing = { productId: string; unitId: string | null; sku: string };
@@ -9,8 +10,10 @@ export type ReceiptImportChoice = 'skip' | 'overwrite';
 export const sameReceiptImportUnit = (existing: Existing, row: ReceiptImportItem) =>
   existing.productId === row.productId && (existing.unitId === row.unitId || (existing.unitId === null && row.isBase));
 
-export function ReceiptImport({ lines, disabled, onApply }: {
+export function ReceiptImport({ lines, disabled, onApply, empty = false }: {
   lines: readonly Existing[]; disabled: boolean;
+  /** Phiếu chưa có dòng nào: hiện nút chọn tệp ngay giữa bảng, chọn xong thì kiểm tra luôn. */
+  empty?: boolean;
   onApply: (items: ReceiptImportItem[], choices: Record<number, ReceiptImportChoice>) => string | undefined;
 }) {
   const [open, setOpen] = useState(false);
@@ -41,7 +44,12 @@ export function ReceiptImport({ lines, disabled, onApply }: {
     if (next) { setFile(undefined); reset(); download.reset(); }
     setOpen(next);
   }}>
-    <Dialog.Trigger asChild><button type="button" className="button secondary" disabled={disabled}>Nhập dòng từ Excel</button></Dialog.Trigger>
+    {empty ? <div className="receipt-entry-empty"><p><strong>Thêm sản phẩm từ file Excel</strong></p>
+      <p>Tải về file mẫu: <button type="button" className="text-link" disabled={disabled || busy} onClick={() => download.mutate()}>{download.isPending ? 'Đang tạo mẫu…' : 'Excel file'}</button></p>
+      <label className="button file-button"><ListToolbarIcon name="import" /> Chọn file dữ liệu<input type="file" className="sr-only" accept=".xlsx" disabled={disabled || busy}
+        onChange={event => { const chosen = event.target.files?.item(0); event.target.value = ''; if (chosen) { setFile(chosen); reset(); setOpen(true); preview.mutate(chosen); } }} /></label>
+      {download.error && !open && <p role="alert" className="status-error">{download.error.message}</p>}</div>
+      : <Dialog.Trigger asChild><button type="button" className="button secondary list-toolbar-icon-button" aria-label="Nhập dòng từ Excel" title="Nhập dòng từ Excel" disabled={disabled}><ListToolbarIcon name="import" /></button></Dialog.Trigger>}
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
       <Dialog.Title>Nhập dòng từ Excel</Dialog.Title>
       <Dialog.Description>Dùng mẫu Store, tối đa 100 dòng. Để mã dưới dạng văn bản. Mã SKU là đơn vị cơ bản;

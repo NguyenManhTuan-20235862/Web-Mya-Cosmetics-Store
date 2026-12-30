@@ -112,9 +112,11 @@ export const receiptApi = {
   }),
 };
 
-export const receiptDateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const dateTime = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+/** Ngày trước, giờ sau: 04/11/2026 14:06. */
+export const receiptDateTime = { format: (value: Date) => dateTime.format(value).replace(/^(\S+) (\S+)$/u, '$2 $1') };
 export const receiptMoney = formatVnd;
-export const receiptStatus: Record<ReceiptStatus, string> = { DRAFT: 'Phiếu tạm', COMPLETED: 'Đã nhập kho', CANCELLED: 'Đã hủy' };
+export const receiptStatus: Record<ReceiptStatus, string> = { DRAFT: 'Phiếu tạm', COMPLETED: 'Đã nhập hàng', CANCELLED: 'Đã hủy' };
 export function isUncertain(error: unknown) {
   return !(error instanceof ReceiptProblem) || error.status >= 500 || error.status === 408;
 }

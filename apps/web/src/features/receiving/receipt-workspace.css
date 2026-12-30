@@ -24,3 +24,9 @@
 .receipt-import-code { overflow-wrap:anywhere; max-width:100%; user-select:text; }
 .receipt-line-total { display:flex; justify-content:space-between; align-items:center; gap:var(--mya-space-2); flex-wrap:wrap; }
 .receipt-modal textarea, .receipt-workspace textarea { resize:vertical; }
+.work-table .receipt-line-note { display: block; font-weight: 400; color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
+.receipt-directory .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) { cursor: pointer; }
+@media (width >= 48rem) {
+  .receipt-directory .work-scroll > .work-table > tbody > tr:not(:has(> .work-detail-cell)) > :is(th, td) { block-size: 3rem; }
+  .receipt-directory .work-choice.receipt-starred-filter { display: none; }
+}

@@ -80,7 +80,7 @@ export function SupplierReceiptHistory({ id, accountId, canViewReturns }: { id: 
             <tbody>{result.items.map(row => <tr key={row.id}>
               <th scope="row"><ReceiptButton id={row.id} code={row.code} accountId={accountId} /></th>
               <td data-label="Thời gian">{date.format(new Date(row.completedAt))}</td><td data-label="Người tạo">{row.createdByName || '—'}</td>
-              <td className="numeric" data-label="Tổng cộng">{formatVnd(row.totalMinor)}</td><td data-label="Trạng thái"><span className="work-badge" data-tone="success">Đã nhập kho</span></td>
+              <td className="numeric" data-label="Tổng cộng">{formatVnd(row.totalMinor)}</td><td data-label="Trạng thái"><span className="work-badge" data-tone="success">Đã nhập hàng</span></td>
             </tr>)}</tbody>
           </table>
         </div> : <p className="supplier-empty">Chưa có phiếu nhập đã hoàn thành.</p>}
