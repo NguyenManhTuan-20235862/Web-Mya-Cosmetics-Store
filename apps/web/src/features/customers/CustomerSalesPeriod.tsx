@@ -27,10 +27,10 @@ export function CustomerSalesPeriod({id,accountId}:{id:string;accountId:string})
     setError('');setPeriod(draft);
     if(draft.from===period.from&&draft.to===period.to)void sales.refetch();
   }
-  return <section aria-label="Doanh số theo kỳ" className="work-section customers-debt">
+  return <section aria-label="Doanh số theo kỳ" className="supplier-state">
     <h3>Doanh số theo kỳ</h3>
-    <form className="work-form" onSubmit={e=>{e.preventDefault();apply();}}>
-      <div className="work-inline">
+    <form className="customer-period" onSubmit={e=>{e.preventDefault();apply();}}>
+      <div className="customer-debt-filter">
         <label className="field">Từ ngày<input type="date" required value={draft.from} onChange={e=>setDraft({...draft,from:e.target.value})}/></label>
         <label className="field">Đến ngày<input type="date" required value={draft.to} onChange={e=>setDraft({...draft,to:e.target.value})}/></label>
         <button className="button secondary" type="submit">Xem doanh số</button>
@@ -40,7 +40,7 @@ export function CustomerSalesPeriod({id,accountId}:{id:string;accountId:string})
     {sales.isPending&&<p role="status">Đang tải doanh số…</p>}
     {sales.isError&&<WorkRetry onRetry={()=>void sales.refetch()}>{sales.error.message}</WorkRetry>}
     {sales.data&&<><p>Kỳ đang xem: {day(sales.data.from)} – {day(sales.data.to)}</p>
-      <dl className="work-strip customers-debt-strip">
+      <dl className="work-facts supplier-debt-facts">
         <div><dt>Tổng bán</dt><dd>{formatVnd(sales.data.grossVnd)}</dd></div>
         <div><dt>Tổng trả</dt><dd>{formatVnd(sales.data.returnedVnd)}</dd></div>
         <div><dt>Doanh số thuần</dt><dd>{formatVnd(sales.data.netVnd)}</dd></div>

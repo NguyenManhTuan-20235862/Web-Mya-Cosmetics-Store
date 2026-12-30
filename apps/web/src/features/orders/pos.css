@@ -136,6 +136,8 @@
 .pos-source > span { flex: none; color: var(--mya-color-text-muted); }
 .pos-source > select { flex: 1; }
 .pos-customer { display: grid; gap: var(--mya-space-2); }
+.pos-customer-name { overflow: hidden; padding: 0; border: 0; background: none; color: var(--mya-color-primary); font: inherit; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.pos-customer-name:hover { text-decoration: underline; }
 .pos-customer-find { position: relative; }
 .pos-customer-find > svg { position: absolute; inset-inline-start: var(--mya-space-3); inset-block-start: 0.625rem; color: var(--mya-color-text-muted); pointer-events: none; }
 .pos-customer-find > input { inline-size: 100%; min-block-size: var(--mya-size-control); padding-inline: calc(var(--mya-size-icon) + var(--mya-space-5)) 2.5rem; border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); color: var(--mya-color-text); font: inherit; }

@@ -138,7 +138,7 @@ const customersRoute = {
   render: (access, id) => <Customers key={id} accountId={id} canReadContact={access.canReadCustomerContact}
     canCreate={access.canCreateCustomer} canEdit={access.canEditCustomer} canEditAddress={access.canEditCustomerAddress}
     canDeactivate={access.canDeactivateCustomer} canReactivate={access.canReactivateCustomer}
-    canExport={access.canExportCustomers} canManageSettings={access.isAdmin} debtEnabled={access.canAccessCashbook} salesPeriodEnabled={access.isAdmin&&access.salesEnabled&&access.reportsEnabled} canFindInvoice={access.canViewInvoices} />,
+    canExport={access.canExportCustomers} canManageSettings={access.isAdmin} debtEnabled={access.canAccessCashbook} salesPeriodEnabled={access.isAdmin&&access.salesEnabled&&access.reportsEnabled} canFindInvoice={access.canViewInvoices} canViewReturns={access.canViewSalesReturns} />,
 } satisfies WorkspaceRoute;
 
 const employeesRoute = {
@@ -232,7 +232,7 @@ const stocktakesRoute = {
 } satisfies WorkspaceRoute;
 
 const invoicePrintRoute = {path:invoicePrintPath,label:'In hóa đơn',access:'canPrintInvoices',showInNavigation:()=>false,render:()=> <InvoicePrint />} satisfies WorkspaceRoute;
-const posRoute = {path:posWorkspacePath,label:'Bán hàng',access:'canSellCounter',showInNavigation:()=>false,render:(access)=> <PosWorkspace counterOnly={!access.isAdmin} canDelivery={access.canCreateShipment} canCollect={access.has('invoice.payment.collect')} canCreateCustomer={access.canViewCustomers&&access.canCreateCustomer} canCreateProduct={access.isAdmin&&access.goodsEnabled} canReadContact={access.canReadCustomerContact} canBook={access.canCreateBooking} canFindBookings={access.canViewBookings} canViewCustomers={access.canViewCustomers}
+const posRoute = {path:posWorkspacePath,label:'Bán hàng',access:'canSellCounter',showInNavigation:()=>false,render:(access)=> <PosWorkspace counterOnly={!access.isAdmin} canDelivery={access.canCreateShipment} canCollect={access.has('invoice.payment.collect')} canCreateCustomer={access.canViewCustomers&&access.canCreateCustomer} canEditCustomer={access.canEditCustomer&&access.canReadCustomerContact} canCreateProduct={access.isAdmin&&access.goodsEnabled} canReadContact={access.canReadCustomerContact} canBook={access.canCreateBooking} canFindBookings={access.canViewBookings} canViewCustomers={access.canViewCustomers}
   links={{bookings:access.canViewBookings?'/orders/bookings':undefined,returns:access.canViewSalesReturns?salesReturnsPath:undefined,returning:access.canViewSalesReturns&&access.has('sales_return.create')?{canPrint:access.canPrintInvoices,canDelivery:access.canViewShipments}:undefined,banks:access.canAccessCashbook?cashbookSettingsPath:undefined}} />} satisfies WorkspaceRoute;
 const deliverySettingsRoute = {path:deliverySettingsPath,label:'Thiết lập Giao hàng',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <DeliverySettings />} satisfies WorkspaceRoute;
 const deliveryCodRoute = {path:deliveryCodPath,label:'Xác nhận COD',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <DeliveryCod />} satisfies WorkspaceRoute;
