@@ -53,6 +53,7 @@ for(const width of [390,768,1440]){
       }
       const stock=page.getByRole('button',{name:'Cách tính tồn kho',exact:true});
       await stock.tap();
+      await expect(page.getByRole('dialog').getByRole('button',{name:'Đóng',exact:true})).toBeFocused();
       await page.mouse.click(5,5);
       await expect(page.getByRole('dialog')).toBeHidden();
       await expect(stock).toBeFocused();

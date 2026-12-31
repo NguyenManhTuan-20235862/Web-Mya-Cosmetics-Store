@@ -127,7 +127,7 @@ export function QuickAdd({ kind, categories, onCreated, trigger }: { trigger?: R
 /** Nút Tạo mới ở bộ lọc Nhóm hàng. */
 export function CategoryCreateButton() {
   const query = useSettings('categories');
-  return <QuickAdd kind="categories" categories={categoryOptions(query.data ?? [])} trigger={<button type="button">Tạo mới</button>} />;
+  return <QuickAdd kind="categories" categories={categoryOptions(query.data ?? [])} trigger={<button type="button" aria-label="Tạo mới nhóm hàng">Tạo mới</button>} />;
 }
 
 export function CategoryField({ value, onChange }: { value: string; onChange: (id: string) => void }) {
