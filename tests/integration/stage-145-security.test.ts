@@ -129,6 +129,18 @@ it('public health and callback without an OIDC state are safe',async()=>{
   expect((await dev.inject({method:'GET',url:'/health/ready'})).statusCode).toBe(200);
   expect((await dev.inject({method:'GET',url:'/auth/callback'})).statusCode).toBe(401);
 });
+it('browser reopening a finished login returns to the login page without leaking the request',async()=>{
+  const browser='text/html,application/xhtml+xml,*/*;q=0.8';
+  const back=await dev.inject({method:'GET',url:'/auth/callback?code=FIXTURE-SECRET&state=used',headers:{accept:browser}});
+  expect(back.statusCode).toBe(302);
+  expect(back.headers.location).toBe('/?login_error=LOGIN_EXPIRED');
+  // The state cookie may outlive its one-time flow: it must be cleared on the way back.
+  const used=await dev.inject({method:'GET',url:'/auth/callback?code=x&state=used',headers:{accept:browser,cookie:'mya_oidc_state=used'}});
+  expect(used.headers.location).toBe('/?login_error=LOGIN_EXPIRED');
+  expect(String(used.headers['set-cookie'])).toMatch(/^mya_oidc_state=;/u);
+  expect(String(used.headers['set-cookie'])).not.toContain('mya_session');
+  expect((await dev.inject({method:'GET',url:'/auth/callback',headers:{accept:'application/json'}})).statusCode).toBe(401);
+});
 
 it('OIDC login emits S256, hashed state, nonce and bounded flow; callback rejects mismatched and replayed state',async()=>{
   let issuer='';let tokenRequests=0;

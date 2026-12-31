@@ -86,6 +86,9 @@ export class Auth {
       if(error instanceof Problem && [401,403].includes(error.status)) {
         const limited=this.loginAuditLimiter.take(req.ip);
         try { if(!limited||limited.report)await this.auditLoginFailure(limited?'LOGIN_FAILURES_RATE_LIMITED':error.code); } catch { this.log.warn({requestId:req.id,code:'LOGIN_AUDIT_FAILED'},'Login failure audit unavailable'); }
+        // A browser reopening a finished login (history, bookmark, shared link) goes back to the
+        // login page instead of a JSON dead end. Only the fixed problem code is passed on.
+        if(req.headers.accept?.includes('text/html')) return reply.redirect('/?login_error='+error.code, 302);
       }
       throw error;
     }

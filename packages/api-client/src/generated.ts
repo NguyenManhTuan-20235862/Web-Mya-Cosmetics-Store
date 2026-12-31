@@ -6376,7 +6376,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Đặt cookie phiên và chuyển về trang chủ */
+                /** @description Đặt cookie phiên và chuyển về trang chủ. Trình duyệt (Accept có text/html) gặp lỗi 401/403 cũng được chuyển về trang chủ kèm login_error, không đặt phiên */
                 302: {
                     headers: {
                         Location?: string;

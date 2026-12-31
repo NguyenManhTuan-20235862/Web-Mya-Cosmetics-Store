@@ -27,6 +27,16 @@ const cashbookPreviewRoute = { path: '/cashbook', label: 'Sổ quỹ' };
 const reportsPreviewRoute = { path: '/reports', label: 'Báo cáo' };
 const previewLinks = [dashboardRoute, productsRoute, { path: receiptsRoute.path, label: 'Mua hàng' }, invoicesPreviewRoute, customersPreviewRoute, employeesPreviewRoute, cashbookPreviewRoute, reportsPreviewRoute];
 
+function loginErrorMessage(code: string) {
+  switch (code) {
+    case 'LOGIN_EXPIRED': return 'Lần đăng nhập trước đã hết hạn. Hãy bấm Đăng nhập để vào lại.';
+    case 'USER_NOT_PROVISIONED': return 'Tài khoản này chưa được cấp quyền vào cửa hàng. Hãy liên hệ chủ cửa hàng.';
+    case 'STAFF_MFA_ENROLLMENT_REQUIRED': return 'Tài khoản cần đăng ký mã xác thực. Hãy bấm Đăng nhập để đăng ký.';
+    case 'STAFF_SECURITY_SYNC_PENDING': return 'Tài khoản đang chờ đồng bộ bảo mật. Hãy thử lại sau ít phút.';
+    default: return 'Chưa đăng nhập được. Hãy bấm Đăng nhập để thử lại.';
+  }
+}
+
 export function App() {
   const { pathname, search } = useLocation();
   if (import.meta.env.DEV && import.meta.env.MODE === 'dashboard-preview' && pathname === dashboardRoute.path) {
@@ -103,6 +113,7 @@ function AuthenticatedApp() {
     );
   }
   if (!session.data) {
+    const loginError = new URLSearchParams(window.location.search).get('login_error');
     return (
       <main className="gate-login">
         <div className="gate-login-panel">
@@ -111,6 +122,7 @@ function AuthenticatedApp() {
             <h1>Vào làm việc</h1>
             <p>Bán hàng, giao hàng và quản lý kho</p>
           </div>
+          {loginError !== null && <p className="status-error" role="alert">{loginErrorMessage(loginError)}</p>}
           <a className="button" href="/auth/login">Đăng nhập</a>
         </div>
       </main>
