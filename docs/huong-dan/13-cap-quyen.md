@@ -2,7 +2,7 @@
 
 ![Phân quyền tài khoản Staff mẫu](anh/13-cap-quyen.png)
 
-1. Vào **Thiết lập → Người dùng / Quản lý người dùng**, tìm Staff liên kết hồ sơ nhân viên.
+1. Vào **Thiết lập → Quản lý người dùng**, tìm Staff liên kết hồ sơ nhân viên.
 2. Mở chi tiết, **Phân quyền**. Chỉ cấp quyền theo công việc: xem/tạo hàng, phiếu đặt, POS, kiểm kho…; đọc và ghi riêng.
 3. Kiểm, bấm **Lưu quyền**. Staff mặc định không có quyền trừ grant đã cấp, không chia sẻ tài khoản Admin.
 4. Yêu cầu nhân viên thử màn được cấp/thu hồi. Nếu 403, đọc lại quyền; không dùng URL để vượt quyền.

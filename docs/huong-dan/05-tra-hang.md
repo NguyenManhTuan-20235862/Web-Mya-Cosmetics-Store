@@ -24,4 +24,4 @@
 
 ## Trả nhanh, khách không còn hóa đơn (Admin)
 
-**Trả hàng → nút Trả hàng → Trả nhanh**: chọn hàng, số lượng, giá hoàn, quỹ chi và lý do bắt buộc. Không trừ vào công nợ của khách. Còn hóa đơn thì dùng cách trả hàng ở trên.
+**Trả hàng → nút Trả hàng → Trả nhanh**: chọn hàng, số lượng, giá trả lại, quỹ chi và lý do bắt buộc. Không trừ vào công nợ của khách. Còn hóa đơn thì dùng cách trả hàng ở trên.
