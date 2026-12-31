@@ -30,4 +30,4 @@
 
 ## Trả nhập — thành tiền dự kiến (chặng 169)
 
-Khi vào phiếu trả nhập, chọn dòng và nhập lượng để máy chủ xem trước **Thành tiền** từng dòng và **Tổng thành tiền dự kiến** trước khi lưu tạm. Đợi số mới tải; nếu lỗi/thiếu quyền không dùng số cũ, thử lại hoặc nhờ Admin. Giá trị sử dụng cùng quy tắc làm tròn dồn của máy chủ, không phát sinh phiếu, nợ hoặc tồn ở bước xem trước. Khi hoàn thành vẫn kiểm lượng còn trả và tồn thực tế.
+Khi vào phiếu trả nhập, chọn dòng và nhập lượng để máy chủ xem trước **Thành tiền** từng dòng và **Nhà cung cấp cần trả** trước khi lưu tạm. Đợi số mới tải; nếu lỗi/thiếu quyền không dùng số cũ, thử lại hoặc nhờ Admin. Giá trị sử dụng cùng quy tắc làm tròn dồn của máy chủ, không phát sinh phiếu, nợ hoặc tồn ở bước xem trước. Khi hoàn thành vẫn kiểm lượng còn trả và tồn thực tế.

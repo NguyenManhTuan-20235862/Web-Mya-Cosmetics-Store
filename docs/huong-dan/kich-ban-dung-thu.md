@@ -48,7 +48,7 @@
 
 ## 06. Nhận hàng trả (Staff giao nhận)
 
-1. Mở VD từ việc 04 đã được xác nhận COD ở việc 05. Trong **Trả hàng của đơn giao**, nhập lượng 1 Hộp còn bán được và lý do mẫu.
+1. Mở VD từ việc 04 đã được xác nhận COD ở việc 05. Chọn tab **Trả hàng**, nhập lượng 1 Hộp còn bán được và lý do mẫu.
 2. Tích đã nhận hàng còn bán được rồi **Ghi nhận hàng trả**.
 3. Ghi mã TH; kiểm tồn tăng một lần đúng 1 Hộp, còn khoản phải hoàn để Admin xử lý. Staff không tự chi quỹ.
 
@@ -79,7 +79,7 @@
 ## 11. Chốt quỹ (Admin)
 
 1. Mở **Sổ quỹ**, chọn ngày thử và quỹ, hoặc chọn **Tổng quỹ** để xem tất cả quỹ. Kiểm bộ lọc **Đã thanh toán**, **Đã hủy**.
-2. Đối chiếu phiếu thu/chi của các việc trước. Chi là số âm; **Đầu kỳ + Thu + Chi = Cuối kỳ**. Lọc trạng thái chỉ đổi danh sách và tổng theo bộ lọc, không đổi bốn ô tổng theo quỹ/kỳ.
+2. Đối chiếu phiếu thu/chi của các việc trước. Chi là số âm; **Quỹ đầu kỳ + Tổng thu + Tổng chi = Tồn quỹ theo sổ**. Lọc trạng thái chỉ đổi danh sách và tổng theo bộ lọc, không đổi bốn ô tổng theo quỹ/kỳ.
 3. Nếu muốn kiểm thêm **Lưu và in**: chỉ sau khi đã hoàn tất các việc và lưu số đối chiếu, lập một phiếu thu/chi mẫu riêng, chọn **Lưu và in**. Nếu bản PDF đang tạo/cửa sổ bị chặn hoặc hủy hộp thoại in, mở lại mã phiếu đã ghi để in, không lập phiếu mới. Ghi kết quả và tiền phát sinh riêng, không cộng vào mốc đối chiếu 15 việc.
 
 ## 12. Xem báo cáo (Admin)
@@ -98,7 +98,7 @@
 ## 14. Trả hàng nhập (Admin)
 
 1. Mở phiếu nhập hoàn thành ở việc 09; bấm **Trả hàng nhập**.
-2. Chọn TRIAL-001, nhập lượng trả 1 Hộp. Đọc giá nhập trước giảm, giá trả đã giảm và **Tổng thành tiền dự kiến**: 50.000đ. Chờ bản tính tải xong; chưa lưu thì tồn/nợ/quỹ không đổi.
+2. Chọn TRIAL-001, nhập lượng trả 1 Hộp. Đọc giá nhập trước giảm, giá trả đã giảm và **Nhà cung cấp cần trả**: 50.000đ. Chờ bản tính tải xong; chưa lưu thì tồn/nợ/quỹ không đổi.
 3. **Lưu tạm → Hoàn thành**, đọc bản tính rồi **Xác nhận trả hàng**. Ghi mã phiếu và kiểm trạng thái Đã trả hàng, tồn giảm 1 Hộp, nợ NCC giảm 50.000đ do phiếu gốc chưa trả tiền; quỹ không đổi.
 
 ## 15. Kiểm kho theo nhóm (Admin)
@@ -118,22 +118,22 @@
 
 1. Vào **Đơn hàng → Trả hàng**, bấm nút **Trả hàng**. Nhập mã HD ở việc 16, bấm **Tìm kiếm** rồi **Chọn**.
 2. TRIAL-002 có hai dòng. Nhập số lượng trả 1 ở một dòng. Ở ô **Tìm hàng đổi (F7)**, thêm TRIAL-004, số lượng 1; chênh lệch tự tính.
-3. Xem **Giá trị hàng trả**: phải là 90.000đ. Nếu là 100.000đ thì bạn đang ở dòng kia, xóa số lượng và nhập vào dòng còn lại.
+3. Xem **Tổng tiền hàng trả**: phải là 90.000đ. Nếu là 100.000đ thì bạn đang ở dòng kia, xóa số lượng và nhập vào dòng còn lại.
 4. Khách trả thêm **10.000đ**. Nhập lý do, tích xác nhận, bấm **Trả hàng (F9)**. Hệ thống tạo một phiếu trả và một hóa đơn mới. Tồn TRIAL-002 tăng 1, TRIAL-004 giảm 1, quỹ tăng 10.000đ.
 
 ## 18. Trả nhanh, khách mất hóa đơn (Admin)
 
-1. Vào **Đơn hàng → Trả hàng**, bấm nút **Trả hàng → Trả nhanh**, tìm TRIAL-002, số lượng 1, **Giá hoàn** 50.000đ.
+1. Vào **Đơn hàng → Trả hàng**, bấm nút **Trả hàng → Trả nhanh**, tìm TRIAL-002, số lượng 1, giá trả lại 50.000đ.
 2. Chọn Quỹ mẫu, nhập lý do (bắt buộc), tích xác nhận, bấm **Trả hàng (F9)**.
 3. Tồn TRIAL-002 tăng 1, quỹ giảm 50.000đ. Công nợ của khách không đổi. Staff không có nút này.
 
 ## 19. Gộp phiếu đặt và giao thiếu (Admin)
 
-1. Lập phiếu đặt thứ nhất cho Khách mẫu C (TRIAL-KH3): 3 Hộp TRIAL-005, bấm **Đặt hàng**. Mở phiếu, tab **Đặt cọc**, nhận 250.000đ vào Quỹ mẫu, tiền khách đưa 250.000đ, có lý do.
+1. Lập phiếu đặt thứ nhất cho Khách mẫu C (TRIAL-KH3): 3 Hộp TRIAL-005, ô **Khách thanh toán** nhập 250.000đ, tích xác nhận đã nhận, bấm **Đặt hàng**.
 2. Lập phiếu đặt thứ hai cũng cho Khách mẫu C: 1 Hộp TRIAL-005, bấm **Đặt hàng**.
 3. Về danh sách, tích hai phiếu, bấm **Gộp đơn**, chọn phiếu thứ nhất làm phiếu chính, xác nhận. Có một phiếu mới 4 Hộp, cọc vẫn 250.000đ; quỹ không đổi.
-4. Mở phiếu mới, **Xử lý đơn hàng → Bán tại quầy**, tích **Giao thiếu và kết thúc phần còn lại**. Dòng đặt 3 thì giao 2, dòng đặt 1 thì giao 0; nhập lý do; chọn kho. Hóa đơn phải là **200.000đ**, trừ hết vào cọc, không thu thêm.
-5. Phiếu hiện **Còn cọc chưa hoàn 50.000đ**. Mở lại tab **Đặt cọc**, chọn phiếu thu cọc, thử hoàn 60.000đ thì bị báo vượt; sửa lại 50.000đ, **Ghi hoàn cọc**.
+4. Mở phiếu mới, **Xử lý đơn hàng → Bán tại quầy**. Sửa **Số lượng lấy**: dòng đặt 3 thì lấy 2, dòng đặt 1 thì lấy 0. Màn hiện khối **Kết thúc đơn đặt hàng**, nhập lý do. Tổng phải là **200.000đ**, trừ hết vào cọc, không thu thêm. Màn báo **Còn cọc chưa hoàn: 50.000đ**. Bấm **Tạo hóa đơn**.
+5. Về danh sách, mở lại phiếu, tab **Đặt cọc**: **Tiền cọc còn lại** là 50.000đ. Chọn **Hoàn một khoản cọc**, chọn phiếu thu cọc, thử hoàn 60.000đ thì bị báo vượt; sửa lại 50.000đ, **Ghi hoàn cọc**.
 6. Sau cả việc 19: tồn TRIAL-005 giảm 2, quỹ tăng 200.000đ.
 
 ## 20. Nhập khách hàng từ Excel (Admin)
@@ -150,7 +150,7 @@
 
 ## 22. Người nộp tiền và hạch toán (Admin)
 
-1. Sổ quỹ → **Phiếu thu**, chọn một loại thu khác, Quỹ mẫu, 10.000đ.
+1. Sổ quỹ → **Phiếu thu**, chọn loại **Thu nhập khác**, Quỹ mẫu, 10.000đ.
 2. Bấm **Chọn từ danh bạ → Thêm mới**, nhập tên mẫu, **Lưu và chọn**. Lúc này quỹ chưa đổi.
 3. Nhập ghi chú, xác nhận, **Lưu**: quỹ tăng 10.000đ.
 4. Mở phiếu vừa ghi, bấm **Chỉnh sửa**, bỏ tích **Hạch toán kết quả kinh doanh** và lưu. Số tiền quỹ không đổi.
