@@ -74,12 +74,19 @@ export function PosBookingPayment({cart,total,allowed,active,warehouseId,canDepo
         const r=await api.POST('/api/v1/bookings/{id}/deposits',{params:{path},body:step!.receipt!});
         if(!r.data) {
           if([409,422].includes(r.response.status))keep({...step!,receipt:undefined});
-          setError(r.error?.detail??'Chưa rõ đã ghi cọc hay chưa.');return;
+          setError(r.error?.detail??'Hãy gửi lại cùng yêu cầu.');return;
         }
       }
       finish('Đã '+(run.open?'đặt hàng ':'lưu phiếu tạm ')+step!.code+(run.deposit?' · Đã nhận cọc '+formatVnd(run.deposit.amountVnd):''));
     } catch {setError('Chưa rõ kết quả. Hãy gửi lại cùng yêu cầu, không tạo phiếu mới.');}
     finally {busy.current=false;setPending(false);}
+  }
+  const deposit=attempt?.deposit&&formatVnd(attempt.deposit.amountVnd);
+  /** Đã gửi lệnh ghi cọc mà chưa có kết quả: tiền có thể đã vào quỹ. */
+  const unsure=!!saved?.receipt;
+  function later(booking:Saved) {
+    finish(booking.code+' đã được lưu. '+(unsure?'Chưa rõ tiền cọc '+deposit+' đã ghi hay chưa. Mở phiếu trong trang Đặt hàng, xem tab Đặt cọc trước khi thu lại.'
+      :deposit?'Chưa ghi tiền cọc '+deposit+'. Làm tiếp trong trang Đặt hàng.':'Làm tiếp trong trang Đặt hàng.'));
   }
   const send=useRef(submit);
   useEffect(()=>{send.current=submit;});
@@ -109,9 +116,9 @@ export function PosBookingPayment({cart,total,allowed,active,warehouseId,canDepo
     <div className="pos-submit">
       {amount>0n&&(problem?<p role="alert" className="pos-alert">{problem}</p>
         :<label className="work-choice"><input type="checkbox" checked={confirmed} disabled={waiting} onChange={e=>setConsent(e.target.checked?key:'')}/> Xác nhận đã nhận {formatVnd(String(amount))} tiền mặt</label>)}
-      {error&&<p role="alert" className="pos-alert">{saved&&(saved.opened?'Đã đặt hàng '+saved.code+' nhưng chưa ghi xong tiền cọc. ':'Đã lưu phiếu tạm '+saved.code+' nhưng chưa mở được. ')}{error}</p>}
+      {error&&<p role="alert" className="pos-alert">{saved&&(saved.opened?'Đã đặt hàng '+saved.code+(unsure?' nhưng chưa rõ tiền cọc đã ghi hay chưa. ':' nhưng chưa ghi được tiền cọc. '):'Đã lưu phiếu tạm '+saved.code+' nhưng chưa mở được. ')}{error}</p>}
       <div className="pos-submit-row">
-        {attempt?saved&&!pending&&<button type="button" className="button secondary" onClick={()=>finish(saved.code+' đã được lưu. Làm tiếp trong trang Đặt hàng.')}>Để làm sau</button>
+        {attempt?saved&&!pending&&<button type="button" className="button secondary" onClick={()=>later(saved)}>Để làm sau</button>
           :<button type="button" className="button secondary" disabled={!ready||amount>0n} title={amount>0n?'Phiếu tạm không nhận tiền cọc':undefined} onClick={()=>void submit(false)}>Lưu tạm</button>}
         <button type="button" className="button" disabled={pending||(!attempt&&!ready)} onClick={()=>void submit(true)}>{pending?'Đang ghi nhận…':attempt?'Gửi lại':<>Đặt hàng <span className="pos-key">(F9)</span></>}</button>
       </div>
