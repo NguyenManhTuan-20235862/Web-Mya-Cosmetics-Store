@@ -9,7 +9,7 @@ async function openDashboard(page: Page, role: 'ADMIN' | 'READER' = 'ADMIN') {
     json: { id: 'dashboard-test-user', displayName: 'Nhân viên kiểm thử', ...catalogSession(role) },
   }));
   await page.route('**/api/v1/dashboard/sales', route => route.fulfill({status:404,json:{code:'DASHBOARD_SALES_DISABLED'}}));
-  await page.route('**/api/v1/dashboard/inventory',route=>route.fulfill({json:{quantity:'5',inStock:1,lowStock:1,zeroStock:1,negative:0,valueVnd:role==='ADMIN'?'12345.000000':null,canSeeValue:role==='ADMIN',asOf:new Date().toISOString()}}));
+  await page.route('**/api/v1/dashboard/inventory',route=>route.fulfill({json:{quantity:'5',inStock:1,lowStock:1,zeroStock:1,negative:0,valueVnd:role==='ADMIN'?'12345.000010':null,canSeeValue:role==='ADMIN',asOf:new Date().toISOString()}}));
   await page.goto('/');
 }
 

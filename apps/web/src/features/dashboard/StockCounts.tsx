@@ -3,7 +3,9 @@ import {Link} from 'react-router';
 import {api} from '@mya/api-client';
 import {ExplainDialog} from './Explain.js';
 const fmt=new Intl.NumberFormat('vi-VN');
-function valueVnd(v:string|null){if(v===null)return '—';const [whole,frac]=v.split('.');return fmt.format(BigInt(whole!))+(frac?.replace(/0+$/u,'')?','+frac.replace(/0+$/u,''):'')+' ₫';}
+/** Giá vốn bình quân có phần lẻ; tổng giá trị tồn hiện tròn đến đồng. */
+const vnd=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:0});
+const valueVnd=(v:string|null)=>v===null?'—':vnd.format(v as `${number}`)+' ₫';
 export function StockCounts({accountId,includeInactive}:{accountId:string;includeInactive:boolean}){
  const q=useQuery({queryKey:['dashboard','stock-count',accountId,includeInactive],refetchInterval:60_000,retry:false,queryFn:async({signal})=>{
  const r=await api.GET('/api/v1/dashboard/inventory',{signal});if(!r.data)throw Error(r.error?.detail??'Không tải tồn kho.');return r.data;}});
